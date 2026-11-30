@@ -3,19 +3,21 @@
   const id = new URLSearchParams(location.search).get('farm');
   const generator = document.createElement('script');
   generator.src = 'generator.js?v=saved-farms';
-  if (!id) {
-    document.body.append(generator);
-    return;
-  }
-
   const panel = document.createElement('p');
   panel.setAttribute('role', 'status');
   const status = document.createElement('span');
   const back = document.createElement('a');
-  back.href = '../my-farm/?farm=' + encodeURIComponent(id) + '#random-events-farm';
-  back.textContent = 'My Farm';
-  panel.append(status, ' · ', back);
+  back.href = id ? '../my-farm/?farm=' + encodeURIComponent(id) + '#random-events-farm' : '../my-farm/#random-events-farm';
+  back.textContent = id ? 'Saved Farms' : 'Sign in / Open a saved farm';
+  back.style.color = '#f5d48c';
+  panel.style.cssText = 'margin: .75rem auto; padding: 0 1rem; text-align: center; color: #fff9e8';
+  if (id) panel.append(status, ' · ');
+  panel.append(back);
   document.body.prepend(panel);
+  if (!id) {
+    document.body.append(generator);
+    return;
+  }
   status.textContent = 'Opening saved farm…';
 
   try {

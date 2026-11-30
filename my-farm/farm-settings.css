@@ -7,3 +7,11 @@
 .farm-choices select { font: inherit; min-height: 44px; padding: .35rem; border-radius: 6px; }
 #random-events-farm { padding: 1.2rem; border: 1px solid #ad8d4d; border-radius: 12px; background: #123d2d; }
 #random-events-farm summary { color: #f5d48c; font-size: 1.3rem; font-weight: 700; cursor: pointer; }
+#random-events-farm .play-saved-farm {
+  display: inline-block;
+  padding: .65rem 1rem;
+  border-radius: 6px;
+  background: #f5d48c;
+  color: #162b1b;
+  font-weight: 700;
+}

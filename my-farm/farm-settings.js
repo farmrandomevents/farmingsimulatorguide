@@ -8,7 +8,7 @@
     return;
   }
 
-  if (location.hash === '#random-events-farm') element('random-events-farm').open = true;
+  const savedFarmsSection = element('random-events-farm');
   const form = element('farm-settings-form');
   const choices = element('farm-choices');
   const brand = element('farm-tractor-brand');
@@ -151,7 +151,7 @@
     } finally {
       form.inert = false;
       picker.disabled = false;
-      continueLink.hidden = !!account && !activeFarm;
+      continueLink.hidden = !account || !activeFarm;
     }
   };
 
@@ -161,10 +161,10 @@
     tractors = [...savedSetup.tractorsOwned];
     renderChoices();
     renderTractors();
-    form.hidden = !!account && !farm;
-    continueLink.hidden = !!account && !farm;
+    form.hidden = !account || !farm;
+    continueLink.hidden = !account || !farm;
     continueLink.href = farm ? '../random-events/?farm=' + encodeURIComponent(farm.id) : '../random-events/';
-    continueLink.textContent = farm ? 'Continue Farm Events' : 'Open Farm Events';
+    continueLink.textContent = farm ? 'Play Random Events — ' + farm.name : 'Play Random Events';
   }
 
   async function refresh(preferred) {
@@ -174,7 +174,9 @@
     picker.replaceChildren(new Option('Choose a farm', ''));
     for (const item of list) picker.add(new Option(item.name, item.id));
     picker.value = preferred ?? '';
+    if (!picker.value && list.length === 1) picker.value = list[0].id;
     if (picker.value) await chooseFarm();
+    else farmStatus.textContent = list.length ? '' : 'No saved farms yet. Create your first farm below.';
   }
 
   async function chooseFarm() {
@@ -225,6 +227,8 @@
     picker.disabled = false;
     create.reset();
     panel.hidden = !account;
+    savedFarmsSection.hidden = !account;
+    savedFarmsSection.open = !!account;
     status.textContent = farmStatus.textContent = '';
     selectFarm(null);
     if (!account) return;

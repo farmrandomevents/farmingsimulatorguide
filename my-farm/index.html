@@ -14,8 +14,8 @@
   <script src="../random-events/events/dealership.js" defer></script>
   <script src="../random-events/farm-setup.js" defer></script>
   <script src="../random-events/saved-farms.js" defer></script>
-  <script src="farm-settings.js?v=2" defer></script>
-  <link rel="stylesheet" href="farm-settings.css?v=2">
+  <script src="farm-settings.js?v=3" defer></script>
+  <link rel="stylesheet" href="farm-settings.css?v=3">
 </head>
 <body>
   <header><a href="../index.html">Farming Simulator Guide</a></header>
@@ -25,6 +25,7 @@
     <p id="status" role="status">Connecting…</p>
     <section id="account" hidden>
       <h2>Sign in</h2>
+      <p>Sign in to open your saved farms.</p>
       <form id="login">
         <fieldset id="login-fields">
           <label>Email <input name="email" type="email" autocomplete="username" required></label>
@@ -77,10 +78,12 @@
       <p id="signed-in"></p>
       <button type="button" id="sign-out">Sign out</button>
     </section>
-    <details id="random-events-farm">
-      <summary>Farm Events</summary>
+    <details id="random-events-farm" hidden open>
+      <summary>Saved Farms</summary>
       <div id="saved-farms" hidden>
-        <label>Saved farm <select id="saved-farm-picker"></select></label>
+        <p>Choose a farm, then select <strong>Play Random Events</strong> to load its saved progress.</p>
+        <label>Choose a saved farm <select id="saved-farm-picker"></select></label>
+        <p><a class="play-saved-farm" id="continue-farm" href="../random-events/" hidden>Play Random Events</a></p>
         <form id="new-saved-farm">
           <label>Farm name <input name="farmName" maxlength="60" required></label>
           <label class="checkbox"><input name="importSave" type="checkbox"> Copy this browser’s current Farm Events game</label>
@@ -88,9 +91,10 @@
         </form>
         <p id="saved-farm-status" role="status"></p>
       </div>
-      <p>Choose a saved farm to sync its setup and progress across devices.</p>
-      <p><a id="continue-farm" href="../random-events/">Open Farm Events</a></p>
+
+
       <form id="farm-settings-form" hidden>
+        <h2>Farm setup</h2>
         <div id="farm-choices"></div>
         <fieldset class="farm-choices">
           <legend>Tractors for Random Events</legend>
