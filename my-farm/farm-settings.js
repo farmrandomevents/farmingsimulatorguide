@@ -3,12 +3,17 @@
   const element = id => document.getElementById(id);
   const status = element('farm-settings-status');
   const setup = window.FSGFarmSetup;
-  if (!setup) {
-    status.textContent = 'Farm setup could not load. Reload this page and try again.';
+  const farms = window.FSGSavedFarms;
+  const savedFarmsSection = element('random-events-farm');
+  if (!setup || !farms) {
+    window.addEventListener('fsg-account', event => {
+      savedFarmsSection.hidden = !event.detail;
+      savedFarmsSection.open = !!event.detail;
+      status.textContent = 'Farm settings could not load. Reload My Farm and try again.';
+    });
     return;
   }
 
-  const savedFarmsSection = element('random-events-farm');
   const form = element('farm-settings-form');
   const choices = element('farm-choices');
   const brand = element('farm-tractor-brand');
@@ -20,7 +25,6 @@
     ['animalsOwned', 'Livestock', setup.animalNames],
     ['dealershipPacks', 'Installed DLC for dealership offers', setup.dealershipPacks]
   ];
-  const farms = window.FSGSavedFarms;
   const picker = element('saved-farm-picker');
   const panel = element('saved-farms');
   const create = element('new-saved-farm');
@@ -289,10 +293,15 @@
     status.textContent = farmStatus.textContent = '';
     selectFarm(null);
     if (!account) return;
+    const owner = account;
+    const requestedFarm = new URLSearchParams(location.search).get('farm');
     try {
-      await refresh(new URLSearchParams(location.search).get('farm'));
+      await refresh(requestedFarm);
+      if (requestedFarm && account === owner && activeFarm?.id === requestedFarm) {
+        setupHeading.focus();
+      }
     } catch (error) {
-      if (account) farmStatus.textContent = error.message;
+      if (account === owner) farmStatus.textContent = error.message;
     }
   });
   selectFarm(null);
