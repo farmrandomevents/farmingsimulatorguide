@@ -24,3 +24,11 @@ li span { min-width: 0; }
 .checkbox input { width: 1.2rem; height: 1.2rem; min-height: 0; accent-color: #f5d48c; }
 
 header a { color: inherit; }
+
+input:not([type=checkbox]), select {
+  color-scheme: dark;
+  color: #fff9e8;
+  background: #0b3326;
+  border: 1px solid #d7b56c;
+}
+select { font: inherit; min-height: 44px; padding: .35rem; border-radius: 6px; }

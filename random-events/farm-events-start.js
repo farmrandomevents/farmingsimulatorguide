@@ -1,0 +1,107 @@
+(async () => {
+  'use strict';
+  const id = new URLSearchParams(location.search).get('farm');
+  const generator = document.createElement('script');
+  generator.src = 'generator.js?v=saved-farms';
+  if (!id) {
+    document.body.append(generator);
+    return;
+  }
+
+  const panel = document.createElement('p');
+  panel.setAttribute('role', 'status');
+  const status = document.createElement('span');
+  const back = document.createElement('a');
+  back.href = '../my-farm/?farm=' + encodeURIComponent(id) + '#random-events-farm';
+  back.textContent = 'My Farm';
+  panel.append(status, ' · ', back);
+  document.body.prepend(panel);
+  status.textContent = 'Opening saved farm…';
+
+  try {
+    await new Promise((resolve, reject) => {
+      const sdk = document.createElement('script');
+      sdk.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+      sdk.onload = resolve;
+      sdk.onerror = reject;
+      document.head.append(sdk);
+    });
+    const client = window.supabase.createClient(
+      'https://cuioopkcmhvkwwheeikv.supabase.co',
+      'sb_publishable_d4l29QfLiltyRpNbC-CQRg_vtq0ZM6q'
+    );
+    const { data, error } = await client.auth.getUser();
+    if (error || !data?.user) throw new Error('Sign in through My Farm to open this save.');
+    const farms = window.FSGSavedFarms;
+    let farm = await farms.get(client, id);
+    if (!farm) throw new Error('This saved farm could not be opened.');
+    const title = farm.name;
+    let pending = null;
+    let writing = false;
+    let conflict = false;
+    let resetPending = false;
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.textContent = 'Retry save';
+    retry.hidden = true;
+    retry.onclick = flush;
+    panel.append(' ', retry);
+
+    function warnBeforeLeaving(event) {
+      event.preventDefault();
+      event.returnValue = true;
+    }
+
+    async function flush() {
+      if (writing || conflict || pending === null) return;
+      writing = true;
+      retry.hidden = true;
+      status.textContent = title + ' · Saving…';
+      const snapshot = pending;
+      pending = null;
+      try {
+        const saved = await farms.save(client, farm, 'progress', snapshot);
+        if (!saved) {
+          conflict = true;
+          status.textContent = title + ' · A newer save exists on another device. Reload to open that save.';
+          window.removeEventListener('beforeunload', warnBeforeLeaving);
+          return;
+        }
+        farm = saved;
+        status.textContent = title + ' · Saved';
+        if (resetPending && pending === null) {
+          window.removeEventListener('beforeunload', warnBeforeLeaving);
+          location.reload();
+        }
+      } catch {
+        pending ??= snapshot;
+        status.textContent = title + ' · Save failed. Stay on this page and retry.';
+        retry.hidden = false;
+      } finally {
+        writing = false;
+      }
+      if (pending === null) window.removeEventListener('beforeunload', warnBeforeLeaving);
+      else if (retry.hidden) flush();
+    }
+
+    function save(state) {
+      if (conflict || resetPending) return;
+      pending = JSON.parse(JSON.stringify(state));
+      window.addEventListener('beforeunload', warnBeforeLeaving);
+      flush();
+    }
+
+    window.FSGCloudFarm = {
+      id, setup: farm.setup, progress: farm.progress, save,
+      reset() {
+        if (conflict || resetPending) return;
+        save({});
+        resetPending = true;
+      }
+    };
+    status.textContent = title + ' · Saved';
+    document.body.append(generator);
+  } catch (error) {
+    status.textContent = error?.message || 'Could not load this saved farm. Check your connection and try again.';
+  }
+})();

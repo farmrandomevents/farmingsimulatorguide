@@ -8,13 +8,14 @@
   <title>My Farm | Farming Simulator Guide</title>
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icons/icon-192.png">
-  <link rel="stylesheet" href="pilot.css?v=3">
+  <link rel="stylesheet" href="pilot.css?v=4">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
-  <script src="pilot.js?v=2" defer></script>
+  <script src="pilot.js?v=4" defer></script>
   <script src="../random-events/events/dealership.js" defer></script>
   <script src="../random-events/farm-setup.js" defer></script>
-  <script src="farm-settings.js" defer></script>
-  <link rel="stylesheet" href="farm-settings.css">
+  <script src="../random-events/saved-farms.js" defer></script>
+  <script src="farm-settings.js?v=2" defer></script>
+  <link rel="stylesheet" href="farm-settings.css?v=2">
 </head>
 <body>
   <header><a href="../index.html">Farming Simulator Guide</a></header>
@@ -72,29 +73,23 @@
       <button type="button" id="open-forgot">Forgot password?</button>
     </div>
     <section id="farm" hidden>
-      <h2>Synced tractor list</h2>
-      <p>This list is saved to your account. Use Random Events farm setup below to choose which tractors affect your events.</p>
+      <h2>Your account</h2>
       <p id="signed-in"></p>
-      <div class="actions">
-        <button type="button" id="refresh">Refresh tractors</button>
-        <button type="button" id="sign-out">Sign out</button>
-      </div>
-      <ul id="tractors"></ul>
-      <form id="tractor-form">
-        <fieldset id="tractor-fields">
-          <legend id="form-title">Add a tractor</legend>
-          <label>Tractor name or model <input id="tractor-name" maxlength="80" required></label>
-          <div class="actions">
-            <button>Save tractor</button>
-            <button type="button" id="cancel" hidden>Cancel edit</button>
-          </div>
-        </fieldset>
-      </form>
+      <button type="button" id="sign-out">Sign out</button>
     </section>
-    <section id="random-events-farm" aria-labelledby="random-events-farm-title">
-      <h2 id="random-events-farm-title">Random Events farm setup</h2>
-      <p>Crops, livestock, tractor brands and installed DLC are saved in this browser and used by Random Events.</p>
-      <p><a href="../random-events/">Open Random Events</a></p>
+    <details id="random-events-farm">
+      <summary>Farm Events</summary>
+      <div id="saved-farms" hidden>
+        <label>Saved farm <select id="saved-farm-picker"></select></label>
+        <form id="new-saved-farm">
+          <label>Farm name <input name="farmName" maxlength="60" required></label>
+          <label class="checkbox"><input name="importSave" type="checkbox"> Copy this browser’s current Farm Events game</label>
+          <button>Create farm</button>
+        </form>
+        <p id="saved-farm-status" role="status"></p>
+      </div>
+      <p>Choose a saved farm to sync its setup and progress across devices.</p>
+      <p><a id="continue-farm" href="../random-events/">Open Farm Events</a></p>
       <form id="farm-settings-form" hidden>
         <div id="farm-choices"></div>
         <fieldset class="farm-choices">
@@ -105,9 +100,10 @@
           <ul id="farm-event-tractors"></ul>
         </fieldset>
         <button>Save farm setup</button>
+        <button value="return">Save and return to Farm Events</button>
       </form>
       <p id="farm-settings-status" role="status"></p>
-    </section>
+    </details>
   </main>
 </body>
 </html>

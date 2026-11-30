@@ -23,13 +23,13 @@ const events=Object.keys(window.FSG_EVENT_CATEGORIES).sort((a,b)=>Number(a)-Numb
 const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const KEY='fsg-first-events-test-v1';
 let state={selected:cats.map((_,i)=>i),current:null,used:[],active:[],categoriesOpen:true,tracking:false,calendar:null,frequency:'manual',count:'1',periodKey:null,periodEvents:[],scheduleAnchor:null,monthSeen:{},lastGenerated:null,sequence:0,animalsOwned:[],cropsOwned:[],tractorsOwned:[],dealershipPacks:[],areaUnit:'acres',currency:'GBP',minEvents:null,maxEvents:null};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')state={...state,...s}}catch(e){}
+try{const s=window.FSGCloudFarm ? window.FSGCloudFarm.progress : JSON.parse(localStorage.getItem(KEY));if(s&&typeof s==='object')state={...state,...s}}catch(e){}
 if(!Array.isArray(state.selected))state.selected=cats.map((_,i)=>i);
 if(!Array.isArray(state.active))state.active=[];
 if(!Array.isArray(state.completionNotices))state.completionNotices=[];
 if(!Array.isArray(state.periodEvents))state.periodEvents=[];
 if(!Array.isArray(state.used))state.used=[];
-Object.assign(state, FSGFarmSetup.load());
+Object.assign(state, FSGFarmSetup.normalize(window.FSGCloudFarm?.setup ?? FSGFarmSetup.load()));
 if(!['acres','hectares'].includes(state.areaUnit))state.areaUnit='acres';
 if(!['GBP','EUR','USD'].includes(state.currency))state.currency='GBP';
 // Existing farms retain their previous fixed event count as their initial range.
@@ -72,7 +72,7 @@ function updateSavedMachineryEvents(){
  }
  for(const item of state.periodEvents){const replacement=changed.get(item.id);if(replacement)Object.assign(item,replacement)}
  if(state.current&&changed.has(state.current.id))Object.assign(state.current,changed.get(state.current.id));
- if(changed.size)try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+ if(changed.size)persist();
 }
 
 updateSavedMachineryEvents();
@@ -85,7 +85,10 @@ const calcPercentOptions=$('calcPercentOptions');
 for(let pct=0;pct<=100;pct+=5){const btn=document.createElement('button');btn.type='button';btn.textContent=pct+'%';btn.setAttribute('aria-pressed',String(pct===Number($('calcPercent').value)));btn.addEventListener('click',()=>{$('calcPercent').value=String(pct);syncCalcPercentButtons();updateCalculator();});calcPercentOptions.append(btn)}
 function syncCalcPercentButtons(){Array.from(calcPercentOptions.children).forEach(btn=>btn.setAttribute('aria-pressed',String(parseInt(btn.textContent,10)===Number($('calcPercent').value))))}
 ['calcPrice','calcPercent','calcKind'].forEach(id=>$(id).addEventListener('input',updateCalculator));$('calcToggle').addEventListener('click',()=>{const body=$('calcBody');body.hidden=!body.hidden;$('calcToggle').setAttribute('aria-expanded',String(!body.hidden));$('calcToggle').textContent=(body.hidden?'▸':'▾')+' Percentage & Payment Farm Calculator (optional tool)';});updateCalculator();
-function persist(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}}
+function persist(){
+ if(window.FSGCloudFarm){window.FSGCloudFarm.save(state);return;}
+ try{localStorage.setItem(KEY,JSON.stringify(state))}catch(e){}
+}
 function randomFrom(a){return a[Math.floor(Math.random()*a.length)]}
 function dateLabel(c){return c?`${months[c.month]}, Year ${(c.year||0)+1}, Day ${c.day}`:'No farm calendar'}
 function monthKey(){const c=state.calendar;return c?`${c.year||0}-${c.month}${state.frequency==='daily'?'-'+c.day:''}`:null}
@@ -837,8 +840,12 @@ resetExplanation.className='calendar-note';
 resetExplanation.textContent='Clears events, history and calendar, and restores default Random Events settings. Your My Farm setup is kept.';
 $('farmSetup').append(resetExplanation);
 newFarmButton.addEventListener('click',()=>{
- farmDialog('Reset Random Events settings, events and calendar in this browser? Your My Farm setup is kept.',{title:'Reset Random Events',confirm:true,confirmLabel:'Yes, Reset Random Events',onConfirm:()=>{
+ farmDialog('Reset Random Events settings, events and calendar for this farm? Your My Farm setup is kept.',{title:'Reset Random Events',confirm:true,confirmLabel:'Yes, Reset Random Events',onConfirm:()=>{
  try{
+  if(window.FSGCloudFarm){
+   window.FSGCloudFarm.reset();
+   return;
+  }
   if(localStorage.getItem(FSGFarmSetup.key)===null)FSGFarmSetup.save(FSGFarmSetup.load());
   localStorage.removeItem(KEY);
  }catch(e){
@@ -871,12 +878,14 @@ syncCurrencyButtons();
 const farmSetupLink=document.createElement('p');
 farmSetupLink.className='calendar-note';
 const editFarmLink=document.createElement('a');
-editFarmLink.href='../my-farm/#random-events-farm';
+editFarmLink.href=window.FSGCloudFarm
+ ? '../my-farm/?farm='+encodeURIComponent(window.FSGCloudFarm.id)+'#random-events-farm'
+ : '../my-farm/#random-events-farm';
 editFarmLink.textContent='Edit crops, livestock, tractors and installed DLC in My Farm';
 farmSetupLink.append(editFarmLink);
 $('setupMount').prepend(farmSetupLink);
 window.addEventListener('storage', event => {
- if(event.key!==FSGFarmSetup.key)return;
+ if(window.FSGCloudFarm||event.key!==FSGFarmSetup.key)return;
  Object.assign(state,FSGFarmSetup.load());
  renderSchedule();
 });

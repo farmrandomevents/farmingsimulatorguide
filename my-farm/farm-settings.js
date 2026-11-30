@@ -8,6 +8,7 @@
     return;
   }
 
+  if (location.hash === '#random-events-farm') element('random-events-farm').open = true;
   const form = element('farm-settings-form');
   const choices = element('farm-choices');
   const brand = element('farm-tractor-brand');
@@ -19,6 +20,15 @@
     ['animalsOwned', 'Livestock', setup.animalNames],
     ['dealershipPacks', 'Installed DLC for dealership offers', setup.dealershipPacks]
   ];
+  const farms = window.FSGSavedFarms;
+  const picker = element('saved-farm-picker');
+  const panel = element('saved-farms');
+  const create = element('new-saved-farm');
+  const continueLink = element('continue-farm');
+  const farmStatus = element('saved-farm-status');
+  let activeFarm = null;
+  let account = null;
+  let generation = 0;
   let savedSetup = setup.load();
   let tractors = [...savedSetup.tractorsOwned];
 
@@ -106,10 +116,10 @@
     brand.focus();
   };
 
-  form.onsubmit = event => {
+  form.onsubmit = async event => {
     event.preventDefault();
     const data = new FormData(form);
-    const current = setup.load();
+    const current = activeFarm ? savedSetup : setup.load();
     if (JSON.stringify(current) !== JSON.stringify(savedSetup)) {
       savedSetup = current;
       tractors = [...current.tractorsOwned];
@@ -121,15 +131,108 @@
     const updated = { tractorsOwned: tractors };
     for (const [key] of groups) updated[key] = data.getAll(key);
     try {
-      setup.save(updated);
-      savedSetup = setup.load();
+      const farm = activeFarm;
+      if (farm) {
+        form.inert = true;
+        picker.disabled = true;
+        continueLink.hidden = true;
+        const saved = await farms.save(window.FSGAccount, farm, 'setup', updated);
+        if (activeFarm !== farm) return;
+        if (!saved) throw new Error('This setup changed on another device. Reopen the farm before editing.');
+        selectFarm(saved);
+      } else {
+        setup.save(updated);
+        savedSetup = setup.load();
+      }
       status.textContent = 'Farm setup saved.';
-    } catch {
-      status.textContent = 'The browser could not save your farm setup. Please try again.';
+      if (event.submitter?.value === 'return') location.assign(continueLink.href);
+    } catch (error) {
+      status.textContent = activeFarm ? error.message : 'The browser could not save your farm setup. Please try again.';
+    } finally {
+      form.inert = false;
+      picker.disabled = false;
+      continueLink.hidden = !!account && !activeFarm;
     }
   };
 
-  renderChoices();
-  renderTractors();
-  form.hidden = false;
+  function selectFarm(farm) {
+    activeFarm = farm;
+    savedSetup = farm ? setup.normalize(farm.setup) : setup.load();
+    tractors = [...savedSetup.tractorsOwned];
+    renderChoices();
+    renderTractors();
+    form.hidden = !!account && !farm;
+    continueLink.hidden = !!account && !farm;
+    continueLink.href = farm ? '../random-events/?farm=' + encodeURIComponent(farm.id) : '../random-events/';
+    continueLink.textContent = farm ? 'Continue Farm Events' : 'Open Farm Events';
+  }
+
+  async function refresh(preferred) {
+    const request = ++generation;
+    const list = await farms.list(window.FSGAccount);
+    if (request !== generation) return;
+    picker.replaceChildren(new Option('Choose a farm', ''));
+    for (const item of list) picker.add(new Option(item.name, item.id));
+    picker.value = preferred ?? '';
+    if (picker.value) await chooseFarm();
+  }
+
+  async function chooseFarm() {
+    const request = ++generation;
+    const id = picker.value;
+    selectFarm(null);
+    status.textContent = '';
+    farmStatus.textContent = '';
+    try {
+      if (!id) return;
+      const farm = await farms.get(window.FSGAccount, id);
+      if (request !== generation) return;
+      if (!farm) throw new Error('This farm could not be found.');
+      selectFarm(farm);
+    } catch (error) {
+      if (request === generation) farmStatus.textContent = error.message;
+    }
+  }
+
+  picker.onchange = chooseFarm;
+  create.onsubmit = async event => {
+    event.preventDefault();
+    const name = create.elements.farmName.value.trim();
+    if (!name || !account) return;
+    const owner = account;
+    const importSave = create.elements.importSave.checked;
+    create.inert = true;
+    try {
+      const farm = await farms.create(window.FSGAccount, {
+        name,
+        setup: importSave ? setup.load() : {},
+        progress: importSave ? setup.loadLocalProgress() : {}
+      });
+      if (account !== owner) return;
+      create.reset();
+      await refresh(farm.id);
+    } catch (error) {
+      if (account === owner) farmStatus.textContent = error.message;
+    } finally {
+      create.inert = false;
+    }
+  };
+
+  window.addEventListener('fsg-account', async event => {
+    generation++;
+    account = event.detail?.id ?? null;
+    form.inert = false;
+    picker.disabled = false;
+    create.reset();
+    panel.hidden = !account;
+    status.textContent = farmStatus.textContent = '';
+    selectFarm(null);
+    if (!account) return;
+    try {
+      await refresh(new URLSearchParams(location.search).get('farm'));
+    } catch (error) {
+      if (account) farmStatus.textContent = error.message;
+    }
+  });
+  selectFarm(null);
 })();

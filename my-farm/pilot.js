@@ -6,19 +6,14 @@ const message = text => { element('status').textContent = text; };
 if (!window.supabase) {
   message('Could not load sign-in. Check your connection and reload the page.');
 } else {
-  start(window.supabase.createClient(
+  start(window.FSGAccount = window.supabase.createClient(
     'https://cuioopkcmhvkwwheeikv.supabase.co',
     'sb_publishable_d4l29QfLiltyRpNbC-CQRg_vtq0ZM6q'
   ));
 }
 
 function start(client) {
-  const table = 'farm_sync_test_tractors';
-  const fields = 'id,name,revision';
-  const nameInput = element('tractor-name');
-  const list = element('tractors');
   let owner = null;
-  let editing = null;
   let busy = false;
   let pendingSession;
   const page = new URL('.', location.href);
@@ -35,31 +30,19 @@ function start(client) {
     element('account-options').hidden = panel !== 'account';
   }
 
-  function resetEditor() {
-    editing = null;
-    element('tractor-form').reset();
-    element('form-title').textContent = 'Add a tractor';
-  }
-
   function controls() {
     element('login-fields').disabled = busy;
-    element('tractor-fields').disabled = busy;
-    element('refresh').disabled = busy;
     element('sign-out').disabled = busy;
-    element('cancel').hidden = !editing;
     for (const control of document.querySelectorAll('#register fieldset, #forgot fieldset, #recovery fieldset, [data-back], #account-options button')) {
       control.disabled = busy;
     }
-    for (const button of list.querySelectorAll('button')) button.disabled = busy;
   }
 
   function showUser(user) {
     owner = user?.id ?? null;
-    delete element('tractor-form').dataset.draftId;
     showPanel(owner ? 'farm' : 'account');
     element('signed-in').textContent = user?.email ?? '';
-    list.replaceChildren();
-    resetEditor();
+    window.dispatchEvent(new CustomEvent('fsg-account', { detail: user }));
   }
 
   async function run(task) {
@@ -77,40 +60,6 @@ function start(client) {
     }
   }
 
-  async function loadTractors() {
-    const { data, error } = await client.from(table).select(fields).eq('owner_id', owner).order('created_at');
-    if (error) {
-      if (error.code === 'PGRST205' || error.code === '42501') {
-        throw new Error('My Farm is not set up yet. Run the test SQL in Supabase, then select Refresh tractors.');
-      }
-      throw new Error('Could not load your tractors. Check your connection, then select Refresh tractors.');
-    }
-    list.replaceChildren();
-    if (!data.length) {
-      const row = document.createElement('li');
-      row.textContent = 'No tractors saved yet.';
-      list.append(row);
-    }
-    for (const tractor of data) {
-      const row = document.createElement('li');
-      const label = document.createElement('span');
-      label.textContent = tractor.name;
-      const edit = document.createElement('button');
-      edit.type = 'button';
-      edit.textContent = 'Edit';
-      edit.setAttribute('aria-label', 'Edit ' + tractor.name);
-      edit.onclick = () => {
-        editing = tractor;
-        nameInput.value = tractor.name;
-        element('form-title').textContent = 'Edit tractor';
-        controls();
-        nameInput.focus();
-      };
-      row.append(label, edit);
-      list.append(row);
-    }
-  }
-
   element('login').onsubmit = event => {
     event.preventDefault();
     const form = event.currentTarget;
@@ -121,8 +70,7 @@ function start(client) {
       if (error) throw new Error('Sign-in failed. Check the test email and password and try again.');
       clearForm(form);
       showUser(data.user);
-      await loadTractors();
-      message('Signed in. Your tractors are up to date.');
+      message('Signed in.');
     });
   };
 
@@ -176,7 +124,6 @@ function start(client) {
       clearForm(form);
       if (data.session) {
         showUser(data.user);
-        await loadTractors();
         message('Your account is ready.');
         return;
       }
@@ -222,11 +169,7 @@ function start(client) {
       recoveryUser = null;
       showUser(data.user);
       message('Password changed.');
-      try {
-        await loadTractors();
-      } catch {
-        message('Password changed. Select Refresh tractors to load your list.');
-      }
+
     });
   };
 
@@ -237,57 +180,6 @@ function start(client) {
     message('Signed out on this device.');
   });
 
-  element('refresh').onclick = () => run(async () => {
-    await loadTractors();
-    message('Your tractors are up to date.');
-  });
-
-  element('cancel').onclick = () => {
-    resetEditor();
-    controls();
-    nameInput.focus();
-  };
-
-  element('tractor-form').onsubmit = event => {
-    event.preventDefault();
-    const name = nameInput.value.trim();
-    if (!name) {
-      message('Enter a tractor name or model.');
-      return;
-    }
-    run(async () => {
-      message('Saving tractor…');
-      if (editing) {
-        const { data, error } = await client.from(table)
-          .update({ name, revision: editing.revision + 1 })
-          .eq('owner_id', owner).eq('id', editing.id).eq('revision', editing.revision)
-          .select('id');
-        if (error) throw new Error('Could not save the change. Check your connection and refresh the list before retrying.');
-        if (!data.length) {
-          resetEditor();
-          await loadTractors();
-          message('This tractor changed on another device. Edit the refreshed entry to try again.');
-          return;
-        }
-      } else {
-        // Retain the same ID if a response is lost and the user retries the insert.
-        const id = element('tractor-form').dataset.draftId || crypto.randomUUID();
-        element('tractor-form').dataset.draftId = id;
-        const { error } = await client.from(table)
-          .upsert({ id, owner_id: owner, name }, { onConflict: 'id', ignoreDuplicates: true });
-        if (error) throw new Error('Could not confirm the save. Check your connection and try saving again.');
-        delete element('tractor-form').dataset.draftId;
-      }
-      resetEditor();
-      message('Tractor saved.');
-      try {
-        await loadTractors();
-      } catch {
-        message('Tractor saved. Select Refresh tractors to update the list.');
-      }
-    });
-  };
-
   function applySession() {
     if (busy || recoveryMode || pendingSession === undefined) return;
     const user = pendingSession;
@@ -295,13 +187,10 @@ function start(client) {
     if ((user?.id ?? null) === owner) return;
     showUser(user);
     if (!user) {
-      message('Signed out. Sign in to see your tractors.');
+      message('Signed out. Sign in to see your saved farms.');
       return;
     }
-    run(async () => {
-      await loadTractors();
-      message('Your tractors are up to date.');
-    });
+    message('Signed in.');
   }
 
   // Defer calls through the client until the auth event handler has returned.
@@ -332,16 +221,14 @@ function start(client) {
       recoveryMode = false;
       history.replaceState(null, '', page.href);
       showUser(data?.session?.user);
-      if (owner) await loadTractors();
       message('This reset link is invalid or has expired. Sign out if needed, then request a new link.');
       return;
     }
     showUser(data?.session?.user);
     if (error) throw new Error('Could not restore your session. Sign in again.');
-    if (owner) await loadTractors();
     const linkError = callbackParams.has('error');
     if (linkError) history.replaceState(null, '', page.href);
     message(linkError ? 'This email link is invalid or has expired.' :
-      owner ? 'Your tractors are up to date.' : 'Sign in or create an account.');
+      owner ? 'Signed in.' : 'Sign in or create an account.');
   });
 }
