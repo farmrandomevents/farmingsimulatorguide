@@ -532,8 +532,7 @@ function completeAction(id){
  persist();renderTracker();renderBannerCompletion();syncCleanLayout();
 }
 function renderBannerCompletion(){
- const legacy=$('bannerComplete');
- legacy.hidden=true;
+ const completeButton=$('bannerComplete');
  const box=$('eventAction');
  const heading=$('eventActionHeading');
  const hint=$('eventActionHint');
@@ -544,6 +543,9 @@ function renderBannerCompletion(){
  const informational=state.current?.eventType==='info';
  const canComplete=!!(item&&!completed&&(item.actionRequired||item.earlyChoice));
  const inProgress=!!(item&&!completed&&!canComplete);
+ completeButton.hidden=!canComplete;
+ completeButton.textContent=item?.pendingOffer?'Apply Offer When Used':'Mark as Completed';
+ completeButton.onclick=canComplete?()=>completeAction(item.id):null;
  box.hidden=!(canComplete||completed||inProgress||hasAction);
  box.disabled=!canComplete;
  box.classList.toggle('is-completed',completed);
@@ -761,12 +763,11 @@ if(pending.length){
   const msg=`Complete ${pending.length} pending event action${pending.length===1?'':'s'} before advancing the calendar.`;
   $('status').textContent=msg;
   const notice=$('scheduleStatus');if(notice)notice.textContent=msg;
+  if(!pending.some(item=>item.id===state.current?.id))showEvent(pending[0]);
   ongoingOpen=true;
   dashboardOpen='actions';
   renderFarmDashboard();
   syncCleanLayout();
-  dashboard.scrollIntoView({behavior:'smooth',block:'start'});
-  dashboard.querySelector('.fsg-dash-bulk:not(:disabled)')?.focus({preventScroll:true});
   return;
 }
 if(c.day>=c.daysPerMonth){c.day=1;c.month=(c.month+1)%12;if(c.month===0)c.year=(c.year||0)+1}else c.day++;

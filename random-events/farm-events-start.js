@@ -2,7 +2,7 @@
   'use strict';
   const id = new URLSearchParams(location.search).get('farm');
   const generator = document.createElement('script');
-  generator.src = 'generator.js?v=dashboard-actions';
+  generator.src = 'generator.js?v=event-completion';
   const panel = document.createElement('p');
   panel.setAttribute('role', 'status');
   const status = document.createElement('span');
