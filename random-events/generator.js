@@ -750,15 +750,23 @@ function completionMessage(item){
  if(item.category===2)return 'Repairs are complete. Your machinery is ready to collect or return to service.';
  return 'The event has finished. Any temporary restriction has now been lifted.';
 }
+function requiredFarmActions(){
+ return state.active.filter(item=>item.actionRequired&&!item.completed&&!item.pendingOffer);
+}
 function advance(){if(!state.tracking||!state.calendar)return;const c=state.calendar;
 if(state.completionNotices.length){showCompletionNotices();return;}
 // Only immediate mandatory actions block the calendar. Saved offers can be applied at any later date.
-const pending=state.active.filter(x=>x.actionRequired&&!x.completed&&!x.pendingOffer);
+const pending=requiredFarmActions();
 if(pending.length){
   const msg=`Complete ${pending.length} pending event action${pending.length===1?'':'s'} before advancing the calendar.`;
   $('status').textContent=msg;
   const notice=$('scheduleStatus');if(notice)notice.textContent=msg;
-  farmDialog('Please complete all required event actions before continuing to the next day or month. Saved offers can be used later.',{title:'Unfinished Events'});
+  ongoingOpen=true;
+  dashboardOpen='actions';
+  renderFarmDashboard();
+  syncCleanLayout();
+  dashboard.scrollIntoView({behavior:'smooth',block:'start'});
+  dashboard.querySelector('.fsg-dash-bulk:not(:disabled)')?.focus({preventScroll:true});
   return;
 }
 if(c.day>=c.daysPerMonth){c.day=1;c.month=(c.month+1)%12;if(c.month===0)c.year=(c.year||0)+1}else c.day++;
@@ -799,7 +807,7 @@ function mainGoldAction(){
  if(!monthAlreadyGenerated()&&(state.frequency==='manual'||dueForPeriod())){generate();return;}
  advance();
 }
-let setupOpen=false,ongoingOpen=!!state.ongoingOpen;
+let setupOpen=false,ongoingOpen=true;
 function syncCleanLayout(){
  const hasFarm=!!state.calendar&&state.tracking;
  $('calendarSettings').hidden=!state.tracking||!setupOpen;
@@ -810,7 +818,7 @@ function syncCleanLayout(){
  $('ongoingMount').hidden=!ongoingOpen;
  $('ongoingTop').setAttribute('aria-expanded',String(ongoingOpen));
  $('ongoingShow').textContent=ongoingOpen?'Hide ▴':'Show ▾';
- const running=state.active.filter(e=>!e.completed&&!e.actionRequired).length;const required=state.active.filter(e=>!e.completed&&e.actionRequired).length;
+ const running=state.active.filter(e=>!e.completed&&!e.actionRequired).length;const required=requiredFarmActions().length;
  $('ongoingCount').textContent=`${running} Ongoing · ${required} Action${required===1?'':'s'} Required`;
  if(hasFarm){const c=state.calendar;const nextMonth=months[(c.month+1)%12];$('farmDateTop').textContent=`${months[c.month]} — Year ${(c.year||0)+1} · Day ${c.day} of ${c.daysPerMonth}`;$('advanceTop').textContent=c.day>=c.daysPerMonth?`Advance to ${nextMonth}`:`Advance to Day ${c.day+1}`;}
  $('historyDetails').hidden=!hasFarm;
@@ -931,10 +939,11 @@ $('requiredActions').style.display='none';
 $('activeList').style.display='none';
 function renderFarmDashboard(){
  const isFinishedToday=x=>x.completed && (!state.calendar || (x.finished && x.finished.year===state.calendar.year && x.finished.month===state.calendar.month && x.finished.day===state.calendar.day));
- const actions=state.active.filter(x=>!x.pendingOffer && (x.actionRequired&&!x.completed || (isFinishedToday(x)&&!x.total)));
+ const outstanding=requiredFarmActions();
+ const actions=[...outstanding,...state.active.filter(x=>!x.pendingOffer && isFinishedToday(x)&&!x.total)];
  const offers=state.active.filter(x=>x.pendingOffer && (!x.completed || isFinishedToday(x)));
  const running=state.active.filter(x=>!x.completed&&!x.actionRequired);
- const counts={actions:actions.length,ongoing:running.length,offers:offers.length};
+ const counts={actions:outstanding.length,ongoing:running.length,offers:offers.length};
  dashboard.replaceChildren();
  const heading=document.createElement('h2');heading.className='fsg-dash-heading';heading.textContent='Farm Event Dashboard';dashboard.append(heading);
  const grid=document.createElement('div');grid.className='fsg-dash-grid';
@@ -945,7 +954,6 @@ function renderFarmDashboard(){
   b.innerHTML=`<span class="fsg-dash-number">${counts[key]}</span><span class="fsg-dash-label">${label}</span><span class="fsg-dash-arrow">${dashboardOpen===key?'▴':'▾'}</span>`;
   b.onclick=()=>{dashboardOpen=dashboardOpen===key?'':key;renderFarmDashboard()};tile.append(b);
   if(key==='actions'){
-   const outstanding=actions.filter(x=>!x.completed);
    const bulk=document.createElement('button');bulk.type='button';bulk.className='fsg-dash-bulk';
    bulk.textContent=outstanding.length?'✓ Complete All':'✓ All Done';bulk.disabled=!outstanding.length;
    bulk.title='Confirm outstanding actions and begin any waiting periods; saved offers are excluded.';
