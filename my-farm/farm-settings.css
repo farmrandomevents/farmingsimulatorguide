@@ -15,3 +15,6 @@
   color: #162b1b;
   font-weight: 700;
 }
+#existing-farms, #new-saved-farm, #farm-settings-form { margin-top: 1rem; }
+#import-farm-option { margin-top: .85rem; }
+#import-farm-option summary { font-size: 1rem; }

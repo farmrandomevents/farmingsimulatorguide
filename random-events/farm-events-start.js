@@ -8,12 +8,14 @@
   const status = document.createElement('span');
   const back = document.createElement('a');
   back.href = id ? '../my-farm/?farm=' + encodeURIComponent(id) + '#random-events-farm' : '../my-farm/#random-events-farm';
-  back.textContent = id ? 'Saved Farms' : 'Sign in / Open a saved farm';
-  back.style.color = '#f5d48c';
+  back.textContent = id ? 'Edit My Farm Settings' : 'Sign in / Open a saved farm';
+  back.style.cssText = 'display:inline-block;padding:.65rem 1rem;border-radius:6px;background:#f5d48c;color:#162b1b;font-weight:700;';
   panel.style.cssText = 'margin: .75rem auto; padding: 0 1rem; text-align: center; color: #fff9e8';
   if (id) panel.append(status, ' · ');
   panel.append(back);
-  document.body.prepend(panel);
+  const nav = document.querySelector('nav.nav');
+  if (nav) nav.after(panel);
+  else document.body.prepend(panel);
   if (!id) {
     document.body.append(generator);
     return;
@@ -70,7 +72,7 @@
           return;
         }
         farm = saved;
-        status.textContent = title + ' · Saved';
+        status.textContent = title + ' · Progress saved';
         if (resetPending && pending === null) {
           window.removeEventListener('beforeunload', warnBeforeLeaving);
           location.reload();
@@ -101,7 +103,7 @@
         resetPending = true;
       }
     };
-    status.textContent = title + ' · Saved';
+    status.textContent = title;
     document.body.append(generator);
   } catch (error) {
     status.textContent = error?.message || 'Could not load this saved farm. Check your connection and try again.';

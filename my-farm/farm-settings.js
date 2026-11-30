@@ -24,6 +24,13 @@
   const picker = element('saved-farm-picker');
   const panel = element('saved-farms');
   const create = element('new-saved-farm');
+  const existing = element('existing-farms');
+  const setupHeading = element('farm-setup-heading');
+  const saveAndReturn = element('save-and-return');
+  const editingFromGame = new URLSearchParams(location.search).has('farm');
+  let creating = false;
+  let hasFarms = false;
+  let dirty = false;
   const continueLink = element('continue-farm');
   const farmStatus = element('saved-farm-status');
   let activeFarm = null;
@@ -88,6 +95,19 @@
       tractors.some(tractor => tractor.brand === brand.value && tractor.size === size.value);
   }
 
+  function updatePlayLink() {
+    continueLink.hidden = creating || dirty || !(activeFarm?.setup_version > 0);
+    saveAndReturn.hidden = !editingFromGame;
+  }
+
+  function markDirty() {
+    dirty = true;
+    updatePlayLink();
+    status.textContent = 'Save Farm Setup to apply your changes.';
+  }
+
+  choices.addEventListener('change', markDirty);
+
   function renderTractors() {
     list.replaceChildren();
     for (const tractor of tractors) {
@@ -100,6 +120,7 @@
       remove.onclick = () => {
         tractors = tractors.filter(item => item !== tractor);
         renderTractors();
+        markDirty();
         brand.focus();
       };
       row.append(name, remove);
@@ -113,6 +134,7 @@
     tractors.push({brand: brand.value, size: size.value});
     brand.value = size.value = '';
     renderTractors();
+    markDirty();
     brand.focus();
   };
 
@@ -151,32 +173,60 @@
     } finally {
       form.inert = false;
       picker.disabled = false;
-      continueLink.hidden = !account || !activeFarm;
+      updatePlayLink();
     }
   };
 
   function selectFarm(farm) {
     activeFarm = farm;
+    dirty = false;
     savedSetup = farm ? setup.normalize(farm.setup) : setup.load();
     tractors = [...savedSetup.tractorsOwned];
     renderChoices();
     renderTractors();
-    form.hidden = !account || !farm;
-    continueLink.hidden = !account || !farm;
+    form.hidden = creating || !account || !farm;
+    setupHeading.textContent = farm ? 'Farm setup — ' + farm.name : 'Farm setup';
+    updatePlayLink();
     continueLink.href = farm ? '../random-events/?farm=' + encodeURIComponent(farm.id) : '../random-events/';
     continueLink.textContent = farm ? 'Play Random Events — ' + farm.name : 'Play Random Events';
   }
+
+  function showCreate(show) {
+    creating = show;
+    create.hidden = !show;
+    existing.hidden = show || !hasFarms;
+    form.hidden = show || !activeFarm;
+    element('cancel-new-farm').hidden = !hasFarms;
+    const local = setup.loadLocalProgress();
+    const localSetup = setup.load();
+    element('import-farm-option').hidden = !Object.keys(local).length &&
+      !Object.values(localSetup).some(items => items.length);
+    updatePlayLink();
+  }
+
+  element('new-farm-button').onclick = () => {
+    status.textContent = farmStatus.textContent = '';
+    showCreate(true);
+    create.elements.farmName.focus();
+  };
+  element('cancel-new-farm').onclick = () => {
+    create.reset();
+    showCreate(false);
+    picker.focus();
+  };
 
   async function refresh(preferred) {
     const request = ++generation;
     const list = await farms.list(window.FSGAccount);
     if (request !== generation) return;
+    hasFarms = list.length > 0;
+    showCreate(!hasFarms);
     picker.replaceChildren(new Option('Choose a farm', ''));
     for (const item of list) picker.add(new Option(item.name, item.id));
     picker.value = preferred ?? '';
     if (!picker.value && list.length === 1) picker.value = list[0].id;
     if (picker.value) await chooseFarm();
-    else farmStatus.textContent = list.length ? '' : 'No saved farms yet. Create your first farm below.';
+    else farmStatus.textContent = '';
   }
 
   async function chooseFarm() {
@@ -212,7 +262,12 @@
       });
       if (account !== owner) return;
       create.reset();
+      showCreate(false);
       await refresh(farm.id);
+      if (account === owner && activeFarm?.id === farm.id) {
+        status.textContent = 'Farm created. Choose your options, then select Save Farm Setup.';
+        setupHeading.focus();
+      }
     } catch (error) {
       if (account === owner) farmStatus.textContent = error.message;
     } finally {
@@ -226,6 +281,8 @@
     form.inert = false;
     picker.disabled = false;
     create.reset();
+    hasFarms = false;
+    showCreate(false);
     panel.hidden = !account;
     savedFarmsSection.hidden = !account;
     savedFarmsSection.open = !!account;

@@ -14,8 +14,8 @@
   <script src="../random-events/events/dealership.js" defer></script>
   <script src="../random-events/farm-setup.js" defer></script>
   <script src="../random-events/saved-farms.js" defer></script>
-  <script src="farm-settings.js?v=3" defer></script>
-  <link rel="stylesheet" href="farm-settings.css?v=3">
+  <script src="farm-settings.js?v=4" defer></script>
+  <link rel="stylesheet" href="farm-settings.css?v=4">
 </head>
 <body>
   <header><a href="../index.html">Farming Simulator Guide</a></header>
@@ -81,20 +81,26 @@
     <details id="random-events-farm" hidden open>
       <summary>Saved Farms</summary>
       <div id="saved-farms" hidden>
-        <p>Choose a farm, then select <strong>Play Random Events</strong> to load its saved progress.</p>
-        <label>Choose a saved farm <select id="saved-farm-picker"></select></label>
-        <p><a class="play-saved-farm" id="continue-farm" href="../random-events/" hidden>Play Random Events</a></p>
-        <form id="new-saved-farm">
+        <div id="existing-farms" hidden>
+          <label>Choose a saved farm <select id="saved-farm-picker"></select></label>
+          <button type="button" id="new-farm-button">Create New Farm</button>
+        </div>
+        <form id="new-saved-farm" hidden>
           <label>Farm name <input name="farmName" maxlength="60" required></label>
-          <label class="checkbox"><input name="importSave" type="checkbox"> Copy this browser’s current Farm Events game</label>
-          <button>Create farm</button>
+          <button>Create Farm</button>
+          <button type="button" id="cancel-new-farm" hidden>Back to Saved Farms</button>
+          <details id="import-farm-option" hidden>
+            <summary>Bring over an existing game</summary>
+            <label class="checkbox"><input name="importSave" type="checkbox"> Copy this browser’s current Farm Events game</label>
+          </details>
         </form>
         <p id="saved-farm-status" role="status"></p>
       </div>
 
 
       <form id="farm-settings-form" hidden>
-        <h2>Farm setup</h2>
+        <h2 id="farm-setup-heading" tabindex="-1">Farm setup</h2>
+        <p>Save your setup before playing. Game progress saves automatically while you play.</p>
         <div id="farm-choices"></div>
         <fieldset class="farm-choices">
           <legend>Tractors for Random Events</legend>
@@ -103,10 +109,11 @@
           <button type="button" id="farm-add-tractor">Add tractor</button>
           <ul id="farm-event-tractors"></ul>
         </fieldset>
-        <button>Save farm setup</button>
-        <button value="return">Save and return to Farm Events</button>
+        <button>Save Farm Setup</button>
+        <button id="save-and-return" value="return" hidden>Save and Return to Random Events</button>
       </form>
       <p id="farm-settings-status" role="status"></p>
+      <a class="play-saved-farm" id="continue-farm" href="../random-events/" hidden>Play Random Events</a>
     </details>
   </main>
 </body>
