@@ -20,12 +20,6 @@ const categorySlugs=["weather", "crops-fields", "machinery", "animals", "supplie
 const cats=['Weather','Crops & Fields','Machinery','Animals','Supplies & Storage','Finance','Contracts & Neighbours','Dealership','Challenges','Community'];
 // Test content only; revised website events will replace these entries.
 const events=Object.keys(window.FSG_EVENT_CATEGORIES).sort((a,b)=>Number(a)-Number(b)).flatMap(k=>window.FSG_EVENT_CATEGORIES[k]);
-const dealershipOffers=(window.FSG_EVENT_CATEGORIES[7]||[]).find(event=>event.brandOffers)?.brandOffers||[];
-const tractorBrands=['Case IH','CLAAS','Fendt','John Deere','Kubota','Massey Ferguson','New Holland','Valtra','Ford','Mercedes-Benz'];
-const tractorSizes=['Small','Medium','Large'];
-const dealershipPacks=[...new Set(dealershipOffers.map(offer=>offer.pack).filter(Boolean))];
-const animalNames=['Cattle','Sheep','Pigs','Chickens','Goats','Horses','Water Buffalo','Bees','Alpacas'];
-const cropNames=['Wheat', 'Barley', 'Oats', 'Canola', 'Soybeans', 'Corn', 'Sorghum', 'Sunflowers', 'Potatoes', 'Sugar Beet', 'Cotton', 'Rice', 'Long Grain Rice', 'Grapes', 'Olives', 'Sugarcane', 'Poplar', 'Grass', 'Onions', 'Coffee', 'Bananas'];
 const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const KEY='fsg-first-events-test-v1';
 let state={selected:cats.map((_,i)=>i),current:null,used:[],active:[],categoriesOpen:true,tracking:false,calendar:null,frequency:'manual',count:'1',periodKey:null,periodEvents:[],scheduleAnchor:null,monthSeen:{},lastGenerated:null,sequence:0,animalsOwned:[],cropsOwned:[],tractorsOwned:[],dealershipPacks:[],areaUnit:'acres',currency:'GBP',minEvents:null,maxEvents:null};
@@ -35,13 +29,7 @@ if(!Array.isArray(state.active))state.active=[];
 if(!Array.isArray(state.completionNotices))state.completionNotices=[];
 if(!Array.isArray(state.periodEvents))state.periodEvents=[];
 if(!Array.isArray(state.used))state.used=[];
-if(!Array.isArray(state.cropsOwned))state.cropsOwned=[];
-state.tractorsOwned=Array.isArray(state.tractorsOwned)
- ?state.tractorsOwned.filter(tractor=>tractorBrands.includes(tractor?.brand)&&tractorSizes.includes(tractor?.size)):[];
-state.dealershipPacks=Array.isArray(state.dealershipPacks)
- ?state.dealershipPacks.filter(pack=>dealershipPacks.includes(pack)):[];
-
-if(!Array.isArray(state.animalsOwned))state.animalsOwned=[];
+Object.assign(state, FSGFarmSetup.load());
 if(!['acres','hectares'].includes(state.areaUnit))state.areaUnit='acres';
 if(!['GBP','EUR','USD'].includes(state.currency))state.currency='GBP';
 // Existing farms retain their previous fixed event count as their initial range.
@@ -840,17 +828,18 @@ const newFarmButton=document.createElement('button');
 newFarmButton.type='button';
 newFarmButton.id='newFarmReset';
 newFarmButton.className='select-all';
-newFarmButton.textContent='↻ Start New Farm';
+newFarmButton.textContent='↻ Reset Random Events';
 newFarmButton.style.cssText='display:block;margin:18px 0 6px;padding:11px 16px;';
-newFarmButton.title='Clears all saved Random Events settings and progress';
+newFarmButton.title='Clears Random Events settings and progress';
 $('farmSetup').append(newFarmButton);
 const resetExplanation=document.createElement('p');
 resetExplanation.className='calendar-note';
-resetExplanation.textContent='Clears your farm setup, events, history and calendar, and restores the default settings.';
+resetExplanation.textContent='Clears events, history and calendar, and restores default Random Events settings. Your My Farm setup is kept.';
 $('farmSetup').append(resetExplanation);
 newFarmButton.addEventListener('click',()=>{
- farmDialog('Start a new farm? This clears the saved tractor list, crops, animals, settings, events and calendar for Random Events in this browser.',{title:'Start New Farm',confirm:true,confirmLabel:'Yes, Start New Farm',onConfirm:()=>{
+ farmDialog('Reset Random Events settings, events and calendar in this browser? Your My Farm setup is kept.',{title:'Reset Random Events',confirm:true,confirmLabel:'Yes, Reset Random Events',onConfirm:()=>{
  try{
+  if(localStorage.getItem(FSGFarmSetup.key)===null)FSGFarmSetup.save(FSGFarmSetup.load());
   localStorage.removeItem(KEY);
  }catch(e){
   farmDialog('The browser could not clear the saved farm. Please try again.',{title:'Could Not Start New Farm'});
@@ -860,42 +849,6 @@ newFarmButton.addEventListener('click',()=>{
 }});
 });
 
-// Farm Settings: persist individual selections, with independent select-all controls.
-function makeFarmSelectionSection(title,description,names,stateKey,optionsId){
- const section=document.createElement('section');
- section.className='crop-settings';
- section.innerHTML=`<h3>${title}</h3><p>${description}</p><div class="crop-options" id="${optionsId}"></div>`;
- const options=section.querySelector('#'+optionsId);
- const allLabel=document.createElement('label');
- allLabel.className='farm-select-all';
- const allCheck=document.createElement('input');
- allCheck.type='checkbox';
- const allText=document.createTextNode(' Select All / Deselect All');
- allLabel.append(allCheck,allText);
- options.append(allLabel);
- const checks=[];
- function syncAll(){
-   const selected=checks.filter(c=>c.checked).length;
-   allCheck.checked=selected===names.length;
-   allCheck.indeterminate=selected>0&&selected<names.length;
- }
- allCheck.addEventListener('change',()=>{
-   state[stateKey]=allCheck.checked?[...names]:[];
-   checks.forEach(check=>{check.checked=allCheck.checked});
-   syncAll();persist();renderSchedule();
- });
- names.forEach(name=>{
-   const label=document.createElement('label');const check=document.createElement('input');
-   check.type='checkbox';check.checked=state[stateKey].includes(name);
-   check.addEventListener('change',()=>{
-     state[stateKey]=check.checked?[...new Set([...state[stateKey],name])]:state[stateKey].filter(x=>x!==name);
-     syncAll();persist();renderSchedule();
-   });
-   label.append(check,document.createTextNode(' '+name));options.append(label);checks.push(check);
- });
- syncAll();
- return {section,checks,syncAll};
-}
 const areaSection=document.createElement('section');
 areaSection.className='crop-settings area-unit-settings';
 areaSection.innerHTML='<h3>Field Measurements</h3><p>Choose which field-size measurement appears in your random events.</p><div class="area-unit-options" role="group" aria-label="Field measurements"><button type="button" data-unit="acres">Acres</button><button type="button" data-unit="hectares">Hectares</button></div>';
@@ -915,70 +868,19 @@ const unitCurrencyRow=document.createElement('div');unitCurrencyRow.className='f
 $('setupMount').prepend(unitCurrencyRow);
 const unitCurrencyStyle=document.createElement('style');unitCurrencyStyle.textContent='.fsg-unit-currency-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.fsg-unit-currency-row>.crop-settings{margin:0;min-width:0}.fsg-unit-currency-row .area-unit-options{display:flex;flex-wrap:wrap;gap:7px}@media(max-width:540px){.fsg-unit-currency-row{gap:8px}.fsg-unit-currency-row>.crop-settings{padding:12px 8px}.fsg-unit-currency-row .area-unit-options button{font-size:.8rem;padding:7px 9px}}';document.head.append(unitCurrencyStyle);
 syncCurrencyButtons();
-const animalSettings=makeFarmSelectionSection('Your Animals','Select the animals you keep. Animal-specific events require the relevant animal to be selected.',animalNames,'animalsOwned','animalOptions');
-const cropSettings=makeFarmSelectionSection('Your Crops','Select the crops you grow. Events about any crop or field remain available whenever you grow at least one crop.',cropNames,'cropsOwned','cropOptions');
-$('setupMount').prepend(animalSettings.section);
-$('setupMount').prepend(cropSettings.section);
-const tractorSettings=document.createElement('section');
-tractorSettings.className='crop-settings';
-const tractorSettingsStyle=document.createElement('style');
-tractorSettingsStyle.textContent='#recallTractorBrand,#recallTractorSize{color-scheme:light;background:#123d2d;color:#fff9e8;border:1px solid #d7b56c;border-radius:8px;padding:8px;font:inherit;accent-color:#d7b56c}#recallTractorBrand option,#recallTractorSize option{background:#123d2d;color:#fff9e8}#recallTractorBrand:focus-visible,#recallTractorSize:focus-visible{outline:2px solid #f3cf7e;outline-offset:2px}';
-tractorSettingsStyle.textContent+='#recallTractors .tractor-remove{background:#123d2d;color:#f3cf7e;border:1px solid #d7b56c;border-radius:8px;padding:6px 12px;margin:3px 0 3px 6px;font:inherit;cursor:pointer}#recallTractors .tractor-remove:hover{background:#20523d}#recallTractors .tractor-remove:focus-visible{outline:2px solid #f3cf7e;outline-offset:2px}';
-document.head.append(tractorSettingsStyle);
-tractorSettings.innerHTML='<h3>Tractor Brands</h3><p>Add the brands and sizes you own to receive fictional manufacturer recalls and matching machinery faults.</p><label>Brand <select id="recallTractorBrand"></select></label> <label>Size <select id="recallTractorSize"></select></label> <button type="button" class="select-all" id="addRecallTractor">Add tractor</button><ul id="recallTractors"></ul>';
-cropSettings.section.after(tractorSettings);
-const tractorBrand=$('recallTractorBrand');
-const tractorSize=$('recallTractorSize');
-tractorBrand.add(new Option('Select a brand',''));
-tractorBrands.forEach(brand=>tractorBrand.add(new Option(brand,brand)));
-tractorSize.add(new Option('Select a size',''));
-tractorSizes.forEach(size=>tractorSize.add(new Option(size,size)));
-function renderTractorSettings(){
- const list=$('recallTractors');
- list.replaceChildren();
- state.tractorsOwned.forEach(tractor=>{
-  const row=document.createElement('li');
-  const remove=document.createElement('button');
-  remove.type='button';
-  remove.className='tractor-remove';
-  remove.textContent='Remove';
-  remove.setAttribute('aria-label','Remove '+tractor.brand+' '+tractor.size+' tractor');
-  remove.onclick=()=>{state.tractorsOwned=state.tractorsOwned.filter(item=>item!==tractor);persist();renderTractorSettings();tractorBrand.focus()};
-  row.append(tractor.brand+' · '+tractor.size+' ',remove);
-  list.append(row);
- });
- const brand=tractorBrand.value;
- const size=tractorSize.value;
- $('addRecallTractor').disabled=!brand||!size||state.tractorsOwned.some(item=>item.brand===brand&&item.size===size);
-}
-tractorBrand.onchange=renderTractorSettings;
-tractorSize.onchange=renderTractorSettings;
-$('addRecallTractor').onclick=()=>{
- state.tractorsOwned.push({brand:tractorBrand.value,size:tractorSize.value});
- tractorBrand.value='';
- tractorSize.value='';
- persist();
- renderTractorSettings();
- tractorBrand.focus();
-};
-renderTractorSettings();
-const packSettings=makeFarmSelectionSection('Installed DLC','Select packs you own to receive occasional dealership offers for their machines.',dealershipPacks,'dealershipPacks','dealershipPackOptions');
-tractorSettings.after(packSettings.section);
-
-const resetFarmSettings=document.createElement('button');
-resetFarmSettings.type='button';resetFarmSettings.className='bulk-complete';
-resetFarmSettings.textContent='Reset Farm Settings';
-resetFarmSettings.style.cssText='margin:12px 0 16px;padding:9px 14px;';
-resetFarmSettings.title='Clear animal, crop, tractor and DLC selections while keeping farm progress';
-resetFarmSettings.addEventListener('click',()=>{
- farmDialog('Clear your crop, animal, tractor and DLC selections? Your event history and calendar will be kept.',{title:'Reset Farm Settings',confirm:true,confirmLabel:'Yes, Reset',onConfirm:()=>{
- state.animalsOwned=[];state.cropsOwned=[];state.tractorsOwned=[];state.dealershipPacks=[];
- tractorBrand.value='';tractorSize.value='';renderTractorSettings();
- [...animalSettings.checks,...cropSettings.checks,...packSettings.checks].forEach(check=>{check.checked=false});
- animalSettings.syncAll();cropSettings.syncAll();packSettings.syncAll();persist();renderSchedule();
-}});
+const farmSetupLink=document.createElement('p');
+farmSetupLink.className='calendar-note';
+const editFarmLink=document.createElement('a');
+editFarmLink.href='../my-farm/#random-events-farm';
+editFarmLink.textContent='Edit crops, livestock, tractors and installed DLC in My Farm';
+farmSetupLink.append(editFarmLink);
+$('setupMount').prepend(farmSetupLink);
+window.addEventListener('storage', event => {
+ if(event.key!==FSGFarmSetup.key)return;
+ Object.assign(state,FSGFarmSetup.load());
+ renderSchedule();
 });
-packSettings.section.after(resetFarmSettings);
+
 // The calendar, tracking toggle, and frequency controls live in one setup panel.
 $('setupMount').append($('tracking-optin-placeholder')||$('enableTracking').closest('.tracking-optin'),$('calendarSettings'),$('frequencyPanel'));
 $('calendarEdit').onclick=showSetup;
