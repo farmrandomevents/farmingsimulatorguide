@@ -313,6 +313,11 @@ function animalBannerSpecies(event){
  const matches=Object.keys(animalBannerTerms).filter(species=>animalBannerTerms[species].test(wording));
  return matches.length===1?matches[0]:null;
 }
+function tractorModelName(tractor){
+ if(!tractor.model)return '';
+ return tractor.model.toLowerCase().startsWith(tractor.brand.toLowerCase()+' ')
+  ? tractor.model : tractor.brand+' '+tractor.model;
+}
 function tractorEventVariant(event){
  if(event.c===2 && state.tractorsOwned.length){
   const reference=/\b(?:your (largest|smallest|oldest|newest) tractor|one of your tractors)\b/i;
@@ -328,18 +333,18 @@ function tractorEventVariant(event){
    }
    // My Farm records tractor size and model, but has no age or purchase date.
    const tractor=randomFrom(candidates);
-   const name=tractor.model
-    ? (tractor.model.toLowerCase().startsWith(tractor.brand.toLowerCase()+' ')?tractor.model:tractor.brand+' '+tractor.model)
-    : tractor.brand+' '+tractor.size.toLowerCase()+' tractor';
+   const model=tractorModelName(tractor);
+   const name=model || tractor.brand+' '+tractor.size.toLowerCase()+' tractor';
    const possessive=match[0][0]===match[0][0].toUpperCase()?'Your ':'your ';
-   return {...event,template:event.template.replace(reference,()=>possessive+name),namedTractor:true};
+   return {...event,template:event.template.replace(reference,()=>possessive+name),namedTractor:true,machineryModel:model};
   }
  }
  if(event.recallSize){
   const tractor=randomFrom(state.tractorsOwned.filter(item=>item.size===event.recallSize));
   const template=event.template.replaceAll('{brand}',tractor.brand);
-  return {...event,t:event.t.replace('{brand}',tractor.brand),template:tractor.model
-   ? template.replace('Take the tractor to the dealership.',()=> 'Take your '+tractor.brand+' '+tractor.model+' tractor to the dealership.')
+  const model=tractorModelName(tractor);
+  return {...event,t:event.t.replace('{brand}',tractor.brand),machineryModel:model,template:model
+   ? template.replace('Take the tractor to the dealership.',()=> 'Take your '+model+' to the dealership.')
    : template};
  }
  if(!event.brandOffers)return event;
@@ -446,9 +451,15 @@ function drawCats(){
  });
 }
 function showEvent(v){if(!v)return;state.current=v;renderThumbnails();$('cat').textContent=cats[v.category].toUpperCase()+' • RANDOM EVENT';$('title').textContent=v.title;const modelLabel=$('event-machinery-model');
- const equipmentType=events.find(event=>event.id===v.eventId)?.requiresMachinery;
- const savedModel=state.machineryModels?.[equipmentType];
- const model=v.machineryModel || (savedModel && v.description.toLowerCase().includes(('your '+savedModel).toLowerCase()) ? savedModel : '');
+ const definition=events.find(event=>event.id===v.eventId);
+ const savedModels=[state.machineryModels?.[definition?.requiresMachinery]];
+ if(v.category===2&&!definition?.requiresMachinery || definition?.recallSize){
+  savedModels.push(...state.tractorsOwned.map(tractorModelName));
+ }
+ const model=v.machineryModel ?? savedModels.filter(Boolean).sort((a,b)=>b.length-a.length).find(name=>
+  v.description.toLowerCase().includes(('your '+name.toLowerCase()+' ')) ||
+  v.description.toLowerCase().includes(("your "+name.toLowerCase()+"'"))
+ ) ?? '';
  modelLabel.textContent=model;
  modelLabel.hidden=!model;
  const fullDescription=displayEventDescription(v);
