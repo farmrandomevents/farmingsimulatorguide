@@ -13,7 +13,7 @@
   <script src="../random-events/events/dealership.js" defer></script>
   <script src="../random-events/farm-setup.js?v=tractor-models" defer></script>
   <script src="../random-events/saved-farms.js?v=rename-farm" defer></script>
-  <script src="farm-settings.js?v=dashboard-9" defer></script>
+  <script src="farm-settings.js?v=dashboard-10" defer></script>
   <script src="pilot.js?v=dashboard-4" defer></script>
   <link rel="stylesheet" href="farm-settings.css?v=4">
 
@@ -25,7 +25,7 @@ main p a[href]:visited {
   text-underline-offset: 0.15em;
 }
 </style>
-  <link rel="stylesheet" href="dashboard.css?v=8">
+  <link rel="stylesheet" href="dashboard.css?v=10">
 </head>
 <body>
   <header class="farm-header">
@@ -138,11 +138,14 @@ main p a[href]:visited {
 
       <form id="farm-settings-form" hidden>
         <button type="button" id="back-to-farms">Back to Your Farms</button>
-        <p class="setup-caption">Farm Setup</p>
         <div class="farm-setup-title">
-  <label class="farm-name-label">Farm name
-            <input id="farm-setup-heading" name="farmName" type="text" maxlength="60" required>
-          </label>
+          <h2 id="farm-title" tabindex="-1"><button id="rename-farm" type="button"></button></h2>
+          <div id="farm-name-editor" hidden>
+            <label class="farm-name-label">
+              <input id="farm-setup-heading" name="farmName" type="text" aria-label="Farm name" maxlength="60" required>
+            </label>
+            <button id="finish-rename" type="button">Done</button>
+          </div>
           <button class="delete-farm" id="delete-current-farm" type="button">Delete Farm</button>
         </div>
         <div id="setup-tabs" class="setup-tabs" aria-label="Farm setup sections"></div>

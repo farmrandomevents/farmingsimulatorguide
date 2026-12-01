@@ -213,6 +213,42 @@
     if (!add.disabled) add.click();
   });
 
+  const farmTitleHeading = element('farm-title');
+  const renameButton = element('rename-farm');
+  const nameEditor = element('farm-name-editor');
+
+  function showFarmName(name) {
+    renameButton.textContent = name ? farmTitle(name) : '';
+    renameButton.setAttribute('aria-label', 'Rename ' + renameButton.textContent);
+    farmTitleHeading.hidden = false;
+    nameEditor.hidden = true;
+  }
+
+  function editFarmName() {
+    farmTitleHeading.hidden = true;
+    nameEditor.hidden = false;
+    setupHeading.focus();
+    setupHeading.select();
+  }
+
+  function finishRename() {
+    if (!setupHeading.value.trim()) {
+      setupHeading.focus();
+      setupHeading.reportValidity();
+      return;
+    }
+    showFarmName(setupHeading.value.trim());
+    renameButton.focus();
+  }
+
+  renameButton.onclick = editFarmName;
+  element('finish-rename').onclick = finishRename;
+  setupHeading.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    finishRename();
+  });
+
   setupHeading.addEventListener('input', markDirty);
 
   form.onsubmit = async event => {
@@ -230,7 +266,7 @@
     const name = setupHeading.value.trim();
     if (!name) {
       status.textContent = 'Enter a farm name before saving.';
-      setupHeading.focus();
+      editFarmName();
       return;
     }
     const updated = { tractorsOwned: tractors };
@@ -245,6 +281,7 @@
         if (!saved) throw new Error('This setup changed on another device. Reopen the farm before editing.');
         activeFarm = saved;
         setupHeading.value = saved.name;
+        showFarmName(saved.name);
         savedSetup = setup.normalize(saved.setup);
         dirty = false;
       } else {
@@ -275,6 +312,7 @@
     brand.value = size.value = model.value = '';
     updateAddButton();
     setupHeading.value = farm?.name ?? '';
+    showFarmName(farm?.name);
   }
 
   function showCreate(show) {
@@ -332,7 +370,7 @@
         if (playNow && activeFarm.setup_version > 0) location.assign(gameUrl(item.id));
         else {
           if (playNow) status.textContent = 'Review your setup and choose Save & Play Farm Events.';
-          setupHeading.focus();
+          farmTitleHeading.focus();
         }
       }
       play.onclick = () => open(true);
@@ -396,7 +434,7 @@
       await refresh(farm.id);
       if (account === owner && activeFarm?.id === farm.id) {
         status.textContent = 'Farm created. Choose your options, then select Save Changes or Save & Play Farm Events.';
-        setupHeading.focus();
+        farmTitleHeading.focus();
       }
     } catch (error) {
       if (account === owner) farmStatus.textContent = error.message;
@@ -476,7 +514,7 @@
       await refresh(requestedFarm);
       if (account !== owner || savedFarmsSection.hidden) return;
       if (farmStatus.textContent === 'Loading your farms…') farmStatus.textContent = successMessage;
-      if (requestedFarm && activeFarm?.id === requestedFarm) setupHeading.focus();
+      if (requestedFarm && activeFarm?.id === requestedFarm) farmTitleHeading.focus();
       else element('your-farms-heading').focus();
     } catch {
       if (account !== owner || savedFarmsSection.hidden) return;
