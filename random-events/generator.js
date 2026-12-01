@@ -74,11 +74,11 @@ function updateSavedMachineryEvents(){
    item.machineryActionMigrated=true;
    if(item.total>0)item.actionRequired=true;
    else if(original.eventType==='action')item.actionRequired=true;
-   changed.set(item.id,item);
+   changed.set(eventKey(item),item);
   }
  }
- for(const item of state.periodEvents){const replacement=changed.get(item.id);if(replacement)Object.assign(item,replacement)}
- if(state.current&&changed.has(state.current.id))Object.assign(state.current,changed.get(state.current.id));
+ for(const item of state.periodEvents){const replacement=changed.get(eventKey(item));if(replacement)Object.assign(item,replacement)}
+ if(state.current&&changed.has(eventKey(state.current)))Object.assign(state.current,changed.get(eventKey(state.current)));
  if(changed.size)persist();
 }
 
@@ -493,7 +493,7 @@ function showEvent(v){if(!v)return;state.current=v;renderThumbnails();$('cat').t
   'crops-2026-28':'06-harvesting-grain-trailer.webp'
  };
  const bannerSpecies=animalBannerSpecies(v);
- if(animalNames.includes(bannerSpecies)){
+ if(FSGFarmSetup.animalNames.includes(bannerSpecies)){
   photo.src='images/animals/'+bannerSpecies.toLowerCase().replaceAll(' ','-')+'.webp';
  }else if(v.eventId==='book-06-200'){
   photo.src='images/contracts-neighbours/wheat-contract.webp';
@@ -554,7 +554,7 @@ function renderBannerCompletion(){
  const canComplete=!!(item&&!item.completed&&(item.actionRequired||item.earlyChoice));
  const inProgress=!!(item&&!item.completed&&!canComplete);
  completeButton.hidden=!canComplete;
- completeButton.textContent=item?.pendingOffer?'Apply Offer When Used':'Mark as Completed';
+ completeButton.textContent=item?.pendingOffer?'Apply Offer When Used':item?.actionRequired&&item.total>0?'Confirm Action':'Mark as Completed';
  completeButton.onclick=canComplete?()=>completeAction(item):null;
  box.hidden=!(canComplete||completed||inProgress||hasAction);
  box.classList.toggle('is-completed',completed);
@@ -587,6 +587,7 @@ function browsableEvents(){
 }
 function renderThumbnails(){
  const list=browsableEvents();
+ $('event').hidden=!state.current;
  $('carouselControls').hidden=list.length<2;
  const index=Math.max(0,list.findIndex(event=>state.current&&eventKey(event)===eventKey(state.current)));
  $('eventPosition').textContent=`Event ${index+1} of ${list.length}`;
@@ -665,7 +666,7 @@ function generate(){
    $('status').textContent='All events for this scheduled period have already been generated. Use the arrows to view them.';return;
  }
  const count=state.minEvents+Math.floor(Math.random()*(state.maxEvents-state.minEvents+1));
-  if(count===0){state.periodEvents=[];if(scheduled)state.periodKey=period;if(state.tracking&&state.calendar)state.monthGenerated[monthKey()]=true;persist();renderTracker();renderSchedule();syncCleanLayout();$('status').textContent='A quiet period on the farm — no random events this time.';return;}
+  if(count===0){state.current=null;state.periodEvents=[];if(scheduled)state.periodKey=period;if(state.tracking&&state.calendar)state.monthGenerated[monthKey()]=true;persist();renderTracker();renderSchedule();syncCleanLayout();$('status').textContent='A quiet period on the farm — no random events this time.';return true;}
  const pool=eligible();const seen=state.tracking&&state.calendar?(state.monthSeen[`${state.calendar.year||0}-${state.calendar.month}`]||[]):[];
  // Monthly uniqueness applies within the current month, including events already generated.
  // An existing batch is never extended by another click in the same scheduled period.
@@ -695,6 +696,7 @@ function generate(){
  if(state.tracking&&state.calendar)state.monthGenerated[monthKey()]=true;
  showEvent(state.periodEvents[0]);if(state.periodEvents.some(e=>!e.total)&&state.tracking){ongoingOpen=true;state.ongoingOpen=true;}persist();renderTracker();renderSchedule();syncCleanLayout();
  $('status').textContent=state.periodEvents.length<count?`${state.periodEvents.length} of ${count} events generated: only ${state.periodEvents.length} different eligible events remain this month. Select more categories or advance the calendar.`:`${state.periodEvents.length} different event${state.periodEvents.length===1?'':'s'} generated together. Use Previous and Next to see each one. Farm date unchanged.`;
+ return true;
 }
 $('generate').onclick=mainGoldAction;$('sticky').onclick=()=>{mainGoldAction();$('event').scrollIntoView({behavior:'smooth',block:'center'})};
 $('hideCats').onclick=()=>{state.categoriesOpen=!state.categoriesOpen;persist();drawCats()};
@@ -750,11 +752,13 @@ if(pending.length){
   syncCleanLayout();
   return;
 }
-if(c.day>=c.daysPerMonth){c.day=1;c.month=(c.month+1)%12;if(c.month===0)c.year=(c.year||0)+1}else c.day++;
-if(c.day===1||state.frequency==='daily'){state.periodEvents=[];state.periodKey=null;state.current=null;}state.active.forEach(x=>{if(!x.completed&&x.remaining>0){x.remaining=Math.max(0,x.remaining-1);if(x.remaining===0){x.completed=true;x.finished={...c};queuePossibleInsuranceClaim(x);}}});persist();renderTracker();renderSchedule();syncCleanLayout();renderBannerCompletion();
-// Automatically draw the new day's/month's scheduled events after advancing.
-// Manual mode stays manual; do not generate twice for an already drawn period.
-if(state.frequency!=='manual'&&dueForPeriod()&&!monthAlreadyGenerated())generate();
+const newMonth=c.day>=c.daysPerMonth;
+if(newMonth){c.day=1;c.month=(c.month+1)%12;if(c.month===0)c.year=(c.year||0)+1}else c.day++;
+if(newMonth||state.frequency==='daily'){state.periodEvents=[];state.periodKey=null;state.current=null;}state.active.forEach(x=>{if(!x.completed&&!x.actionRequired&&x.remaining>0){x.remaining=Math.max(0,x.remaining-1);if(x.remaining===0){x.completed=true;x.finished={...c};queuePossibleInsuranceClaim(x);}}});
+const drawDue=(state.frequency==='manual'?newMonth:dueForPeriod())&&!monthAlreadyGenerated();
+if(drawDue&&generate())return;
+persist();renderTracker();renderSchedule();syncCleanLayout();
+if(!drawDue&&!state.current)$('status').textContent='No new events are due today.';
 }
 $('advanceDay').onclick=advance;
 $('activeToggle').onclick=()=>{toggleOngoing()};
@@ -943,7 +947,7 @@ function renderFarmDashboard(){
    bulk.title='Confirm outstanding actions and begin any waiting periods; saved offers are excluded.';
    bulk.onclick=()=>{
     const now=state.calendar?{...state.calendar}:null;
-    outstanding.forEach(x=>{completeFarmAction(x,now);});
+    requiredFarmActions().forEach(x=>{completeFarmAction(x,now);});
     persist();renderTracker();renderBannerCompletion();syncCleanLayout();
    };
    tile.append(bulk);
@@ -981,5 +985,5 @@ $('ongoingMount').append($('tracker'));
 $('historyPanel').hidden=false;
 const hist=$('historyPanel');const summary=document.createElement('summary');summary.textContent='Farm Event History — Show / Hide';const detail=document.createElement('details');detail.className=hist.className;detail.id='historyDetails';hist.parentNode.insertBefore(detail,hist);detail.append(summary,hist);hist.className='history-content';hist.style.cssText='margin-top:8px;border:0;padding:0;background:transparent';
 if(!state.calendar){setupOpen=true;$('calendarSettings').hidden=!state.tracking}
-$('enableTracking').checked=state.tracking;drawCats();if(!state.current)state.current=instantiate(events[0]);showEvent(state.current);updateTracking();renderSchedule();syncCleanLayout();refreshCurrency();
+$('enableTracking').checked=state.tracking;drawCats();if(!state.current)state.current=browsableEvents()[0]||null;showEvent(state.current);updateTracking();renderSchedule();syncCleanLayout();refreshCurrency();
 if(typeof IntersectionObserver!=='undefined'){const obs=new IntersectionObserver(es=>{$('sticky').classList.toggle('show',!es[0].isIntersecting)},{threshold:.2});obs.observe($('generate'))}
