@@ -588,10 +588,13 @@ function formatAreaText(str){
 }
 function displayEventDescription(item){
  if(!item)return '';
+ const description=item.eventId?.startsWith('dealer-recall-')
+  ? item.description.replace('issued a fictional recall','issued a recall')
+  : item.description;
  const duration=item.duration;
- if(!duration)return currencyText(formatAreaText(naturalDurationSentence(item.description)));
+ if(!duration)return currencyText(formatAreaText(naturalDurationSentence(description)));
  const label=(duration.label==='until 12pm (half a day)'?'until midday':duration.label)|| (duration.unit==='months'?`${duration.amount} month${duration.amount===1?'':'s'}`:displayDuration(duration.amount));
- return currencyText(formatAreaText(naturalDurationSentence(item.description.replace(duration.label,label))));
+ return currencyText(formatAreaText(naturalDurationSentence(description.replace(duration.label,label))));
 }
 function browsableEvents(){
  const eventsById=new Map();
