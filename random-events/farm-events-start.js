@@ -2,7 +2,7 @@
   'use strict';
   const id = new URLSearchParams(location.search).get('farm');
   const generator = document.createElement('script');
-  generator.src = 'generator.js?v=tractor-models';
+  generator.src = 'generator.js?v=photo-actions';
   const panel = document.createElement('p');
   panel.className = 'event-save-status';
   panel.setAttribute('role', 'status');

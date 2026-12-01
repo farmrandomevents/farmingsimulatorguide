@@ -550,13 +550,11 @@ function renderBannerCompletion(){
  completeButton.textContent=item?.pendingOffer?'Apply Offer When Used':'Mark as Completed';
  completeButton.onclick=canComplete?()=>completeAction(item.id):null;
  box.hidden=!(canComplete||completed||inProgress||hasAction);
- box.disabled=!canComplete;
  box.classList.toggle('is-completed',completed);
  box.classList.toggle('is-in-progress',inProgress);
- heading.textContent=completed?'✓ COMPLETED':inProgress?'IN PROGRESS':box.dataset.actionKind==='OPPORTUNITY'?'OPPORTUNITY':box.dataset.actionKind==='GOOD NEWS'||informational?'GOOD NEWS':item?.pendingOffer?'OFFER AVAILABLE':'ACTION REQUIRED';
- hint.textContent=completed?'':inProgress?'Waiting for completion':canComplete?'Tap once you have carried out the action':'';
+ heading.textContent=completed?'✓ COMPLETED':inProgress?'IN PROGRESS':box.dataset.actionKind==='OPPORTUNITY'?'OPPORTUNITY':box.dataset.actionKind==='GOOD NEWS'||informational?'GOOD NEWS':item?.pendingOffer?'OFFER AVAILABLE':canComplete?'ACTION REQUIRED':'EVENT INSTRUCTIONS';
+ hint.textContent=completed?'':inProgress?'Waiting for completion':'';
  if(!hasAction) $('eventActionText').textContent='';
- box.onclick=canComplete?()=>completeAction(item.id):null;
 }
 function displayDuration(days){
  const dpm=state.calendar?.daysPerMonth||3;
@@ -829,6 +827,7 @@ function syncCleanLayout(){
  $('compactFarmDate').parentElement.hidden=true;
  $('compactFarmDate').textContent=hasFarm?`${months[state.calendar.month]} — Year ${(state.calendar.year||0)+1} · Day ${state.calendar.day} of ${state.calendar.daysPerMonth}`:'YOUR FARM · Set up your calendar';
  updateGoldLabel();
+ renderBannerCompletion();
 }
 function toggleOngoing(){ongoingOpen=!ongoingOpen;state.ongoingOpen=ongoingOpen;persist();syncCleanLayout()}
 $('ongoingTop').onclick=toggleOngoing;
