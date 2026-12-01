@@ -172,6 +172,8 @@
     brand.focus();
   };
 
+  setupHeading.addEventListener('input', markDirty);
+
   form.onsubmit = async event => {
     event.preventDefault();
     const data = new FormData(form);
@@ -184,6 +186,12 @@
       status.textContent = 'Farm setup changed in another tab. Review the refreshed setup before making changes.';
       return;
     }
+    const name = setupHeading.value.trim();
+    if (!name) {
+      status.textContent = 'Enter a farm name before saving.';
+      setupHeading.focus();
+      return;
+    }
     const updated = { tractorsOwned: tractors };
     for (const [key] of groups) updated[key] = data.getAll(key);
     try {
@@ -191,10 +199,11 @@
       if (farm) {
         form.inert = true;
         picker.disabled = true;
-        const saved = await farms.save(window.FSGAccount, farm, 'setup', updated);
+        const saved = await farms.save(window.FSGAccount, farm, 'setup', updated, name === farm.name ? undefined : { name });
         if (activeFarm !== farm) return;
         if (!saved) throw new Error('This setup changed on another device. Reopen the farm before editing.');
         activeFarm = saved;
+        setupHeading.value = saved.name;
         savedSetup = setup.normalize(saved.setup);
         dirty = false;
       } else {
@@ -222,7 +231,7 @@
     element('your-farms-heading').hidden = !!farm;
     existing.hidden = !!farm || creating || !hasFarms;
     element('tractor-entry').open = false;
-    setupHeading.textContent = farm ? farmTitle(farm.name) : 'Farm setup';
+    setupHeading.value = farm?.name ?? '';
   }
 
   function showCreate(show) {
@@ -365,7 +374,7 @@
   async function deleteFarm(farm) {
     const owner = account;
     const request = generation;
-    if (!owner || savedFarmsSection.inert) return;
+    if (!farm || !owner || savedFarmsSection.inert || form.inert) return;
     if (!window.confirm('Permanently delete ' + farmTitle(farm.name) + ' and all its Farm Events progress?')) return;
 
     savedFarmsSection.inert = true;
@@ -393,8 +402,10 @@
     }
   }
 
+  element('delete-current-farm').onclick = () => deleteFarm(activeFarm);
+
   element('back-to-farms').onclick = () => {
-    if (leaveSetup()) element('your-farms-heading').focus();
+    if (leaveSetup()) openEvents();
   };
   element('back-to-activities').onclick = () => {
     if (!leaveSetup()) return;

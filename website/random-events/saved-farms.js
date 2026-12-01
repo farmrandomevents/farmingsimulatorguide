@@ -9,10 +9,10 @@ window.FSGSavedFarms = (() => {
     return data;
   }
 
-  function save(client, farm, field, value) {
+  function save(client, farm, field, value, extra = {}) {
     const version = field + '_version';
     return result(client.from(table).update({
-      [field]: value, [version]: farm[version] + 1
+      ...extra, [field]: value, [version]: farm[version] + 1
     }).eq('id', farm.id).eq(version, farm[version]).select(columns).maybeSingle());
   }
 

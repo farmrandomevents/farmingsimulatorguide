@@ -12,8 +12,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="../random-events/events/dealership.js" defer></script>
   <script src="../random-events/farm-setup.js" defer></script>
-  <script src="../random-events/saved-farms.js?v=delete-farm" defer></script>
-  <script src="farm-settings.js?v=dashboard-5" defer></script>
+  <script src="../random-events/saved-farms.js?v=rename-farm" defer></script>
+  <script src="farm-settings.js?v=dashboard-6" defer></script>
   <script src="pilot.js?v=dashboard-4" defer></script>
   <link rel="stylesheet" href="farm-settings.css?v=4">
 
@@ -25,7 +25,7 @@ main p a[href]:visited {
   text-underline-offset: 0.15em;
 }
 </style>
-  <link rel="stylesheet" href="dashboard.css?v=5">
+  <link rel="stylesheet" href="dashboard.css?v=6">
 </head>
 <body>
   <header class="farm-header">
@@ -140,7 +140,10 @@ main p a[href]:visited {
         <button type="button" id="back-to-farms">Back to Your Farms</button>
         <p class="setup-caption">Farm Setup</p>
         <div class="farm-setup-title">
-  <h2 id="farm-setup-heading" tabindex="-1">Farm setup</h2>
+  <label class="farm-name-label">Farm name
+            <input id="farm-setup-heading" name="farmName" type="text" maxlength="60" required>
+          </label>
+          <button class="delete-farm" id="delete-current-farm" type="button">Delete Farm</button>
         </div>
         <div id="setup-tabs" class="setup-tabs" aria-label="Farm setup sections"></div>
         <div id="farm-choices"></div>
