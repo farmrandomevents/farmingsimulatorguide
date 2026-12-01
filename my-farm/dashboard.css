@@ -22,3 +22,26 @@ body > main { max-width: 64rem; }
 #save-and-return { display: inline-block; }
 #setup-tabs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
 #farm-cards { margin-bottom: 1rem; }
+#farm:not([open]) > .account-menu { display: none; }
+body > main { width: auto; max-width: 64rem; }
+.my-farm-banner {
+  display: flex;
+  align-items: end;
+  min-height: clamp(8rem, 21vw, 13rem);
+  margin-bottom: 1.25rem;
+  padding: clamp(1rem, 3vw, 2rem);
+  border-radius: .9rem;
+  background: linear-gradient(90deg, #071f17ee 5%, #071f1730 85%), url("../assets/sixth-banner-clean.webp") center 53% / cover #123d2d;
+}
+.my-farm-banner h1 { margin: 0; font: 700 clamp(2rem, 5vw, 3.4rem)/1.1 Georgia, serif; color: #fff2d3; }
+#random-events-farm { background: linear-gradient(155deg, #1d4635, #102e23 68%); }
+#farm-cards .farm-card { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; background: linear-gradient(165deg, #285241, #15392b 70%); }
+#farm-cards h3, #farm-setup-heading { font: 700 clamp(1.8rem, 3.7vw, 2.75rem)/1.12 Georgia, serif; color: #fff2d3; }
+#farm-cards h3 { flex: 0 0 100%; margin: .25rem 0 .55rem; }
+#random-events-farm .farm-card .play-saved-farm { width: auto; font-size: .9rem; }
+#random-events-farm .edit-farm-setup, #back-to-farms, #back-to-activities { background: #173d30; color: #f5d58a; border: 1px solid #a78850; }
+.setup-caption { margin: 1.2rem 0 .25rem; color: #f5d58a; }
+#farm-setup-heading { margin: 0 0 1rem; }
+.setup-tabs button[aria-pressed="true"] { outline: none; background: #bb8a3e; color: #10271a; }
+#setup-tabs button:focus { outline: none; }
+#setup-tabs button:focus-visible { outline: 2px solid #b87d29; outline-offset: 3px; }

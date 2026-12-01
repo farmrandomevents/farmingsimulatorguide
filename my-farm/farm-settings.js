@@ -1,6 +1,16 @@
 (() => {
   'use strict';
   const element = id => document.getElementById(id);
+  const menu = element('farm');
+  document.addEventListener('click', event => {
+    if (menu.open && !menu.contains(event.target)) menu.open = false;
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !menu.open) return;
+    menu.open = false;
+    menu.querySelector('summary').focus();
+  });
+  const farmTitle = name => /^\d+$/.test(name) ? 'Farm ' + name : name;
   const status = element('farm-settings-status');
   const setup = window.FSGFarmSetup;
   const farms = window.FSGSavedFarms;
@@ -209,9 +219,10 @@
     renderChoices();
     renderTractors();
     form.hidden = !farm;
+    element('your-farms-heading').hidden = !!farm;
     existing.hidden = !!farm || creating || !hasFarms;
     element('tractor-entry').open = false;
-    setupHeading.textContent = farm ? 'Farm setup — ' + farm.name : 'Farm setup';
+    setupHeading.textContent = farm ? farmTitle(farm.name) : 'Farm setup';
   }
 
   function showCreate(show) {
@@ -253,13 +264,14 @@
       const card = document.createElement('article');
       card.className = 'farm-card';
       const name = document.createElement('h3');
-      name.textContent = item.name;
+      name.textContent = farmTitle(item.name);
       const play = document.createElement('button');
       play.type = 'button';
       play.className = 'play-saved-farm';
       play.textContent = 'Play Farm Events';
       const edit = document.createElement('button');
       edit.type = 'button';
+      edit.className = 'edit-farm-setup';
       edit.textContent = 'Edit Setup';
       async function open(playNow) {
         picker.value = item.id;

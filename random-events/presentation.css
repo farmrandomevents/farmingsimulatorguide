@@ -1,0 +1,19 @@
+[hidden] { display: none !important; }
+.brand.account-header { position: relative; display: flex; align-items: center; justify-content: center; padding-inline: clamp(6rem, 12vw, 11rem); }
+.account-header .brand-title { font-size: clamp(1.25rem, 3.4vw, 3.5rem); }
+.brand .header-account { position: absolute; right: clamp(.75rem, 2vw, 2rem); top: 50%; transform: translateY(-50%); display: grid; gap: .15rem; padding: .55rem .85rem; color: #f7d58a; border: 1px solid #b89452; border-radius: .5rem; font: 700 1rem/1.1 system-ui, sans-serif; text-decoration: none; letter-spacing: normal; }
+.header-account-label { font-size: .8rem; }
+.event-intro { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: .8rem 1.5rem; padding: 1rem 0; border-bottom: 1px solid #b8945266; }
+.event-intro #event-page-title { margin: 0; color: #ffe4a7; font: 700 clamp(1.8rem, 4vw, 3rem)/1.12 Georgia, serif; text-shadow: none; }
+#event-farm-name { margin: 0 0 .3rem; font-weight: 700; color: #f5dfab; overflow-wrap: anywhere; }
+.event-farm-link { display: inline-flex; align-items: center; min-height: 44px; padding: .45rem .9rem; border: 1px solid #b89452; border-radius: .45rem; color: #ffe4a7; background: #153d2d; text-decoration: none; font-weight: 700; box-sizing: border-box; }
+.event-farm-link:hover, .brand .header-account:hover { background: #3b5137; }
+.event-save-status { margin: .35rem 0 0; color: #f5dfab; font-size: .875rem; }
+.event-save-status:has(span:empty):not(:has(button:not([hidden]))) { display: none; }
+.event-access-message { max-width: 70rem; margin: 1rem auto; padding: 0 1rem; }
+.event-access-message .event-farm-link { margin-top: .6rem; }
+@media (max-width: 700px) {
+  .brand.account-header { justify-content: space-between; padding-inline: .75rem; gap: .75rem; }
+  .account-header .brand-line { display: none; }
+  .brand .header-account { position: static; transform: none; flex: 0 0 auto; }
+}

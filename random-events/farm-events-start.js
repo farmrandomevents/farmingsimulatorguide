@@ -4,18 +4,16 @@
   const generator = document.createElement('script');
   generator.src = 'generator.js?v=event-completion';
   const panel = document.createElement('p');
+  panel.className = 'event-save-status';
   panel.setAttribute('role', 'status');
   const status = document.createElement('span');
   const back = document.createElement('a');
-  back.href = id ? '../my-farm/?farm=' + encodeURIComponent(id) + '#random-events-farm' : '../my-farm/#random-events-farm';
-  back.textContent = id ? 'Edit My Farm Settings' : 'Sign in / Open a saved farm';
-  back.style.cssText = 'display:inline-block;padding:.65rem 1rem;border-radius:6px;background:#f5d48c;color:#162b1b;font-weight:700;';
-  panel.style.cssText = 'margin: .75rem auto; padding: 0 1rem; text-align: center; color: #fff9e8';
-  panel.append(status, ' ');
-  panel.append(back);
-  const nav = document.querySelector('nav.nav');
-  if (nav) nav.after(panel);
-  else document.body.prepend(panel);
+  back.className = 'event-farm-link';
+  back.href = id ? '../my-farm/?farm=' + encodeURIComponent(id) + '#random-events-farm' : '../my-farm/';
+  back.textContent = id ? 'Edit Farm Setup' : 'Open My Farm';
+  const accessMessage = document.getElementById('event-access-message');
+  accessMessage.append(panel, back);
+  panel.append(status);
   status.textContent = 'Checking book access…';
 
   try {
@@ -36,16 +34,26 @@
     if (access.error) throw new Error('Could not check book access. Try again.');
     if (!access.data) throw new Error('Enter your book access code in My Farm to play.');
     const game = document.querySelector('main.wrap');
-    if (!id) {
-      status.textContent = '';
+    const tools = document.getElementById('event-farm-tools');
+    const accountLabel = document.querySelector('.header-account-label');
+    accountLabel.hidden = true;
+    function showGame() {
+      tools.append(back, panel);
+      accessMessage.hidden = true;
       game.hidden = false;
       document.body.append(generator);
+    }
+    if (!id) {
+      status.textContent = '';
+      showGame();
       return;
     }
     const farms = window.FSGSavedFarms;
     let farm = await farms.get(client, id);
     if (!farm) throw new Error('This saved farm could not be opened.');
-    const title = farm.name;
+    const farmName = document.getElementById('event-farm-name');
+    farmName.textContent = /^\d+$/.test(farm.name) ? 'Farm ' + farm.name : farm.name;
+    farmName.hidden = false;
     let pending = null;
     let writing = false;
     let conflict = false;
@@ -66,26 +74,26 @@
       if (writing || conflict || pending === null) return;
       writing = true;
       retry.hidden = true;
-      status.textContent = title + ' · Saving…';
+      status.textContent = 'Saving…';
       const snapshot = pending;
       pending = null;
       try {
         const saved = await farms.save(client, farm, 'progress', snapshot);
         if (!saved) {
           conflict = true;
-          status.textContent = title + ' · A newer save exists on another device. Reload to open that save.';
+          status.textContent = 'A newer save exists on another device. Reload to open that save.';
           window.removeEventListener('beforeunload', warnBeforeLeaving);
           return;
         }
         farm = saved;
-        status.textContent = title + ' · Progress saved';
+        status.textContent = 'Progress saved';
         if (resetPending && pending === null) {
           window.removeEventListener('beforeunload', warnBeforeLeaving);
           location.reload();
         }
       } catch {
         pending ??= snapshot;
-        status.textContent = title + ' · Save failed. Stay on this page and retry.';
+        status.textContent = 'Save failed. Stay on this page and retry.';
         retry.hidden = false;
       } finally {
         writing = false;
@@ -109,9 +117,8 @@
         resetPending = true;
       }
     };
-    status.textContent = title;
-    game.hidden = false;
-    document.body.append(generator);
+    status.textContent = '';
+    showGame();
   } catch (error) {
     status.textContent = error?.message || 'Could not load Farm Events. Check your connection and try again.';
     back.textContent = 'Sign in or unlock in My Farm';

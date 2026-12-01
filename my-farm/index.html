@@ -13,7 +13,7 @@
   <script src="../random-events/events/dealership.js" defer></script>
   <script src="../random-events/farm-setup.js" defer></script>
   <script src="../random-events/saved-farms.js" defer></script>
-  <script src="farm-settings.js?v=dashboard-1" defer></script>
+  <script src="farm-settings.js?v=dashboard-2" defer></script>
   <script src="pilot.js?v=book-code" defer></script>
   <link rel="stylesheet" href="farm-settings.css?v=4">
 
@@ -25,7 +25,7 @@ main p a[href]:visited {
   text-underline-offset: 0.15em;
 }
 </style>
-  <link rel="stylesheet" href="dashboard.css?v=1">
+  <link rel="stylesheet" href="dashboard.css?v=2">
 </head>
 <body>
   <header class="farm-header">
@@ -36,8 +36,7 @@ main p a[href]:visited {
     </details>
   </header>
   <main>
-    <h1>My Farm</h1>
-    <p>Use the same account on your PC and phone.</p>
+    <div class="my-farm-banner"><h1>My Farm</h1></div>
     <p id="status" role="status">Connecting…</p>
     <section id="account" hidden>
       <h2>Sign in</h2>
@@ -138,8 +137,9 @@ main p a[href]:visited {
 
 
       <form id="farm-settings-form" hidden>
-        <h2 id="farm-setup-heading" tabindex="-1">Farm setup</h2>
         <button type="button" id="back-to-farms">Back to Your Farms</button>
+        <p class="setup-caption">Farm Setup</p>
+        <h2 id="farm-setup-heading" tabindex="-1">Farm setup</h2>
         <div id="setup-tabs" class="setup-tabs" aria-label="Farm setup sections"></div>
         <div id="farm-choices"></div>
         <fieldset class="farm-choices" id="tractor-options" hidden>
