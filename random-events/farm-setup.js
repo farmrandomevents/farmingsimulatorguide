@@ -25,7 +25,10 @@ window.FSGFarmSetup = (() => {
       dealershipPacks: choices(source?.dealershipPacks, dealershipPacks),
       tractorsOwned: Array.isArray(source?.tractorsOwned)
         ? source.tractorsOwned.filter(item => tractorBrands.includes(item?.brand) && tractorSizes.includes(item?.size))
-            .map(({brand, size}) => ({brand, size}))
+            .map(({brand, size, model}) => {
+              const name = typeof model === 'string' ? model.trim().slice(0, 60) : '';
+              return name ? {brand, size, model: name} : {brand, size};
+            })
         : []
     };
   }

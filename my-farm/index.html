@@ -11,9 +11,9 @@
   <link rel="stylesheet" href="pilot.css?v=4">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="../random-events/events/dealership.js" defer></script>
-  <script src="../random-events/farm-setup.js" defer></script>
+  <script src="../random-events/farm-setup.js?v=tractor-models" defer></script>
   <script src="../random-events/saved-farms.js?v=rename-farm" defer></script>
-  <script src="farm-settings.js?v=dashboard-7" defer></script>
+  <script src="farm-settings.js?v=dashboard-8" defer></script>
   <script src="pilot.js?v=dashboard-4" defer></script>
   <link rel="stylesheet" href="farm-settings.css?v=4">
 
@@ -25,7 +25,7 @@ main p a[href]:visited {
   text-underline-offset: 0.15em;
 }
 </style>
-  <link rel="stylesheet" href="dashboard.css?v=7">
+  <link rel="stylesheet" href="dashboard.css?v=8">
 </head>
 <body>
   <header class="farm-header">
@@ -153,6 +153,7 @@ main p a[href]:visited {
           <details id="tractor-entry"><summary>Add a tractor</summary>
           <label>Brand <select id="farm-tractor-brand"></select></label>
           <label>Size <select id="farm-tractor-size"></select></label>
+          <label>Model (optional) <input id="farm-tractor-model" type="text" maxlength="60" placeholder="e.g. 2561"></label>
           <button type="button" id="farm-add-tractor">Add tractor</button>
           </details>
         </fieldset>

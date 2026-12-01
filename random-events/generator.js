@@ -310,12 +310,15 @@ const brandedRepairs=new Set(['book-02-048','book-02-050','book-02-051','book-02
 function tractorEventVariant(event, nameRepair=false){
  if(nameRepair && brandedRepairs.has(event.id) && state.tractorsOwned.length){
   const tractor=randomFrom(state.tractorsOwned);
-  const name=tractor.brand+' '+tractor.size.toLowerCase()+' tractor';
+  const name=tractor.brand+' '+(tractor.model||tractor.size.toLowerCase())+' tractor';
   return {...event,t:tractor.brand+' '+event.t,template:event.template.replace(/\byour (?:largest|oldest|newest) tractor\b/gi,match=>(match[0]==='Y'?'Your ':'your ')+name)};
  }
  if(event.recallSize){
   const tractor=randomFrom(state.tractorsOwned.filter(item=>item.size===event.recallSize));
-  return {...event,t:event.t.replace('{brand}',tractor.brand),template:event.template.replaceAll('{brand}',tractor.brand)};
+  const template=event.template.replaceAll('{brand}',tractor.brand);
+  return {...event,t:event.t.replace('{brand}',tractor.brand),template:tractor.model
+   ? template.replace('Take the tractor to the dealership.',()=> 'Take your '+tractor.brand+' '+tractor.model+' tractor to the dealership.')
+   : template};
  }
  if(!event.brandOffers)return event;
  const installed=event.brandOffers.filter(offer=>offer.pack&&state.dealershipPacks.includes(offer.pack));

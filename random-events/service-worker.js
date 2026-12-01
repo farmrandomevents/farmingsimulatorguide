@@ -1,5 +1,5 @@
-const CACHE='fsg-random-events-v11-presentation';
-const SHELL=['./','./index.html','./homepage-style.css','./presentation.css?v=1','./random-events-style.css','./farm-setup.js','./generator.js?v=event-completion','./saved-farms.js','./farm-events-start.js?v=presentation-1','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png',
+const CACHE='fsg-random-events-v12-tractor-models';
+const SHELL=['./','./index.html','./homepage-style.css','./presentation.css?v=1','./random-events-style.css','./farm-setup.js?v=tractor-models','./generator.js?v=tractor-models','./saved-farms.js','./farm-events-start.js?v=tractor-models','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png',
 './events/weather.js','./events/crops-fields.js','./events/machinery.js','./events/animals.js','./events/supplies-storage.js','./events/finance.js','./events/contracts-neighbours.js','./events/dealership.js','./events/challenges.js','./events/community.js'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)));self.skipWaiting();});
 self.addEventListener('activate',event=>{event.waitUntil(Promise.all([caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('fsg-random-events-')&&k!==CACHE).map(k=>caches.delete(k)))),self.clients.claim()]));});

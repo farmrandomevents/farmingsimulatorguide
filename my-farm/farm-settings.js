@@ -29,6 +29,7 @@
   const size = element('farm-tractor-size');
   const list = element('farm-event-tractors');
   const add = element('farm-add-tractor');
+  const model = element('farm-tractor-model');
   const groups = [
     ['cropsOwned', 'Crops', setup.cropNames],
     ['animalsOwned', 'Livestock', setup.animalNames],
@@ -73,7 +74,7 @@
   let account = null;
   let generation = 0;
   let savedSetup = setup.load();
-  let tractors = [...savedSetup.tractorsOwned];
+  let tractors = savedSetup.tractorsOwned.map(tractor => ({...tractor}));
 
   function checkbox(text) {
     const label = document.createElement('label');
@@ -131,8 +132,7 @@
   }
 
   function updateAddButton() {
-    add.disabled = !brand.value || !size.value ||
-      tractors.some(tractor => tractor.brand === brand.value && tractor.size === size.value);
+    add.disabled = !brand.value || !size.value;
   }
 
   function markDirty() {
@@ -157,7 +157,26 @@
         markDirty();
         element('tractor-entry').querySelector('summary').focus();
       };
-      row.append(name, remove);
+      const details = document.createElement('div');
+      details.className = 'tractor-row-details';
+      const title = document.createElement('strong');
+      title.className = 'tractor-row-name';
+      title.textContent = tractor.model ? tractor.brand + ' ' + tractor.model : name;
+      const label = document.createElement('label');
+      label.textContent = 'Model (optional)';
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.maxLength = 60;
+      input.value = tractor.model ?? '';
+      input.addEventListener('input', () => {
+        tractor.model = input.value.trim();
+        title.textContent = tractor.model ? tractor.brand + ' ' + tractor.model : name;
+        remove.setAttribute('aria-label', 'Remove ' + title.textContent);
+        markDirty();
+      });
+      label.append(input);
+      details.append(title, label);
+      row.append(details, remove);
       list.append(row);
     }
     updateAddButton();
@@ -165,8 +184,8 @@
 
   brand.onchange = size.onchange = updateAddButton;
   add.onclick = () => {
-    tractors.push({brand: brand.value, size: size.value});
-    brand.value = size.value = '';
+    tractors.push({brand: brand.value, size: size.value, model: model.value.trim()});
+    brand.value = size.value = model.value = '';
     renderTractors();
     markDirty();
     brand.focus();
@@ -180,7 +199,7 @@
     const current = activeFarm ? savedSetup : setup.load();
     if (JSON.stringify(current) !== JSON.stringify(savedSetup)) {
       savedSetup = current;
-      tractors = [...current.tractorsOwned];
+      tractors = current.tractorsOwned.map(tractor => ({...tractor}));
       renderChoices();
       renderTractors();
       status.textContent = 'Farm setup changed in another tab. Review the refreshed setup before making changes.';
@@ -224,13 +243,15 @@
     activeFarm = farm;
     dirty = false;
     savedSetup = farm ? setup.normalize(farm.setup) : setup.load();
-    tractors = [...savedSetup.tractorsOwned];
+    tractors = savedSetup.tractorsOwned.map(tractor => ({...tractor}));
     renderChoices();
     renderTractors();
     form.hidden = !farm;
     element('your-farms-heading').hidden = !!farm;
     existing.hidden = !!farm || creating || !hasFarms;
     element('tractor-entry').open = false;
+    brand.value = size.value = model.value = '';
+    updateAddButton();
     setupHeading.value = farm?.name ?? '';
   }
 
