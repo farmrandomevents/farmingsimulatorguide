@@ -176,3 +176,6 @@
   height: auto;
   aspect-ratio: auto;
 }
+
+/* Dedicated panoramic livestock artwork: preserve the full composition. */
+.guide-banner.livestock-wide-banner { height: auto; aspect-ratio: auto; object-fit: contain; object-position: center; }
