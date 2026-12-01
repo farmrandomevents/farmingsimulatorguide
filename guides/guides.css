@@ -152,3 +152,10 @@
   display: block; width: 100%; height: auto; aspect-ratio: 16 / 9;
   object-fit: cover; border-radius: 4px; margin-bottom: .35rem;
 }
+
+/* Keep livestock portraits fully visible in the landscape frame. */
+.guide-banner[src*="/livestock/"],
+.crop-card-image[src*="/livestock/"] {
+  height: auto;
+  aspect-ratio: auto;
+}
