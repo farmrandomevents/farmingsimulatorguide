@@ -130,3 +130,21 @@
 }
 .guide-lesson h2 { margin: 0 0 .55rem; }
 .guide-lesson p { margin: .6rem 0 0; }
+.crop-index-back { margin: 1.25rem 0 .8rem; }
+.crop-quick {
+  padding: 1rem 1.2rem; border-radius: 8px; background: var(--paper);
+  border: 1px solid var(--border); border-left: 4px solid #b38b3c;
+}
+.crop-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin: 0; }
+.crop-facts dt { color: #435444; font-size: .9rem; }
+.crop-facts dd { margin: 0; font-weight: 700; }
+.crop-quick p { margin: .75rem 0 0; }
+.crop-contents { margin-block: 1.25rem; border-block: 1px solid var(--border); }
+.crop-contents ul { margin: .35rem 0; }
+.crop-chapter { margin: 2rem 0; scroll-margin-top: 1rem; }
+.crop-chapter h2 { border-bottom: 1px solid var(--border); padding-bottom: .5rem; }
+.crop-chapter h3 { margin: 1.15rem 0 .2rem; }
+.crop-chapter h3 + p { margin-top: .2rem; }
+@media (max-width: 600px) {
+  .crop-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
