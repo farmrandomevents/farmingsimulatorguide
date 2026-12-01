@@ -318,34 +318,36 @@ function tractorModelName(tractor){
  return tractor.model.toLowerCase().startsWith(tractor.brand.toLowerCase()+' ')
   ? tractor.model : tractor.brand+' '+tractor.model;
 }
-function tractorEventVariant(event){
- if(event.c===2 && state.tractorsOwned.length){
-  const reference=/\b(?:your (largest|smallest|oldest|newest) tractor|one of your tractors)\b/i;
-  const match=event.template.match(reference);
-  if(match){
-   let candidates=state.tractorsOwned;
-   const size=match[1]?.toLowerCase();
-   if(size==='largest'||size==='smallest'){
-    const sizes=FSGFarmSetup.tractorSizes;
-    const ranks=candidates.map(tractor=>sizes.indexOf(tractor.size));
-    const rank=size==='largest'?Math.max(...ranks):Math.min(...ranks);
-    candidates=candidates.filter(tractor=>sizes.indexOf(tractor.size)===rank);
-   }
-   // My Farm records tractor size and model, but has no age or purchase date.
-   const tractor=randomFrom(candidates);
-   const model=tractorModelName(tractor);
-   const name=model || tractor.brand+' '+tractor.size.toLowerCase()+' tractor';
-   const possessive=match[0][0]===match[0][0].toUpperCase()?'Your ':'your ';
-   return {...event,template:event.template.replace(reference,()=>possessive+name),namedTractor:true,machineryModel:model};
-  }
+const tractorReference=/\b(?:your (largest|smallest|oldest|newest) tractor|one of your tractors)\b/i;
+function machineKey(tractor){return 'tractor:'+state.tractorsOwned.indexOf(tractor)+':'+tractor.brand+':'+(tractor.model||'');}
+function machineOptions(event){
+ if(event.requiresMachinery)return ['implement:'+event.requiresMachinery];
+ const match=event.c===2&&event.template.match(tractorReference);
+ if(!match&&!event.recallSize)return [];
+ let candidates=state.tractorsOwned;
+ if(event.recallSize)candidates=candidates.filter(t=>t.size===event.recallSize);
+ const size=match&&match[1]?.toLowerCase();
+ if(candidates.length&&(size==='largest'||size==='smallest')){
+  const sizes=FSGFarmSetup.tractorSizes;
+  const ranks=candidates.map(t=>sizes.indexOf(t.size));
+  const rank=size==='largest'?Math.max(...ranks):Math.min(...ranks);
+  candidates=candidates.filter(t=>sizes.indexOf(t.size)===rank);
  }
- if(event.recallSize){
-  const tractor=randomFrom(state.tractorsOwned.filter(item=>item.size===event.recallSize));
+ return candidates.length?candidates.map(machineKey):['tractor:generic'];
+}
+function tractorEventVariant(event){
+ const tractor=state.tractorsOwned.find(t=>machineKey(t)===event.machineKey);
+ const match=event.c===2&&event.template.match(tractorReference);
+ if(match&&tractor){
+  const model=tractorModelName(tractor);
+  const name=model||tractor.brand+' '+tractor.size.toLowerCase()+' tractor';
+  const possessive=match[0][0]===match[0][0].toUpperCase()?'Your ':'your ';
+  return {...event,template:event.template.replace(tractorReference,()=>possessive+name),namedTractor:true,machineryModel:model};
+ }
+ if(event.recallSize&&tractor){
   const template=event.template.replaceAll('{brand}',tractor.brand);
   const model=tractorModelName(tractor);
-  return {...event,t:event.t.replace('{brand}',tractor.brand),machineryModel:model,template:model
-   ? template.replace('Take the tractor to the dealership.',()=> 'Take your '+model+' to the dealership.')
-   : template};
+  return {...event,t:event.t.replace('{brand}',tractor.brand),machineryModel:model,template:model?template.replace('Take the tractor to the dealership.',()=> 'Take your '+model+' to the dealership.'):template};
  }
  if(!event.brandOffers)return event;
  const installed=event.brandOffers.filter(offer=>offer.pack&&state.dealershipPacks.includes(offer.pack));
@@ -362,7 +364,7 @@ function machineryModelVariant(event){
  const template=event.template.replace(reference, match=>match.slice(0,5)+model);
  return {...event,template,machineryModel:model,machineryActionMigrated:true};
 }
-function instantiate(e){e=machineryModelVariant(tractorEventVariant(e));const crop=e.c===1?cropEventDescription(e):null;const dur=isPendingOffer(e)?null:durationFor(e);const amount=e.amounts?randomFrom(e.amounts):null;const animal=e.id==='weather-2026-20'?randomFrom(state.animalsOwned):null;const variant=e.weatherAddition?weatherVariant(e):null;const species=e.c===3?animalEventSpecies(e):null;const claim=e.id==='weather-2026-29'?availableInsuranceClaim():null;const description=crop?crop.description:(e.c===3?animalEventDescription(e,species):(claim?(claim.large?'Following a further inspection of the recent weather damage, your insurer has identified additional damage and approved a higher settlement than originally anticipated.':'Your insurer has completed its assessment of the recent weather damage and approved a partial settlement towards the repair costs.')+'\n\nGOOD NEWS: Your farm has received £'+claim.amount.toLocaleString('en-GB')+'.':(variant?.description||e.template))).replace('{animal}',animal?animal.toLowerCase():'livestock');if(claim)claim.claimed=true;return {id:`event-${Date.now()}-${++state.sequence}`,eventId:e.id,machineryModel:e.machineryModel,machineryActionMigrated:e.namedTractor||e.machineryActionMigrated||undefined,title:claim?'Insurance Claim Successful':variant?.title||e.t,category:e.c,photo:e.p,animalSpecies:e.requiresMultipleAnimalTypes?null:(species||variant?.animalSpecies||animal||null),description:naturalDurationSentence(description.replace('{duration}',dur?.label||'').replace('{amount}',amount===null?'':amount.toLocaleString('en-GB'))),duration:crop?crop.duration:dur,eventType:e.eventType||null,pendingOffer:isPendingOffer(e),completed:false,remaining:(crop?crop.duration:dur)?.total||0,total:(crop?crop.duration:dur)?.total||0,created:state.calendar?{...state.calendar}:null,finished:null,restrictedProducts:variant?.restrictedProducts||[],requiredProduct:variant?.requiredProduct||null};}
+function instantiate(e){e=machineryModelVariant(tractorEventVariant(e));const crop=e.c===1?cropEventDescription(e):null;const dur=isPendingOffer(e)?null:durationFor(e);const amount=e.amounts?randomFrom(e.amounts):null;const animal=e.id==='weather-2026-20'?randomFrom(state.animalsOwned):null;const variant=e.weatherAddition?weatherVariant(e):null;const species=e.c===3?animalEventSpecies(e):null;const claim=e.id==='weather-2026-29'?availableInsuranceClaim():null;const description=crop?crop.description:(e.c===3?animalEventDescription(e,species):(claim?(claim.large?'Following a further inspection of the recent weather damage, your insurer has identified additional damage and approved a higher settlement than originally anticipated.':'Your insurer has completed its assessment of the recent weather damage and approved a partial settlement towards the repair costs.')+'\n\nGOOD NEWS: Your farm has received £'+claim.amount.toLocaleString('en-GB')+'.':(variant?.description||e.template))).replace('{animal}',animal?animal.toLowerCase():'livestock');if(claim)claim.claimed=true;return {id:`event-${Date.now()}-${++state.sequence}`,eventId:e.id,machineKey:e.machineKey,machineryModel:e.machineryModel,machineryActionMigrated:e.namedTractor||e.machineryActionMigrated||undefined,title:claim?'Insurance Claim Successful':variant?.title||e.t,category:e.c,photo:e.p,animalSpecies:e.requiresMultipleAnimalTypes?null:(species||variant?.animalSpecies||animal||null),description:naturalDurationSentence(description.replace('{duration}',dur?.label||'').replace('{amount}',amount===null?'':amount.toLocaleString('en-GB'))),duration:crop?crop.duration:dur,eventType:e.eventType||null,pendingOffer:isPendingOffer(e),completed:false,remaining:(crop?crop.duration:dur)?.total||0,total:(crop?crop.duration:dur)?.total||0,created:state.calendar?{...state.calendar}:null,finished:null,restrictedProducts:variant?.restrictedProducts||[],requiredProduct:variant?.requiredProduct||null};}
 
 // FS25 standard seasonal-growth calendar (month indices, Jan=0).
 // Approximate planting and harvest windows: use the active crop selections rather
@@ -717,19 +719,32 @@ function generate(){
  // Monthly uniqueness applies within the current month, including events already generated.
  // An existing batch is never extended by another click in the same scheduled period.
  const chosen=[];
+ const occupied=new Set((state.active||[]).filter(a=>!a.completed).map(a=>a.machineKey).filter(Boolean));
+ // Older saves lack machine keys; reserve matching named machinery conservatively.
+ for(const a of (state.active||[]).filter(a=>!a.completed&&!a.machineKey)){
+  const definition=events.find(e=>e.id===a.eventId);
+  if(!definition)continue;
+  for(const key of machineOptions(definition)){
+   const tractor=state.tractorsOwned.find(t=>machineKey(t)===key);
+   if(!a.machineryModel||!tractor||tractorModelName(tractor)===a.machineryModel)occupied.add(key);
+  }
+ }
  for(let i=0;i<count;i++){
    const hasNamedDealerEvent=chosen.some(e=>e.recallSize||e.brandOffers);
    const candidates=pool.filter(e=>
      (!(e.recallSize||e.brandOffers)||!hasNamedDealerEvent)&&
      (!e.conflictGroup||!chosen.some(c=>c.conflictGroup===e.conflictGroup))&&
      !(e.c===0&&chosen.some(c=>c.c===0&&weatherCooldownFamily(c)===weatherCooldownFamily(e)))&&
-     compatibleWithBatch(e,chosen));
+     compatibleWithBatch(e,chosen)&&(!machineOptions(e).length||machineOptions(e).some(k=>!occupied.has(k))));
    // Prefer a variety of event categories. Do not fill the month with weather.
    const unrepresented=candidates.filter(e=>!chosen.some(c=>c.c===e.c));
    const preferred=unrepresented.length?unrepresented:candidates;
    const next=chooseUnique(preferred,[...seen,...chosen.map(e=>e.id)]);
    if(!next)break;
-   chosen.push(next);
+   const options=machineOptions(next).filter(k=>!occupied.has(k));
+   const key=options.length?randomFrom(options):null;
+   if(key)occupied.add(key);
+   chosen.push({...next,machineKey:key});
  }
  if(!chosen.length){$('status').textContent='No unused eligible events remain this month. Advance the calendar or select more categories.';return;}
  state.periodEvents=chosen.map(e=>{markSeen(e);recordWeatherIncident(e);if(!state.tracking||!state.calendar)state.used.push(e.id);const v=instantiate(e);autoTrack(v);return v});
