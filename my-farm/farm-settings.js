@@ -168,14 +168,29 @@
       input.type = 'text';
       input.maxLength = 60;
       input.value = tractor.model ?? '';
-      input.addEventListener('input', () => {
+      const editor = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = 'Edit model';
+      const apply = document.createElement('button');
+      apply.type = 'button';
+      apply.textContent = 'Apply model';
+      function applyModel() {
         tractor.model = input.value.trim();
         title.textContent = tractor.model ? tractor.brand + ' ' + tractor.model : name;
         remove.setAttribute('aria-label', 'Remove ' + title.textContent);
+        editor.open = false;
+        summary.focus();
         markDirty();
+      }
+      apply.onclick = applyModel;
+      input.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' || event.isComposing) return;
+        event.preventDefault();
+        applyModel();
       });
       label.append(input);
-      details.append(title, label);
+      editor.append(summary, label, apply);
+      details.append(title, editor);
       row.append(details, remove);
       list.append(row);
     }
@@ -188,8 +203,15 @@
     brand.value = size.value = model.value = '';
     renderTractors();
     markDirty();
-    brand.focus();
+    const entry = element('tractor-entry');
+    entry.open = false;
+    entry.querySelector('summary').focus();
   };
+  model.addEventListener('keydown', event => {
+    if (event.key !== 'Enter' || event.isComposing) return;
+    event.preventDefault();
+    if (!add.disabled) add.click();
+  });
 
   setupHeading.addEventListener('input', markDirty);
 

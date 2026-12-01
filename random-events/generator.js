@@ -571,8 +571,26 @@ function displayEventDescription(item){
  const label=(duration.label==='until 12pm (half a day)'?'until midday':duration.label)|| (duration.unit==='months'?`${duration.amount} month${duration.amount===1?'':'s'}`:displayDuration(duration.amount));
  return currencyText(formatAreaText(naturalDurationSentence(item.description.replace(duration.label,label))));
 }
-function renderThumbnails(){const list=state.periodEvents.length?state.periodEvents:(state.current?[state.current]:[]);const controls=$('carouselControls');controls.hidden=list.length<2;const index=Math.max(0,list.findIndex(e=>e.id===state.current?.id));$('eventPosition').textContent=`Event ${index+1} of ${list.length}`;}
-function shiftEvent(direction){const list=state.periodEvents;if(list.length<2)return;const index=Math.max(0,list.findIndex(e=>e.id===state.current?.id));showEvent(list[(index+direction+list.length)%list.length]);persist();}
+function browsableEvents(){
+ const eventsById=new Map();
+ for(const event of [...state.periodEvents,...requiredFarmActions(),state.current]){
+  if(event)eventsById.set(event.id,event);
+ }
+ return [...eventsById.values()];
+}
+function renderThumbnails(){
+ const list=browsableEvents();
+ $('carouselControls').hidden=list.length<2;
+ const index=Math.max(0,list.findIndex(event=>event.id===state.current?.id));
+ $('eventPosition').textContent=`Event ${index+1} of ${list.length}`;
+}
+function shiftEvent(direction){
+ const list=browsableEvents();
+ if(list.length<2)return;
+ const current=list.findIndex(event=>event.id===state.current?.id);
+ showEvent(list[(current+direction+list.length)%list.length]);
+ persist();
+}
 $('eventPrev').onclick=()=>shiftEvent(-1);$('eventNext').onclick=()=>shiftEvent(1);
 
 // Phone swipe navigation: only the event photograph is swipeable.
@@ -707,43 +725,32 @@ actions.forEach(item=>{const card=document.createElement('div');card.className='
  renderHistory();renderFarmDashboard();renderBannerCompletion();if(typeof syncCleanLayout==='function')syncCleanLayout();}
 function renderHistory(){const root=$('historyList');root.replaceChildren();$('historyPanel').hidden=!state.tracking;const completed=state.active.filter(e=>e.completed);if(!completed.length){const p=document.createElement('p');p.className='small-event-note';p.textContent='Completed events will appear here automatically.';root.append(p);return}
 const years=[...new Set(completed.map(e=>e.created?.year||0))].sort((a,b)=>b-a);years.forEach(y=>{const yd=document.createElement('details');yd.className='history-year';yd.open=y===years[0];const ys=document.createElement('summary');ys.textContent=`Year ${y+1}`;yd.append(ys);for(let m=0;m<12;m++){const list=completed.filter(e=>(e.created?.year||0)===y&&(e.created?.month||0)===m);if(!list.length)continue;const md=document.createElement('details');md.className='history-month';md.open=y===years[0];const ms=document.createElement('summary');ms.textContent=`${months[m]} (${list.length})`;md.append(ms);list.forEach(e=>{const r=document.createElement('div');r.className='history-row';const name=document.createElement('strong');name.textContent=e.title;const info=document.createElement('small');info.textContent=`${displayEventDescription(e)} · Finished: ${dateLabel(e.finished)}`;r.append(name,info);md.append(r)});yd.append(md)}root.append(yd)})}
-// Time-limited events must be acknowledged before their completion notice disappears.
-// The queue is saved with the farm, so reloading cannot silently discard a notice.
-let completionNoticeOpen=false;
 function showCompletionNotices(){
- if(completionNoticeOpen||!state.completionNotices.length)return;
- completionNoticeOpen=true;
- const notices=state.completionNotices.slice();
- const previous=document.activeElement;
- const overlay=document.createElement('div');overlay.className='farm-dialog-overlay fsg-completion-overlay';
- const panel=document.createElement('section');panel.className='farm-dialog fsg-completion-dialog';
- panel.setAttribute('role','alertdialog');panel.setAttribute('aria-modal','true');
- const heading=document.createElement('h2');heading.textContent=notices.length===1?'✓ EVENT COMPLETED':'✓ EVENTS COMPLETED';
- heading.id='fsg-completion-heading';panel.setAttribute('aria-labelledby',heading.id);
- const intro=document.createElement('p');intro.textContent=notices.length===1?'Your farm event has finished.':'These farm events have finished.';
- const list=document.createElement('div');list.className='fsg-completion-list';
- notices.forEach(n=>{
-  const row=document.createElement('div');row.className='fsg-completion-item';
-  const title=document.createElement('strong');title.textContent=n.title;
-  const message=document.createElement('p');message.textContent=n.message||'The event restriction has ended. Normal farm activities can resume.';
-  row.append(title,message);list.append(row);
- });
- const acknowledge=document.createElement('button');acknowledge.type='button';acknowledge.className='farm-dialog-confirm fsg-completion-ack';
- acknowledge.textContent=notices.length===1?'Acknowledge Completion':`Acknowledge ${notices.length} Completions`;
- acknowledge.onclick=()=>{
-  const acknowledged=new Set(notices.map(n=>n.id));
-  state.completionNotices=state.completionNotices.filter(n=>!acknowledged.has(n.id));
-  persist();overlay.remove();completionNoticeOpen=false;previous?.focus?.();
-  if(state.completionNotices.length)showCompletionNotices();
+ const panel=$('event-completion-notes');
+ if(!panel)return;
+ panel.replaceChildren();
+ panel.hidden=!state.completionNotices.length;
+ if(panel.hidden)return;
+ for(const notice of state.completionNotices){
+  const row=document.createElement('p');
+  const title=document.createElement('strong');
+  title.textContent=notice.title+': ';
+  row.append(title,notice.message||'The event restriction has ended.');
+  panel.append(row);
+ }
+ const dismiss=document.createElement('button');
+ dismiss.type='button';
+ dismiss.className='select-all';
+ dismiss.textContent='Dismiss updates';
+ dismiss.onclick=()=>{
+  state.completionNotices=[];
+  persist();
+  showCompletionNotices();
+  $('generate').focus({preventScroll:true});
  };
- panel.append(heading,intro,list,acknowledge);overlay.append(panel);document.body.append(overlay);
- // Do not close on Escape, outside tap, or reload; acknowledgement is intentional.
- overlay.addEventListener('keydown',e=>{
-  if(e.key==='Escape'){e.preventDefault();acknowledge.focus()}
-  if(e.key==='Tab'){e.preventDefault();acknowledge.focus()}
- });
- acknowledge.focus();
+ panel.append(dismiss);
 }
+
 function completionMessage(item){
  if(item.eventId==='weather-2026-01'||item.eventId==='weather-2026-02'||item.eventId==='weather-2026-03')return 'The flooding restriction has ended. Fieldwork can resume.';
  if(item.eventId==='weather-2026-11')return 'The power outage restriction has ended. Production can resume.';
@@ -757,7 +764,6 @@ function requiredFarmActions(){
  return state.active.filter(item=>item.actionRequired&&!item.completed&&!item.pendingOffer);
 }
 function advance(){if(!state.tracking||!state.calendar)return;const c=state.calendar;
-if(state.completionNotices.length){showCompletionNotices();return;}
 // Only immediate mandatory actions block the calendar. Saved offers can be applied at any later date.
 const pending=requiredFarmActions();
 if(pending.length){
@@ -827,6 +833,7 @@ function syncCleanLayout(){
  $('compactFarmDate').parentElement.hidden=true;
  $('compactFarmDate').textContent=hasFarm?`${months[state.calendar.month]} — Year ${(state.calendar.year||0)+1} · Day ${state.calendar.day} of ${state.calendar.daysPerMonth}`:'YOUR FARM · Set up your calendar';
  updateGoldLabel();
+ renderThumbnails();
  renderBannerCompletion();
 }
 function toggleOngoing(){ongoingOpen=!ongoingOpen;state.ongoingOpen=ongoingOpen;persist();syncCleanLayout()}
@@ -892,7 +899,8 @@ const editFarmLink=document.createElement('a');
 editFarmLink.href=window.FSGCloudFarm
  ? '../my-farm/?farm='+encodeURIComponent(window.FSGCloudFarm.id)+'#random-events-farm'
  : '../my-farm/#random-events-farm';
-editFarmLink.textContent='Edit crops, livestock, tractors and installed DLC in My Farm';
+editFarmLink.textContent='Edit Setup in My Farm';
+editFarmLink.className='event-farm-link';
 farmSetupLink.append(editFarmLink);
 $('setupMount').prepend(farmSetupLink);
 window.addEventListener('storage', event => {
