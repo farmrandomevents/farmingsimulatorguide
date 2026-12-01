@@ -11,16 +11,12 @@
   back.textContent = id ? 'Edit My Farm Settings' : 'Sign in / Open a saved farm';
   back.style.cssText = 'display:inline-block;padding:.65rem 1rem;border-radius:6px;background:#f5d48c;color:#162b1b;font-weight:700;';
   panel.style.cssText = 'margin: .75rem auto; padding: 0 1rem; text-align: center; color: #fff9e8';
-  if (id) panel.append(status, ' · ');
+  panel.append(status, ' ');
   panel.append(back);
   const nav = document.querySelector('nav.nav');
   if (nav) nav.after(panel);
   else document.body.prepend(panel);
-  if (!id) {
-    document.body.append(generator);
-    return;
-  }
-  status.textContent = 'Opening saved farm…';
+  status.textContent = 'Checking book access…';
 
   try {
     await new Promise((resolve, reject) => {
@@ -36,6 +32,16 @@
     );
     const { data, error } = await client.auth.getUser();
     if (error || !data?.user) throw new Error('Sign in through My Farm to open this save.');
+    const access = await client.rpc('fsg_has_book_access');
+    if (access.error) throw new Error('Could not check book access. Try again.');
+    if (!access.data) throw new Error('Enter your book access code in My Farm to play.');
+    const game = document.querySelector('main.wrap');
+    if (!id) {
+      status.textContent = '';
+      game.hidden = false;
+      document.body.append(generator);
+      return;
+    }
     const farms = window.FSGSavedFarms;
     let farm = await farms.get(client, id);
     if (!farm) throw new Error('This saved farm could not be opened.');
@@ -104,8 +110,15 @@
       }
     };
     status.textContent = title;
+    game.hidden = false;
     document.body.append(generator);
   } catch (error) {
-    status.textContent = error?.message || 'Could not load this saved farm. Check your connection and try again.';
+    status.textContent = error?.message || 'Could not load Farm Events. Check your connection and try again.';
+    back.textContent = 'Sign in or unlock in My Farm';
+    const demo = document.createElement('a');
+    demo.href = 'demo.html';
+    demo.textContent = 'Try the free demo';
+    demo.style.color = '#f5d48c';
+    panel.append(' · ', demo);
   }
 })();

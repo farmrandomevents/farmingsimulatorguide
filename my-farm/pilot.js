@@ -33,7 +33,7 @@ function start(client) {
   function controls() {
     element('login-fields').disabled = busy;
     element('sign-out').disabled = busy;
-    for (const control of document.querySelectorAll('#register fieldset, #forgot fieldset, #recovery fieldset, [data-back], #account-options button')) {
+    for (const control of document.querySelectorAll('#register fieldset, #forgot fieldset, #recovery fieldset, [data-back], #account-options button, #book-access-form fieldset')) {
       control.disabled = busy;
     }
   }
@@ -118,7 +118,7 @@ function start(client) {
       const { data, error } = await client.auth.signUp({
         email: email.value.trim(),
         password: password.value,
-        options: { emailRedirectTo: page.href }
+        options: { emailRedirectTo: page.href, data: { book_access_code: form.elements.bookCode.value.trim() } }
       });
       if (error) throw error;
       clearForm(form);
@@ -170,6 +170,25 @@ function start(client) {
       showUser(data.user);
       message('Password changed.');
 
+    });
+  };
+
+  element('book-access-form').onsubmit = event => {
+    event.preventDefault();
+    const form = event.currentTarget;
+    run(async () => {
+      const { data, error } = await client.rpc('fsg_redeem_book_code', {
+        code: form.elements.bookCode.value.trim()
+      });
+      if (error) throw error;
+      if (!data) {
+        message('That book access code was not recognised. Check the code in your book.');
+        return;
+      }
+      form.reset();
+      const { data: sessionData } = await client.auth.getSession();
+      showUser(sessionData?.session?.user);
+      message('Farm Events unlocked.');
     });
   };
 

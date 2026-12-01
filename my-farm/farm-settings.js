@@ -288,20 +288,35 @@
     hasFarms = false;
     showCreate(false);
     panel.hidden = !account;
-    savedFarmsSection.hidden = !account;
-    savedFarmsSection.open = !!account;
+    savedFarmsSection.hidden = true;
+    const bookPanel = element('book-access-panel');
+    bookPanel.hidden = true;
     status.textContent = farmStatus.textContent = '';
     selectFarm(null);
     if (!account) return;
     const owner = account;
+    const accessRequest = generation;
     const requestedFarm = new URLSearchParams(location.search).get('farm');
     try {
+      const { data, error } = await window.FSGAccount.rpc('fsg_has_book_access');
+      if (accessRequest !== generation || account !== owner) return;
+      if (error) throw error;
+      if (!data) {
+        bookPanel.hidden = false;
+        return;
+      }
+      savedFarmsSection.hidden = false;
+      savedFarmsSection.open = true;
       await refresh(requestedFarm);
       if (requestedFarm && account === owner && activeFarm?.id === requestedFarm) {
         setupHeading.focus();
       }
     } catch (error) {
-      if (account === owner) farmStatus.textContent = error.message;
+      if (account === owner) {
+        savedFarmsSection.hidden = false;
+        savedFarmsSection.open = true;
+        farmStatus.textContent = 'Could not check book access. Reload My Farm and try again.';
+      }
     }
   });
   selectFarm(null);

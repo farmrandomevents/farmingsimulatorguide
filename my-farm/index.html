@@ -13,8 +13,8 @@
   <script src="../random-events/events/dealership.js" defer></script>
   <script src="../random-events/farm-setup.js" defer></script>
   <script src="../random-events/saved-farms.js" defer></script>
-  <script src="farm-settings.js?v=5" defer></script>
-  <script src="pilot.js?v=4" defer></script>
+  <script src="farm-settings.js?v=book-code" defer></script>
+  <script src="pilot.js?v=book-code" defer></script>
   <link rel="stylesheet" href="farm-settings.css?v=4">
 </head>
 <body>
@@ -36,9 +36,11 @@
       </form>
     </section>
     <section id="register-panel" hidden>
-      <h2>Create an account</h2>
+      <h2>Create a book reader account</h2>
+      <p>Enter the access code from your paperback or Kindle edition. <a href="../books.html">Find the book</a>.</p>
       <form id="register">
         <fieldset>
+          <label>Book access code <input name="bookCode" maxlength="40" autocomplete="off" required></label>
           <label>Email <input name="email" type="email" autocomplete="username" required></label>
           <label>Password <input name="password" type="password" autocomplete="new-password" minlength="8" required></label>
           <label>Confirm password <input name="confirm" type="password" autocomplete="new-password" minlength="8" required></label>
@@ -70,13 +72,23 @@
       </form>
     </section>
     <div id="account-options" class="actions" hidden>
-      <button type="button" id="open-register">Create an account</button>
+      <button type="button" id="open-register">Create a book reader account</button>
       <button type="button" id="open-forgot">Forgot password?</button>
     </div>
     <section id="farm" hidden>
       <h2>Your account</h2>
       <p id="signed-in"></p>
       <button type="button" id="sign-out">Sign out</button>
+    </section>
+    <section id="book-access-panel" hidden>
+      <h2>Unlock Farm Events</h2>
+      <form id="book-access-form">
+        <fieldset>
+          <label>Book access code <input name="bookCode" maxlength="40" autocomplete="off" required></label>
+          <button>Unlock Farm Events</button>
+        </fieldset>
+      </form>
+      <p><a href="../books.html">Find the paperback or Kindle edition</a></p>
     </section>
     <details id="random-events-farm" hidden open>
       <summary>Saved Farms</summary>
