@@ -1,6 +1,6 @@
-const CACHE='fsg-random-events-v19-recall-wording';
-const SHELL=['./','./index.html','./homepage-style.css','./presentation.css?v=5','./random-events-style.css','./farm-setup.js?v=tractor-models','./generator.js?v=recall-wording','./saved-farms.js','./farm-events-start.js?v=recall-wording','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png',
-'./events/weather.js','./events/crops-fields.js','./events/machinery.js','./events/animals.js','./events/supplies-storage.js','./events/finance.js','./events/contracts-neighbours.js','./events/dealership.js?v=recall-wording','./events/challenges.js','./events/community.js'];
+const CACHE='fsg-random-events-v21-machinery-models';
+const SHELL=['./','./index.html','./homepage-style.css','./presentation.css?v=5','./random-events-style.css','./farm-setup.js?v=machinery-models','./generator.js?v=machinery-models','./saved-farms.js','./farm-events-start.js?v=machinery-models','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png',
+'./events/weather.js','./events/crops-fields.js','./events/machinery.js?v=machinery-models','./events/animals.js','./events/supplies-storage.js','./events/finance.js','./events/contracts-neighbours.js','./events/dealership.js?v=machinery-models','./events/challenges.js','./events/community.js'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)));self.skipWaiting();});
 self.addEventListener('activate',event=>{event.waitUntil(Promise.all([caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('fsg-random-events-')&&k!==CACHE).map(k=>caches.delete(k)))),self.clients.claim()]));});
 self.addEventListener('fetch',event=>{const request=event.request;if(request.method!=='GET')return;const url=new URL(request.url);if(url.origin!==self.location.origin||!url.pathname.startsWith(new URL('./',self.registration.scope).pathname))return;

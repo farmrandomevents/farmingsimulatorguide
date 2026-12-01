@@ -78,6 +78,7 @@ window.FSG_EVENT_CATEGORIES[2] = [
   },
   {
     "id": "book-02-055",
+    "requiresMachinery": "Harvester",
     "c": 2,
     "t": "Harvester Breakdown",
     "template": "Your harvester has suffered a major mechanical failure during harvesting.\n\nACTION REQUIRED: Pay £2,000 for dealership repairs or £2,750 for an on-site repair. The harvester is unavailable for {duration}.",
@@ -89,6 +90,7 @@ window.FSG_EVENT_CATEGORIES[2] = [
   },
   {
     "id": "book-02-056",
+    "requiresMachinery": "Seeder",
     "c": 2,
     "t": "Seeder Breakdown",
     "template": "Your seeder's seed distribution mechanism has failed, causing uneven sowing.\n\nACTION REQUIRED: Take it to the dealership and pay £750 for repairs, or pay £1,000 for an on-site repair. The seeder is unavailable for {duration}.",
@@ -100,6 +102,7 @@ window.FSG_EVENT_CATEGORIES[2] = [
   },
   {
     "id": "book-02-057",
+    "requiresMachinery": "Baler",
     "c": 2,
     "t": "Baler Breakdown",
     "template": "Your baler's knotting mechanism has failed, preventing it from producing bales.\n\nACTION REQUIRED: Pay £500 for dealership repairs or £750 for an on-site repair. The baler is unavailable for {duration}.",
@@ -111,6 +114,7 @@ window.FSG_EVENT_CATEGORIES[2] = [
   },
   {
     "id": "book-02-058",
+    "requiresMachinery": "Sprayer",
     "c": 2,
     "t": "Sprayer Failure",
     "template": "Your sprayer has developed a faulty pump and cannot maintain sufficient pressure.\n\nACTION REQUIRED: It must remain out of service while replacement parts are fitted. No spraying can take place for {duration}.",
@@ -122,6 +126,7 @@ window.FSG_EVENT_CATEGORIES[2] = [
   },
   {
     "id": "book-02-059",
+    "requiresMachinery": "Mower",
     "c": 2,
     "t": "Mower Damage",
     "template": "Your mower has struck a hidden object while cutting grass, damaging the cutting mechanism.\n\nACTION REQUIRED: Pay £500 for repairs. The mower is unavailable for {duration}.",
@@ -133,6 +138,7 @@ window.FSG_EVENT_CATEGORIES[2] = [
   },
   {
     "id": "book-02-060",
+    "requiresMachinery": "Trailer",
     "c": 2,
     "t": "Trailer Damage",
     "template": "Your largest trailer has developed a serious structural fault, making it unsafe to transport loads.\n\nACTION REQUIRED: It must remain parked while repairs are carried out. The trailer is unavailable for {duration}.",
@@ -144,6 +150,7 @@ window.FSG_EVENT_CATEGORIES[2] = [
   },
   {
     "id": "book-02-061",
+    "requiresMachinery": "Planter",
     "c": 2,
     "t": "Planter Recall",
     "template": "The manufacturer has discovered a defect in your planter's seed metering system.\n\nACTION REQUIRED: A dealership engineer will visit your farm to inspect and repair the fault free of charge. Your planter is unavailable for {duration}. Receive £1,000 compensation for the inconvenience.",
@@ -155,6 +162,7 @@ window.FSG_EVENT_CATEGORIES[2] = [
   },
   {
     "id": "book-02-062",
+    "requiresMachinery": "Seeder",
     "c": 2,
     "t": "Seeder Recall",
     "template": "The manufacturer has identified a manufacturing fault in your seeder's distribution system.\n\nACTION REQUIRED: A dealership engineer will visit your farm to inspect and repair the fault free of charge. Your seeder is unavailable for {duration}. Receive £750 compensation.",

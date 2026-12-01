@@ -33,7 +33,8 @@
   const groups = [
     ['cropsOwned', 'Crops', setup.cropNames],
     ['animalsOwned', 'Livestock', setup.animalNames],
-    ['dealershipPacks', 'Installed DLC for dealership offers', setup.dealershipPacks]
+    ['dealershipPacks', 'Installed DLC for dealership offers', setup.dealershipPacks],
+    ['machineryOwned', 'Machinery', setup.machineryNames]
   ];
   const picker = element('saved-farm-picker');
   const panel = element('saved-farms');
@@ -96,18 +97,36 @@
       const all = checkbox('Select all / deselect all');
       const options = document.createElement('div');
       options.className = 'farm-options';
+      const modelFields = [];
       const checks = names.map(name => {
         const {label, input} = checkbox(name);
         input.name = key;
         input.value = name;
         input.checked = savedSetup[key].includes(name);
-        options.append(label);
+        if (key === 'machineryOwned') {
+          const row = document.createElement('div');
+          const model = document.createElement('input');
+          model.type = 'text';
+          model.name = 'machineryModel-' + name;
+          model.maxLength = 60;
+          model.placeholder = 'Make and model (optional)';
+          model.setAttribute('aria-label', name + ' make and model (optional)');
+          model.value = savedSetup.machineryModels[name] ?? '';
+          modelFields.push({ input, model });
+          row.append(label, model);
+          options.append(row);
+        } else {
+          options.append(label);
+        }
         return input;
       });
       function updateSelectAll() {
         const count = checks.filter(input => input.checked).length;
         all.input.checked = count === checks.length;
         all.input.indeterminate = count > 0 && count < checks.length;
+        for (const {input, model} of modelFields) {
+          model.hidden = model.disabled = !input.checked;
+        }
       }
       all.input.onchange = () => {
         for (const input of checks) input.checked = all.input.checked;
@@ -115,7 +134,23 @@
       };
       options.addEventListener('change', updateSelectAll);
       updateSelectAll();
-      fieldset.append(legend, all.label, options);
+      fieldset.append(legend);
+      if (key === 'machineryOwned') {
+        const control = document.createElement('label');
+        const mode = document.createElement('select');
+        mode.name = 'machineryFilter';
+        mode.append(new Option('Use all machinery events', 'all'), new Option('Use my machinery list', 'owned'));
+        mode.value = savedSetup.filterMachinery ? 'owned' : 'all';
+        const inventory = document.createElement('div');
+        inventory.append(all.label, options);
+        const syncInventory = () => { inventory.hidden = mode.value !== 'owned'; };
+        mode.addEventListener('change', syncInventory);
+        syncInventory();
+        control.append('Machinery events ', mode);
+        fieldset.append(control, inventory);
+      } else {
+        fieldset.append(all.label, options);
+      }
       choices.append(fieldset);
       addSetupTab(key, key === 'dealershipPacks' ? 'Dealerships' : title, fieldset);
     }
@@ -269,8 +304,11 @@
       editFarmName();
       return;
     }
-    const updated = { tractorsOwned: tractors };
+    const updated = { tractorsOwned: tractors, filterMachinery: data.get('machineryFilter') === 'owned' };
     for (const [key] of groups) updated[key] = data.getAll(key);
+    updated.machineryModels = Object.fromEntries(updated.machineryOwned.map(name => [
+      name, data.get('machineryModel-' + name)
+    ]));
     try {
       const farm = activeFarm;
       if (farm) {
