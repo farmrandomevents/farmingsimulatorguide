@@ -168,8 +168,10 @@
   object-fit: cover; border-radius: 4px; margin-bottom: .35rem;
 }
 
-/* Keep livestock portraits fully visible in the landscape frame. */
-.guide-banner[src*="/livestock/"],
+/* Keep heads in view when livestock images fill the wide guide banner. */
+.guide-banner[src*="/livestock/"] { object-position: center 8%; }
+
+/* Show the full landscape image on the listing cards. */
 .crop-card-image[src*="/livestock/"] {
   height: auto;
   aspect-ratio: auto;
