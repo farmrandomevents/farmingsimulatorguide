@@ -412,7 +412,7 @@ function drawCats(){
    $('categories').append(wrap);
  });
 }
-function showEvent(v){if(!v)return;state.current=v;$('cat').textContent=cats[v.category].toUpperCase()+' • RANDOM EVENT';$('title').textContent=v.title;const fullDescription=displayEventDescription(v);
+function showEvent(v){if(!v)return;state.current=v;renderThumbnails();$('cat').textContent=cats[v.category].toUpperCase()+' • RANDOM EVENT';$('title').textContent=v.title;const fullDescription=displayEventDescription(v);
  const actionMatch=/\b(ACTION REQUIRED|OPPORTUNITY|GOOD NEWS)\s*:\s*/i.exec(fullDescription);
  const actionKind=actionMatch?actionMatch[1].toUpperCase():'';
  const actionDescription=actionMatch?fullDescription.slice(0,actionMatch.index).trim():fullDescription.trim();
@@ -526,7 +526,7 @@ function showEvent(v){if(!v)return;state.current=v;$('cat').textContent=cats[v.c
  }else{
   photo.src=folder+slug+'.webp';
  }
- $('photo').alt=v.title+' farming scene';renderThumbnails();renderBannerCompletion();}
+ $('photo').alt=v.title+' farming scene';renderBannerCompletion();}
 function findTracked(v){return state.active.find(x=>x.id===v?.id)}
 function completeAction(id){
  const item=state.active.find(x=>x.id===id);
@@ -574,7 +574,7 @@ function displayEventDescription(item){
 function browsableEvents(){
  const eventsById=new Map();
  for(const event of [...state.periodEvents,...requiredFarmActions(),state.current]){
-  if(event)eventsById.set(event.id,event);
+  if(event&&!eventsById.has(event.id))eventsById.set(event.id,event);
  }
  return [...eventsById.values()];
 }
@@ -588,7 +588,8 @@ function shiftEvent(direction){
  const list=browsableEvents();
  if(list.length<2)return;
  const current=list.findIndex(event=>event.id===state.current?.id);
- showEvent(list[(current+direction+list.length)%list.length]);
+ const next=current<0?(direction>0?0:list.length-1):(current+direction+list.length)%list.length;
+ showEvent(list[next]);
  persist();
 }
 $('eventPrev').onclick=()=>shiftEvent(-1);$('eventNext').onclick=()=>shiftEvent(1);

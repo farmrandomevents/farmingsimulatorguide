@@ -66,3 +66,10 @@ main.wrap #generate:hover { background: #254b37; }
 }
 #event-completion-notes p { margin: .25rem 0 .6rem; }
 #setupMount .event-farm-link { margin: .25rem 0 .75rem; color: #ffe4a7; }
+
+#carouselControls {
+  position: relative;
+  z-index: 3;
+  margin: .5rem 0;
+}
+#carouselControls button { min-height: 44px; }
