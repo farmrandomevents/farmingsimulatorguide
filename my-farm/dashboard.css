@@ -45,3 +45,20 @@ body > main { width: auto; max-width: 64rem; }
 .setup-tabs button[aria-pressed="true"] { outline: none; background: #bb8a3e; color: #10271a; }
 #setup-tabs button:focus { outline: none; }
 #setup-tabs button:focus-visible { outline: 2px solid #b87d29; outline-offset: 3px; }
+.farm-setup-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.farm-setup-title #farm-setup-heading { margin: 0; }
+#random-events-farm .delete-farm { margin-right: auto; font-size: .875rem;  background: transparent; color: #ffc8bb; border: 1px solid #db9586; }
+#random-events-farm .delete-farm:hover { background: #553229; }
+
+.farm-card-delete-row { flex-basis: 100%; }
+.farm-name-label { flex: 1 1 16rem; min-width: 0; }
+.farm-name-label #farm-setup-heading {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: .25rem;
+  padding: .35rem .6rem;
+  background: #102e23;
+  border: 1px solid #a78850;
+  border-radius: .45rem;
+}

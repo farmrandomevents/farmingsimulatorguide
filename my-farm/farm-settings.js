@@ -172,6 +172,8 @@
     brand.focus();
   };
 
+  setupHeading.addEventListener('input', markDirty);
+
   form.onsubmit = async event => {
     event.preventDefault();
     const data = new FormData(form);
@@ -184,6 +186,12 @@
       status.textContent = 'Farm setup changed in another tab. Review the refreshed setup before making changes.';
       return;
     }
+    const name = setupHeading.value.trim();
+    if (!name) {
+      status.textContent = 'Enter a farm name before saving.';
+      setupHeading.focus();
+      return;
+    }
     const updated = { tractorsOwned: tractors };
     for (const [key] of groups) updated[key] = data.getAll(key);
     try {
@@ -191,10 +199,11 @@
       if (farm) {
         form.inert = true;
         picker.disabled = true;
-        const saved = await farms.save(window.FSGAccount, farm, 'setup', updated);
+        const saved = await farms.save(window.FSGAccount, farm, 'setup', updated, name === farm.name ? undefined : { name });
         if (activeFarm !== farm) return;
         if (!saved) throw new Error('This setup changed on another device. Reopen the farm before editing.');
         activeFarm = saved;
+        setupHeading.value = saved.name;
         savedSetup = setup.normalize(saved.setup);
         dirty = false;
       } else {
@@ -222,7 +231,7 @@
     element('your-farms-heading').hidden = !!farm;
     existing.hidden = !!farm || creating || !hasFarms;
     element('tractor-entry').open = false;
-    setupHeading.textContent = farm ? farmTitle(farm.name) : 'Farm setup';
+    setupHeading.value = farm?.name ?? '';
   }
 
   function showCreate(show) {
@@ -285,7 +294,16 @@
       }
       play.onclick = () => open(true);
       edit.onclick = () => open(false);
-      card.append(name, play, edit);
+      const deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.className = 'delete-farm';
+      deleteButton.textContent = 'Delete Farm';
+      deleteButton.setAttribute('aria-label', 'Delete ' + farmTitle(item.name));
+      deleteButton.onclick = () => deleteFarm(item);
+      const deleteRow = document.createElement('div');
+      deleteRow.className = 'farm-card-delete-row';
+      deleteRow.append(deleteButton);
+      card.append(name, play, edit, deleteRow);
       cards.append(card);
     }
     picker.value = preferred ?? '';
@@ -353,8 +371,41 @@
     return true;
   }
 
+  async function deleteFarm(farm) {
+    const owner = account;
+    const request = generation;
+    if (!farm || !owner || savedFarmsSection.inert || form.inert) return;
+    if (!window.confirm('Permanently delete ' + farmTitle(farm.name) + ' and all its Farm Events progress?')) return;
+
+    savedFarmsSection.inert = true;
+    farmStatus.textContent = 'Deleting farm…';
+    try {
+      const deleted = await farms.remove(window.FSGAccount, farm.id);
+      if (generation !== request || account !== owner) return;
+      if (!deleted) throw new Error('This farm could not be deleted. Reopen Your Farms and try again.');
+      if (params.get('farm') === farm.id) {
+        const url = new URL(location.href);
+        url.searchParams.delete('farm');
+        url.searchParams.set('activity', 'farm-events');
+        url.hash = '';
+        history.replaceState(null, '', url);
+        params.delete('farm');
+      }
+      selectFarm(null);
+      status.textContent = '';
+      await openEvents(undefined, farmTitle(farm.name) + ' deleted.');
+    } catch (error) {
+      if (generation === request && account === owner) farmStatus.textContent = error.message;
+    } finally {
+      savedFarmsSection.inert = false;
+      if (account === owner && !savedFarmsSection.hidden) element('your-farms-heading').focus();
+    }
+  }
+
+  element('delete-current-farm').onclick = () => deleteFarm(activeFarm);
+
   element('back-to-farms').onclick = () => {
-    if (leaveSetup()) element('your-farms-heading').focus();
+    if (leaveSetup()) openEvents();
   };
   element('back-to-activities').onclick = () => {
     if (!leaveSetup()) return;
@@ -363,7 +414,7 @@
     element('activities-heading').focus();
   };
 
-  async function openEvents(requestedFarm) {
+  async function openEvents(requestedFarm, successMessage = '') {
     activities.hidden = true;
     savedFarmsSection.hidden = false;
     existing.hidden = create.hidden = true;
@@ -372,7 +423,7 @@
     try {
       await refresh(requestedFarm);
       if (account !== owner || savedFarmsSection.hidden) return;
-      if (farmStatus.textContent === 'Loading your farms…') farmStatus.textContent = '';
+      if (farmStatus.textContent === 'Loading your farms…') farmStatus.textContent = successMessage;
       if (requestedFarm && activeFarm?.id === requestedFarm) setupHeading.focus();
       else element('your-farms-heading').focus();
     } catch {

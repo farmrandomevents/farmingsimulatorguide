@@ -9,10 +9,10 @@ window.FSGSavedFarms = (() => {
     return data;
   }
 
-  function save(client, farm, field, value) {
+  function save(client, farm, field, value, extra = {}) {
     const version = field + '_version';
     return result(client.from(table).update({
-      [field]: value, [version]: farm[version] + 1
+      ...extra, [field]: value, [version]: farm[version] + 1
     }).eq('id', farm.id).eq(version, farm[version]).select(columns).maybeSingle());
   }
 
@@ -20,6 +20,7 @@ window.FSGSavedFarms = (() => {
     list: client => result(client.from(table).select('id,name').order('name')),
     get: (client, id) => result(client.from(table).select(columns).eq('id', id).maybeSingle()),
     create: (client, values) => result(client.from(table).insert(values).select(columns).single()),
+    remove: (client, id) => result(client.from(table).delete().eq('id', id).select('id').maybeSingle()),
     save
   };
 })();

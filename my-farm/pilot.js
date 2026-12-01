@@ -70,7 +70,7 @@ function start(client) {
       if (error) throw new Error('Sign-in failed. Check the test email and password and try again.');
       clearForm(form);
       showUser(data.user);
-      message('Signed in.');
+      message('');
     });
   };
 
@@ -209,7 +209,7 @@ function start(client) {
       message('Signed out. Sign in to see your saved farms.');
       return;
     }
-    message('Signed in.');
+    message('');
   }
 
   // Defer calls through the client until the auth event handler has returned.
@@ -248,6 +248,6 @@ function start(client) {
     const linkError = callbackParams.has('error');
     if (linkError) history.replaceState(null, '', page.href);
     message(linkError ? 'This email link is invalid or has expired.' :
-      owner ? 'Signed in.' : 'Sign in or create an account.');
+      owner ? '' : 'Sign in or create an account.');
   });
 }
