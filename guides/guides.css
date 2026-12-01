@@ -135,7 +135,7 @@
   padding: 1rem 1.2rem; border-radius: 8px; background: var(--paper);
   border: 1px solid var(--border); border-left: 4px solid #b38b3c;
 }
-.crop-facts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin: 0; }
+.crop-facts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 1rem; margin: 0; }
 .crop-facts dt { color: #435444; font-size: .9rem; }
 .crop-facts dd { margin: 0; font-weight: 700; }
 .crop-quick p { margin: .75rem 0 0; }
