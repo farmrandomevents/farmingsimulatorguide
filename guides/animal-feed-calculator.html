@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Animal feed calculator in FS25 | Farming Simulator Guide</title>
+<meta name="description" content="Turn an observed feed rate into a stock target with a buffer.">
+<link rel="canonical" href="https://farmingsimulatorguide.com/guides/animal-feed-calculator.html">
+<meta property="og:title" content="Animal feed calculator in FS25">
+<meta property="og:description" content="Turn an observed feed rate into a stock target with a buffer.">
+<meta property="og:url" content="https://farmingsimulatorguide.com/guides/animal-feed-calculator.html">
+<meta property="og:type" content="article">
+<meta name="theme-color" content="#10351f">
+<link rel="stylesheet" href="../style.css">
+<link rel="stylesheet" href="../guides/guides.css">
+<script src="../guides/guides.js" defer></script>
+</head>
+<body class="guide-site">
+<a class="skip" href="#main">Skip to content</a>
+<header class="brand"><a href="../index.html" aria-label="Farming Simulator Guide home"><span class="brand-line" aria-hidden="true">━━━ ❧</span><span class="brand-title">FARMING SIMULATOR GUIDE</span><span class="brand-line" aria-hidden="true">❧ ━━━</span></a></header>
+<nav class="nav guide-nav" aria-label="Main navigation"><a href="../index.html">Home</a><a href="../books.html">Our Books</a><a href="../gameplay-guides.html">Gameplay Guides</a><a href="../my-farm/">My Farm</a></nav>
+<main id="main" class="guide-article">
+<nav class="guide-crumb" aria-label="Breadcrumb"><a href="../gameplay-guides.html">Gameplay Guides</a><span aria-hidden="true">/</span><a href="../gameplay-guides.html#feed-and-forage">Feed and forage</a></nav>
+<article>
+<header class="guide-heading"><h1>Animal feed calculator</h1><p>Turn an observed feed rate into a stock target with a buffer.</p></header>
+<img class="guide-banner" src="images/feed-and-forage.webp" width="508" height="336" alt="" decoding="async">
+<p class="guide-note">Estimates depend on the values you enter. Use the numbers from your current save.</p>
+<h2>What to do</h2><ol class="guide-steps"><li>Measure consumption over a representative in-game month or use a rate you have verified for the species, age and feed category</li><li>Enter headcount, litres per head per month, planning months and your reserve percentage</li><li>Compare the result with your existing stock and storage capacity</li></ol>
+<aside class="guide-tip"><h2>Practical tip</h2><p>Run the calculation separately for each ingredient when a pen uses several feed groups.</p></aside>
+<section class="guide-panel"><h2>Calculator</h2><p>Reserve target = animals × litres per animal per month × months × (1 + reserve as a fraction). The starting values are examples.</p><form data-calc="feedcalc" hidden><div class="form-fields"><label for="head">Number of animals<input type="number" id="head" name="head" step="1" min="1" value="20" required></label><label for="rate">Feed per animal per month (L)<input type="number" id="rate" name="rate" step="any" min="0" value="100" required></label><label for="months">Months to cover<input type="number" id="months" name="months" step="any" min="0.01" value="2" required></label><label for="reserve">Reserve (%)<input type="number" id="reserve" name="reserve" step="any" min="0" value="15" required></label></div><button type="submit">Calculate</button><output aria-live="polite"></output></form><noscript><p>Use the formula above to calculate by hand.</p></noscript></section>
+<section class="guide-related"><h2>Related guides</h2><ul><li><a href="hay-and-grass.html">Making hay and managing grass cuts</a></li><li><a href="sheep.html">Keeping sheep for wool</a></li><li><a href="goats.html">Keeping goats for milk</a></li><li><a href="alpacas.html">Keeping alpacas for fleece</a></li><li><a href="pigs.html">Feeding and breeding pigs</a></li></ul></section>
+<section class="guide-sources"><h2>Sources</h2><ul><li><a href="https://manuals.giants-software.com/Farming_Simulator_25/Basegame/lang/en/FS25-manual_EN.pdf">GIANTS · FS25 game manual</a></li></ul></section>
+</article></main>
+<footer>© 2026 Farming Simulator Guide · Independent gameplay guides</footer>
+</body>
+</html>
