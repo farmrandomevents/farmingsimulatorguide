@@ -13,8 +13,8 @@
   <script src="../random-events/events/dealership.js" defer></script>
   <script src="../random-events/farm-setup.js" defer></script>
   <script src="../random-events/saved-farms.js?v=delete-farm" defer></script>
-  <script src="farm-settings.js?v=dashboard-3" defer></script>
-  <script src="pilot.js?v=book-code" defer></script>
+  <script src="farm-settings.js?v=dashboard-5" defer></script>
+  <script src="pilot.js?v=dashboard-4" defer></script>
   <link rel="stylesheet" href="farm-settings.css?v=4">
 
 <style>
@@ -25,7 +25,7 @@ main p a[href]:visited {
   text-underline-offset: 0.15em;
 }
 </style>
-  <link rel="stylesheet" href="dashboard.css?v=3">
+  <link rel="stylesheet" href="dashboard.css?v=5">
 </head>
 <body>
   <header class="farm-header">
@@ -139,7 +139,9 @@ main p a[href]:visited {
       <form id="farm-settings-form" hidden>
         <button type="button" id="back-to-farms">Back to Your Farms</button>
         <p class="setup-caption">Farm Setup</p>
-        <h2 id="farm-setup-heading" tabindex="-1">Farm setup</h2>
+        <div class="farm-setup-title">
+  <h2 id="farm-setup-heading" tabindex="-1">Farm setup</h2>
+        </div>
         <div id="setup-tabs" class="setup-tabs" aria-label="Farm setup sections"></div>
         <div id="farm-choices"></div>
         <fieldset class="farm-choices" id="tractor-options" hidden>
@@ -153,7 +155,6 @@ main p a[href]:visited {
         </fieldset>
         <button>Save Changes</button>
         <button id="save-and-return" value="return">Save &amp; Play Farm Events</button>
-        <div class="farm-delete-row"><button type="button" id="delete-farm">Delete Farm</button></div>
       </form>
       <p id="farm-settings-status" role="status"></p>
     </section>

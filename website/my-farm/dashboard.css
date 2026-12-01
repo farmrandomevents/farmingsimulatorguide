@@ -45,6 +45,9 @@ body > main { width: auto; max-width: 64rem; }
 .setup-tabs button[aria-pressed="true"] { outline: none; background: #bb8a3e; color: #10271a; }
 #setup-tabs button:focus { outline: none; }
 #setup-tabs button:focus-visible { outline: 2px solid #b87d29; outline-offset: 3px; }
-.farm-delete-row { margin-top: 1.4rem; padding-top: .85rem; border-top: 1px solid #a7885066; }
-#delete-farm { background: transparent; color: #ffc8bb; border: 1px solid #db9586; }
-#delete-farm:hover { background: #553229; }
+.farm-setup-title { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem 1rem; }
+.farm-setup-title #farm-setup-heading { margin: 0; }
+#random-events-farm .delete-farm { margin-right: auto; font-size: .875rem;  background: transparent; color: #ffc8bb; border: 1px solid #db9586; }
+#random-events-farm .delete-farm:hover { background: #553229; }
+
+.farm-card-delete-row { flex-basis: 100%; }

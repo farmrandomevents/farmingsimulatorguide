@@ -285,7 +285,16 @@
       }
       play.onclick = () => open(true);
       edit.onclick = () => open(false);
-      card.append(name, play, edit);
+      const deleteButton = document.createElement('button');
+      deleteButton.type = 'button';
+      deleteButton.className = 'delete-farm';
+      deleteButton.textContent = 'Delete Farm';
+      deleteButton.setAttribute('aria-label', 'Delete ' + farmTitle(item.name));
+      deleteButton.onclick = () => deleteFarm(item);
+      const deleteRow = document.createElement('div');
+      deleteRow.className = 'farm-card-delete-row';
+      deleteRow.append(deleteButton);
+      card.append(name, play, edit, deleteRow);
       cards.append(card);
     }
     picker.value = preferred ?? '';
@@ -353,15 +362,14 @@
     return true;
   }
 
-  element('delete-farm').onclick = async () => {
-    const farm = activeFarm;
+  async function deleteFarm(farm) {
     const owner = account;
     const request = generation;
-    if (!farm || !owner || form.inert) return;
+    if (!owner || savedFarmsSection.inert) return;
     if (!window.confirm('Permanently delete ' + farmTitle(farm.name) + ' and all its Farm Events progress?')) return;
 
-    form.inert = true;
-    status.textContent = 'Deleting farm…';
+    savedFarmsSection.inert = true;
+    farmStatus.textContent = 'Deleting farm…';
     try {
       const deleted = await farms.remove(window.FSGAccount, farm.id);
       if (generation !== request || account !== owner) return;
@@ -378,11 +386,12 @@
       status.textContent = '';
       await openEvents(undefined, farmTitle(farm.name) + ' deleted.');
     } catch (error) {
-      if (generation === request && account === owner) status.textContent = error.message;
+      if (generation === request && account === owner) farmStatus.textContent = error.message;
     } finally {
-      if (account === owner) form.inert = false;
+      savedFarmsSection.inert = false;
+      if (account === owner && !savedFarmsSection.hidden) element('your-farms-heading').focus();
     }
-  };
+  }
 
   element('back-to-farms').onclick = () => {
     if (leaveSetup()) element('your-farms-heading').focus();
