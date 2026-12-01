@@ -1,0 +1,24 @@
+[hidden] { display: none !important; }
+body > main { max-width: 64rem; }
+.farm-header { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.farm-header a, .farm-header summary { color: #f5d58a; }
+#farm { position: relative; }
+#farm summary { cursor: pointer; padding: .5rem; }
+.account-menu { position: absolute; z-index: 2; right: 0; width: min(18rem, 80vw); box-sizing: border-box; padding: .8rem; background: #123d2d; border: 1px solid #ad8d4d; border-radius: .5rem; overflow-wrap: anywhere; }
+.activity-cards, .farm-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); gap: 1rem; }
+#activities .activity-card { display: block; overflow: hidden; width: 100%; padding: 0; border: 1px solid #ad8d4d; border-radius: .8rem; background: #123d2d; color: #f5d58a; text-align: left; text-decoration: none; font: inherit; font-weight: bold; }
+.activity-card img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; }
+.activity-card span { display: block; padding: 1rem; font-size: 1.2rem; }
+.farm-card { padding: 1rem; border: 1px solid #ad8d4d; border-radius: .7rem; background: #0b3123; }
+.farm-card h3 { margin-top: 0; overflow-wrap: anywhere; }
+.farm-card a, .farm-card button { margin: .25rem 0; }
+#random-events-farm .play-saved-farm, #save-and-return, .setup-tabs button { display: block; box-sizing: border-box; padding: .7rem 1rem; border-radius: .45rem; background: #f5d58a; color: #162b1b; font-weight: bold; text-align: center; text-decoration: none; }
+.setup-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; margin: 1rem 0; }
+.setup-tabs button[aria-pressed="true"] { outline: 2px solid #fff; outline-offset: -4px; }
+#farm-settings-form select { color-scheme: dark; background: #102e23; color: #fff; max-width: 100%; }
+#account, #register-panel, #forgot-panel, #recovery-panel, #book-access-panel { max-width: 42rem; }
+#status:empty, #saved-farm-status:empty, #farm-settings-status:empty { display: none; }
+#random-events-farm .farm-card .play-saved-farm { width: 100%; min-height: 44px; }
+#save-and-return { display: inline-block; }
+#setup-tabs { grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); }
+#farm-cards { margin-bottom: 1rem; }

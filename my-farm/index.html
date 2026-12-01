@@ -13,7 +13,7 @@
   <script src="../random-events/events/dealership.js" defer></script>
   <script src="../random-events/farm-setup.js" defer></script>
   <script src="../random-events/saved-farms.js" defer></script>
-  <script src="farm-settings.js?v=book-code" defer></script>
+  <script src="farm-settings.js?v=dashboard-1" defer></script>
   <script src="pilot.js?v=book-code" defer></script>
   <link rel="stylesheet" href="farm-settings.css?v=4">
 
@@ -25,9 +25,16 @@ main p a[href]:visited {
   text-underline-offset: 0.15em;
 }
 </style>
+  <link rel="stylesheet" href="dashboard.css?v=1">
 </head>
 <body>
-  <header><a href="../index.html">Farming Simulator Guide</a></header>
+  <header class="farm-header">
+    <a href="../index.html">Farming Simulator Guide</a>
+    <details id="farm" hidden>
+      <summary>Account</summary>
+      <div class="account-menu"><p id="signed-in"></p><button type="button" id="sign-out">Sign out</button></div>
+    </details>
+  </header>
   <main>
     <h1>My Farm</h1>
     <p>Use the same account on your PC and phone.</p>
@@ -84,10 +91,18 @@ main p a[href]:visited {
       <button type="button" id="open-register">Create a book reader account</button>
       <button type="button" id="open-forgot">Forgot password?</button>
     </div>
-    <section id="farm" hidden>
-      <h2>Your account</h2>
-      <p id="signed-in"></p>
-      <button type="button" id="sign-out">Sign out</button>
+    <section id="activities" hidden aria-labelledby="activities-heading">
+      <h2 id="activities-heading" tabindex="-1">What would you like to play?</h2>
+      <div class="activity-cards">
+        <button type="button" class="activity-card" id="open-events">
+          <img src="../assets/box-events.webp" alt="" width="480" height="240">
+          <span>Farm Events</span>
+        </button>
+        <a class="activity-card" href="../farm-messages/">
+          <img src="../farm-messages/farm-yard.webp" alt="" width="480" height="240">
+          <span>Try Farm Messages</span>
+        </a>
+      </div>
     </section>
     <section id="book-access-panel" hidden>
       <h2>Unlock Farm Events</h2>
@@ -99,17 +114,20 @@ main p a[href]:visited {
       </form>
       <p><a href="../books.html">Find the paperback or Kindle edition</a></p>
     </section>
-    <details id="random-events-farm" hidden open>
-      <summary>Saved Farms</summary>
+    <section id="random-events-farm" hidden>
+      <button type="button" id="back-to-activities">All activities</button>
+      <h2 id="your-farms-heading" tabindex="-1">Your Farms</h2>
       <div id="saved-farms" hidden>
         <div id="existing-farms" hidden>
-          <label>Choose a saved farm <select id="saved-farm-picker"></select></label>
-          <button type="button" id="new-farm-button">Create New Farm</button>
+          <select id="saved-farm-picker" hidden aria-label="Choose a farm"></select>
+          <div id="farm-cards" class="farm-cards"></div>
+          <button type="button" id="new-farm-button">Create a Farm</button>
         </div>
         <form id="new-saved-farm" hidden>
           <label>Farm name <input name="farmName" maxlength="60" required></label>
+          <label hidden>Copy setup from <select id="copy-farm"></select></label>
           <button>Create Farm</button>
-          <button type="button" id="cancel-new-farm" hidden>Back to Saved Farms</button>
+          <button type="button" id="cancel-new-farm" hidden>Back to Your Farms</button>
           <details id="import-farm-option" hidden>
             <summary>Bring over an existing game</summary>
             <label class="checkbox"><input name="importSave" type="checkbox"> Copy this browser’s current Farm Events game</label>
@@ -121,21 +139,23 @@ main p a[href]:visited {
 
       <form id="farm-settings-form" hidden>
         <h2 id="farm-setup-heading" tabindex="-1">Farm setup</h2>
-        <p>Save your setup before playing. Game progress saves automatically while you play.</p>
+        <button type="button" id="back-to-farms">Back to Your Farms</button>
+        <div id="setup-tabs" class="setup-tabs" aria-label="Farm setup sections"></div>
         <div id="farm-choices"></div>
-        <fieldset class="farm-choices">
-          <legend>Tractors for Random Events</legend>
+        <fieldset class="farm-choices" id="tractor-options" hidden>
+          <legend>Tractors</legend>
+          <ul id="farm-event-tractors"></ul>
+          <details id="tractor-entry"><summary>Add a tractor</summary>
           <label>Brand <select id="farm-tractor-brand"></select></label>
           <label>Size <select id="farm-tractor-size"></select></label>
           <button type="button" id="farm-add-tractor">Add tractor</button>
-          <ul id="farm-event-tractors"></ul>
+          </details>
         </fieldset>
-        <button>Save Farm Setup</button>
-        <button id="save-and-return" value="return" hidden>Save and Return to Random Events</button>
+        <button>Save Changes</button>
+        <button id="save-and-return" value="return">Save &amp; Play Farm Events</button>
       </form>
       <p id="farm-settings-status" role="status"></p>
-      <a class="play-saved-farm" id="continue-farm" href="../random-events/" hidden>Play Random Events</a>
-    </details>
+    </section>
   </main>
 </body>
 </html>
