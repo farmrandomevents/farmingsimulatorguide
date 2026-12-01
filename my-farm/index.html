@@ -13,7 +13,7 @@
   <script src="../random-events/events/dealership.js" defer></script>
   <script src="../random-events/farm-setup.js" defer></script>
   <script src="../random-events/saved-farms.js?v=rename-farm" defer></script>
-  <script src="farm-settings.js?v=dashboard-6" defer></script>
+  <script src="farm-settings.js?v=dashboard-7" defer></script>
   <script src="pilot.js?v=dashboard-4" defer></script>
   <link rel="stylesheet" href="farm-settings.css?v=4">
 
@@ -25,7 +25,7 @@ main p a[href]:visited {
   text-underline-offset: 0.15em;
 }
 </style>
-  <link rel="stylesheet" href="dashboard.css?v=6">
+  <link rel="stylesheet" href="dashboard.css?v=7">
 </head>
 <body>
   <header class="farm-header">
@@ -162,5 +162,15 @@ main p a[href]:visited {
       <p id="farm-settings-status" role="status"></p>
     </section>
   </main>
+  <dialog id="delete-farm-dialog" aria-labelledby="delete-farm-title" aria-describedby="delete-farm-description">
+    <form method="dialog">
+      <h2 id="delete-farm-title">Delete farm?</h2>
+      <p id="delete-farm-description"></p>
+      <div class="delete-dialog-actions">
+        <button value="cancel" autofocus>Cancel</button>
+        <button value="delete" class="delete-dialog-confirm">Delete Farm</button>
+      </div>
+    </form>
+  </dialog>
 </body>
 </html>

@@ -375,7 +375,16 @@
     const owner = account;
     const request = generation;
     if (!farm || !owner || savedFarmsSection.inert || form.inert) return;
-    if (!window.confirm('Permanently delete ' + farmTitle(farm.name) + ' and all its Farm Events progress?')) return;
+    const dialog = element('delete-farm-dialog');
+    if (dialog.open) return;
+    element('delete-farm-description').textContent =
+      'This will permanently delete ' + farmTitle(farm.name) + ' and all its Farm Events progress.';
+    dialog.returnValue = 'cancel';
+    const confirmed = await new Promise(resolve => {
+      dialog.addEventListener('close', () => resolve(dialog.returnValue === 'delete'), { once: true });
+      dialog.showModal();
+    });
+    if (!confirmed || generation !== request || account !== owner) return;
 
     savedFarmsSection.inert = true;
     farmStatus.textContent = 'Deleting farm…';

@@ -62,3 +62,18 @@ body > main { width: auto; max-width: 64rem; }
   border: 1px solid #a78850;
   border-radius: .45rem;
 }
+
+#delete-farm-dialog {
+  width: min(28rem, calc(100% - 2rem));
+  box-sizing: border-box;
+  padding: 1.4rem;
+  border: 1px solid #ad8d4d;
+  border-radius: .8rem;
+  background: #123d2d;
+  color: #fff2d3;
+  overflow-wrap: anywhere;
+}
+#delete-farm-dialog::backdrop { background: #03140ccc; }
+#delete-farm-title { margin: 0; color: #f5d58a; }
+.delete-dialog-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .6rem; }
+#delete-farm-dialog .delete-dialog-confirm { background: #85382e; color: #fff2d3; }
