@@ -64,3 +64,12 @@ main.wrap #generate:hover { background: #254b37; }
   margin: .5rem 0;
 }
 #carouselControls button { min-height: 44px; }
+
+#event-machinery-model {
+  color: #f5d58a;
+  font-size: clamp(1.1rem, 2vw, 1.4rem);
+  font-weight: 700;
+  line-height: 1.2;
+  margin: .2rem 0 .45rem;
+  overflow-wrap: anywhere;
+}
