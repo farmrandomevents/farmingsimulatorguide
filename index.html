@@ -10,20 +10,68 @@
   .account-header .header-account { grid-column:1; grid-row:1; }
   .account-header > :first-child { grid-column:1; grid-row:2; }
 }
-.home-tools { grid-template-columns:repeat(3,minmax(0,1fr)); }
-@media (max-width:680px) { .home-tools { grid-template-columns:1fr; } }
-</style></head><body><header class="brand account-header"><a href="index.html" aria-label="Farming Simulator Guide home"><span class="brand-line" aria-hidden="true">━━━ ❧</span><span class="brand-title">FARMING SIMULATOR GUIDE</span><span class="brand-line" aria-hidden="true">❧ ━━━</span></a><a class="header-account" href="my-farm/"><span>My Farm</span><span class="header-account-label">Sign in</span></a></header><nav class="nav" aria-label="Main navigation"><a href="index.html">Home</a><a href="books.html">Our Books</a><a href="gameplay-guides.html">Gameplay Guides</a><div class="nav-menu"><button type="button" class="nav-toggle" aria-expanded="false">Gameplay Tools ▾</button><div class="nav-dropdown"><a href="farm-events-access.html">Book Companion</a><a href="my-farm/?activity=farm-events">Farm Events</a><a href="random-events/demo.html">Farm Events Demo</a></div></div><a href="book-owners.html" class="owners-nav-link">🔒 Owners Area</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav><section class="slider" id="home" aria-label="Farming scenes slideshow"><div class="slide active first-slide" aria-hidden="false"><img class="slide-photo" src="assets/first-banner-no-stripe.webp" alt="Green tractor and countryside at sunset"><img class="hero-logo-image" src="assets/farming-simulator-guide-logo.png" alt="Farming Simulator Guide"><div class="caption"><h1><em>YOUR FARM.</em> YOUR STORY.</h1><p>Explore new ways to play Farming Simulator.</p></div></div><div class="slide " aria-hidden="true"><img class="slide-photo" src="assets/events.webp" alt="Fields and countryside"><div class="caption"><h1><em>MAKE EVERY SEASON</em> DIFFERENT</h1><p>New challenges. New opportunities. Every year.</p></div></div><div class="slide " aria-hidden="true"><img class="slide-photo" src="assets/competitors.webp" alt="Working farm landscape"><div class="caption"><h1><em>YOUR NEIGHBOURS.</em> YOUR RIVALS.</h1><p>Bring competing farms and changing fortunes to life.</p></div></div><div class="slide " aria-hidden="true"><img class="slide-photo" src="assets/books.webp" alt="Farm scene"><div class="caption"><h1><em>EXPECT THE</em> UNEXPECTED</h1><p>Random events can change the course of your farm.</p></div></div><div class="slide " aria-hidden="true"><img class="slide-photo" src="assets/owners.webp" alt="Rural farm"><div class="caption"><h1><em>BUILD YOUR FARMING</em> LEGACY</h1><p>Start small. Make decisions. Shape your future.</p></div></div><div class="slide " aria-hidden="true"><img class="slide-photo" src="assets/sixth-banner-clean.webp" alt="Green tractor on rolling farmland at sunset"><div class="caption"><h1><em>EVERY FARM</em> HAS A STORY</h1><p>Create a farming experience that is uniquely yours.</p></div></div><button class="slide-arrow previous" aria-label="Previous banner">‹</button><button class="slide-arrow next" aria-label="Next banner">›</button><div class="dots" aria-label="Select banner"></div></section><main id="tools">
-  <div class="intro">
-    <h2>Bring Your Farm to Life</h2>
-  </div>
+.home-tools { grid-template-columns:repeat(2,minmax(0,1fr)); }
+.home-mode-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr)); gap:16px; }
+.home-mode { display:flex; flex-direction:column; overflow:hidden; scroll-margin-top:1rem; }
+.home-mode > img { display:block; width:100%; aspect-ratio:2 / 1; object-fit:cover; }
+.home-mode .tile-copy { display:flex; flex-direction:column; flex:1; min-height:0; }
+.home-mode-actions { display:grid; justify-items:start; margin-top:auto; }
+.home-mode-actions a, .home-reader-link a { color:#f5d58a; text-decoration:underline; text-underline-offset:.2em; }
+.home-mode-actions a { display:inline-flex; align-items:center; min-height:44px; }
+.home-mode-actions .home-demo { background:#f5d58a; color:#153323; border-radius:6px; padding:0 .75rem; text-decoration:none; font-weight:bold; }
+.home-mode-actions .home-status { color:#f5d58a; margin:0; }
+.home-reader-link { margin:1rem 0 1.5rem; }
+@media (max-width:580px) { .home-tools { grid-template-columns:1fr; } }
+</style></head><body><header class="brand account-header"><a href="index.html" aria-label="Farming Simulator Guide home"><span class="brand-line" aria-hidden="true">━━━ ❧</span><span class="brand-title">FARMING SIMULATOR GUIDE</span><span class="brand-line" aria-hidden="true">❧ ━━━</span></a><a class="header-account" href="my-farm/"><span>My Farm</span><span class="header-account-label">Sign in</span></a></header><nav class="nav" aria-label="Main navigation"><a href="index.html">Home</a><a href="books.html">Our Books</a><a href="gameplay-guides.html">Gameplay Guides</a><div class="nav-menu"><button type="button" class="nav-toggle" aria-expanded="false">Gameplay Tools ▾</button><div class="nav-dropdown"><a href="my-farm/?activity=farm-events">Farm Events</a><a href="#farm-messages">Farm Messages</a><a href="ai-competitors.html">AI Competitors</a><a href="campaigns.html">Campaigns &amp; Challenges</a><a href="multiplayer-events.html">Multiplayer Events</a></div></div><a href="book-owners.html" class="owners-nav-link">🔒 Owners Area</a><a href="about.html">About</a><a href="contact.html">Contact</a></nav><section class="slider" id="home" aria-label="Farming scenes slideshow"><div class="slide active first-slide" aria-hidden="false"><img class="slide-photo" src="assets/first-banner-no-stripe.webp" alt="Green tractor and countryside at sunset"><img class="hero-logo-image" src="assets/farming-simulator-guide-logo.png" alt="Farming Simulator Guide"><div class="caption"><h1><em>YOUR FARM.</em> YOUR STORY.</h1><p>Explore new ways to play Farming Simulator.</p></div></div><div class="slide " aria-hidden="true"><img class="slide-photo" src="assets/events.webp" alt="Fields and countryside"><div class="caption"><h1><em>MAKE EVERY SEASON</em> DIFFERENT</h1><p>New challenges. New opportunities. Every year.</p></div></div><div class="slide " aria-hidden="true"><img class="slide-photo" src="assets/competitors.webp" alt="Working farm landscape"><div class="caption"><h1><em>YOUR NEIGHBOURS.</em> YOUR RIVALS.</h1><p>Bring competing farms and changing fortunes to life.</p></div></div><div class="slide " aria-hidden="true"><img class="slide-photo" src="assets/books.webp" alt="Farm scene"><div class="caption"><h1><em>EXPECT THE</em> UNEXPECTED</h1><p>Random events can change the course of your farm.</p></div></div><div class="slide " aria-hidden="true"><img class="slide-photo" src="assets/owners.webp" alt="Rural farm"><div class="caption"><h1><em>BUILD YOUR FARMING</em> LEGACY</h1><p>Start small. Make decisions. Shape your future.</p></div></div><div class="slide " aria-hidden="true"><img class="slide-photo" src="assets/sixth-banner-clean.webp" alt="Green tractor on rolling farmland at sunset"><div class="caption"><h1><em>EVERY FARM</em> HAS A STORY</h1><p>Create a farming experience that is uniquely yours.</p></div></div><button class="slide-arrow previous" aria-label="Previous banner">‹</button><button class="slide-arrow next" aria-label="Next banner">›</button><div class="dots" aria-label="Select banner"></div></section><main id="tools">
+  <section aria-labelledby="gameplay-tools-heading">
+    <div class="intro">
+      <h2 id="gameplay-tools-heading">Gameplay Tools</h2>
+    </div>
+    <div class="home-mode-grid">
+      <article class="tile home-mode" id="farm-events">
+        <img src="assets/book-companion/box-events.webp" alt="" loading="lazy">
+        <div class="tile-copy">
+          <h3>Farm Events</h3>
+          <p>Weather surprises, machinery breakdowns and livestock events for your save.</p>
+          <div class="home-mode-actions"><a class="home-demo" href="random-events/demo.html">Try the free demo</a><a href="my-farm/?activity=farm-events">Open Farm Events</a></div>
+        </div>
+      </article>
+      <article class="tile home-mode" id="farm-messages">
+        <img src="assets/book-companion/farm-messages-card.webp" alt="" loading="lazy">
+        <div class="tile-copy">
+          <h3>Farm Messages</h3>
+          <p>Hear from your mechanic, dealer and neighbours as you play.</p>
+          <div class="home-mode-actions"><p class="home-status">Coming soon</p></div>
+        </div>
+      </article>
+      <article class="tile home-mode" id="ai-competitors">
+        <img src="assets/book-companion/box-competitors.webp" alt="" loading="lazy">
+        <div class="tile-copy">
+          <h3>AI Competitors</h3>
+          <p>Run rival farms alongside yours and compete for land.</p>
+          <div class="home-mode-actions"><p class="home-status">Coming soon</p><a href="ai-competitors.html">View AI Competitors</a></div>
+        </div>
+      </article>
+      <article class="tile home-mode" id="campaigns">
+        <img src="assets/book-companion/box-campaigns.webp" alt="" loading="lazy">
+        <div class="tile-copy">
+          <h3>Campaigns &amp; Challenges</h3>
+          <p>Give your next save a goal, from rescuing a farm in debt to building a livestock business.</p>
+          <div class="home-mode-actions"><p class="home-status">Coming soon</p><a href="campaigns.html">View Campaigns</a></div>
+        </div>
+      </article>
+      <article class="tile home-mode" id="multiplayer">
+        <img src="assets/book-companion/competitors.webp" alt="" loading="lazy">
+        <div class="tile-copy">
+          <h3>Multiplayer Events</h3>
+          <p>Explore events and challenges for farms playing together.</p>
+          <div class="home-mode-actions"><p class="home-status">Coming soon</p><a href="multiplayer-events.html">View Multiplayer Events</a></div>
+        </div>
+      </article>
+    </div>
+    <p class="home-reader-link"><a href="farm-events-access.html">For book readers: open the Book Companion</a></p>
+  </section>
   <div class="grid home-tools">
-    <a class="tile" id="events" href="farm-events-access.html">
-      <div class="pic"><img src="assets/book-companion/first-banner-no-stripe.webp" alt="" loading="lazy"></div>
-      <div class="tile-copy">
-        <h3>Book Companion</h3>
-        <p>Find Farm Events, Farm Messages, AI Competitors, Multiplayer Events, and Campaigns &amp; Challenges in one place.</p>
-      </div>
-    </a>
     <a class="tile" id="guides" href="gameplay-guides.html">
       <div class="pic"><img src="assets/box-guides.webp" alt="" loading="lazy"></div>
       <div class="tile-copy">
