@@ -801,17 +801,14 @@ function renderBannerCompletion(){
  completeButton.onclick=(canComplete||manualComplete)?()=>{
   if(canComplete)completeAction(item);
   else {
-   const key=eventKey(state.current);
-   state.current.completed=true;
-   for(const event of state.periodEvents){
-    if(eventKey(event)===key)event.completed=true;
-   }
+   completeManualMobileAction(state.current);
    persist();
    renderBannerCompletion();
   }
   if(phone)advanceMobileCard();
  }:null;
  renderMobileProgress();
+ renderMobileChecklist();
  box.hidden=!(canComplete||completed||inProgress||hasAction);
  box.classList.toggle('is-completed',completed);
  box.classList.toggle('is-in-progress',inProgress);
@@ -861,6 +858,89 @@ function renderMobileProgress(){
  $('mobileProgressBar').max=list.length;
  $('mobileProgressBar').value=handled;
  $('mobileProgressLabel').textContent=handled+' of '+list.length+' handled';
+}
+function completeManualMobileAction(item){
+ const key=eventKey(item);
+ item.completed=true;
+ if(state.current&&eventKey(state.current)===key)state.current.completed=true;
+ for(const event of state.periodEvents){
+  if(eventKey(event)===key)event.completed=true;
+ }
+}
+function completeRequiredFarmActions(){
+ requiredFarmActions().forEach(item=>completeFarmAction(item,state.calendar));
+ persist();
+ renderTracker();
+}
+function renderMobileChecklist(){
+ const pending=$('mobilePending');
+ if(!pending||!mobilePlay.matches)return;
+
+ const manual=!state.tracking;
+ const actions=manual
+  ? browsableEvents().filter(item=>!isMobileEventHandled(item))
+  : requiredFarmActions();
+ const ongoing=state.active.filter(item=>!item.completed&&!item.actionRequired);
+ const focused=document.activeElement;
+ const focusedAction=focused?.dataset.mobileAction;
+ const focusInsidePending=pending.contains(focused);
+
+ pending.hidden=!actions.length;
+ $('mobileOngoing').hidden=!ongoing.length;
+ $('mobilePendingLabel').textContent='Actions to complete ('+actions.length+')';
+ $('mobileOngoingLabel').textContent='In progress ('+ongoing.length+')';
+
+ const actionRows=actions.map(item=>{
+  const row=document.createElement('div');
+  row.className='mobile-checklist-row';
+  const title=document.createElement('strong');
+  title.textContent=item.title;
+  const button=document.createElement('button');
+  button.type='button';
+  button.className='action-done';
+  button.dataset.mobileAction=eventKey(item);
+  button.textContent='Complete';
+  button.setAttribute('aria-label','Complete '+item.title);
+  button.onclick=()=>{
+   if(manual){
+    completeManualMobileAction(item);
+    persist();
+    renderBannerCompletion();
+   }else completeAction(item);
+  };
+  row.append(title,button);
+  return row;
+ });
+ $('mobilePendingItems').replaceChildren(...actionRows);
+ $('mobileOngoingItems').replaceChildren(...ongoing.map(item=>{
+  const row=document.createElement('div');
+  row.className='mobile-checklist-row';
+  const title=document.createElement('strong');
+  title.textContent=item.title;
+  const remaining=document.createElement('small');
+  if(item.duration?.unit==='months'){
+   const monthsLeft=Math.ceil(item.remaining/(state.calendar?.daysPerMonth||3));
+   remaining.textContent=monthsLeft+' month'+(monthsLeft===1?'':'s')+' remaining';
+  }else remaining.textContent=displayDuration(item.remaining)+' remaining';
+  row.append(title,remaining);
+  return row;
+ }));
+ const all=$('mobileCompleteAll');
+ all.hidden=actions.length<2;
+ all.onclick=()=>{
+  if(manual){
+   actions.forEach(completeManualMobileAction);
+   persist();
+   renderBannerCompletion();
+  }else completeRequiredFarmActions();
+ };
+ if(focusInsidePending){
+  if(!actions.length)($('mobileOngoing').hidden?$('generate'):$('mobileOngoingLabel')).focus({preventScroll:true});
+  else if(focusedAction){
+   const buttons=actionRows.map(row=>row.lastElementChild);
+   (buttons.find(button=>button.dataset.mobileAction===focusedAction)||buttons[0]).focus({preventScroll:true});
+  }
+ }
 }
 function isMobileEventHandled(event){
  if(event.eventType==='info')return true;
@@ -1014,11 +1094,7 @@ if(actions.length){
   bulk.textContent=completable.length?`✓ Mark All ${completable.length} Actions Completed`:`✓ No Actions to Complete`;
   bulk.disabled=!completable.length;
   bulk.title='Confirm all required actions. Timed repairs then move into In Progress; saved offers are excluded.';
-  bulk.onclick=()=>{
-   const finished=state.calendar?{...state.calendar}:null;
-   state.active.forEach(x=>{if(x.actionRequired&&!x.completed&&!x.pendingOffer){completeFarmAction(x,finished);}});
-   persist();renderTracker();renderBannerCompletion();syncCleanLayout();
-  };
+  bulk.onclick=completeRequiredFarmActions;
   header.append(bulk);
  }
 }
@@ -1237,11 +1313,7 @@ function renderFarmDashboard(){
    const bulk=document.createElement('button');bulk.type='button';bulk.className='fsg-dash-bulk';
    bulk.textContent=outstanding.length?'✓ Complete All':'✓ All Done';bulk.disabled=!outstanding.length;
    bulk.title='Confirm outstanding actions and begin any waiting periods; saved offers are excluded.';
-   bulk.onclick=()=>{
-    const now=state.calendar?{...state.calendar}:null;
-    requiredFarmActions().forEach(x=>{completeFarmAction(x,now);});
-    persist();renderTracker();renderBannerCompletion();syncCleanLayout();
-   };
+   bulk.onclick=completeRequiredFarmActions;
    tile.append(bulk);
   }
   grid.append(tile);

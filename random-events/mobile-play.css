@@ -1,3 +1,4 @@
+.mobile-event-checklist { display: none; }
 .mobile-game-bar, #mobileProgress { display: none; }
 .category-settings, #mobileFarmTools { display: contents; }
 
@@ -171,4 +172,30 @@
   .mobile-ready #carouselControls button { padding-inline: 10px; }
   .mobile-ready #categorySettings .categories { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .mobile-ready #categorySettings .category { min-height: 48px; }
+
+  .mobile-event-checklist { display: grid; gap: 8px; margin: 10px 0; }
+  .mobile-event-checklist details {
+    border: 1px solid #b8945270;
+    border-radius: 8px;
+    background: #132f23;
+  }
+  .mobile-event-checklist summary {
+    min-height: 44px;
+    padding: 12px;
+    color: #ffe5a9;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mobile-checklist-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 12px;
+    border-top: 1px solid #b8945240;
+  }
+  .mobile-checklist-row strong { min-width: 0; overflow-wrap: anywhere; }
+  .mobile-checklist-row small { text-align: right; }
+  .mobile-event-checklist .action-done { flex: 0 0 auto; min-height: 44px; }
+  #mobileCompleteAll { margin: 8px 12px 12px; }
 }

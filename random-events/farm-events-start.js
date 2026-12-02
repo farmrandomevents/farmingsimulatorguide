@@ -24,7 +24,7 @@
   };
   window.addEventListener('appinstalled', () => { install.hidden = true; });
   const generator = document.createElement('script');
-  generator.src = 'generator.js?v=mobile-simulator-5';
+  generator.src = 'generator.js?v=mobile-actions-6';
   const panel = document.createElement('p');
   panel.className = 'event-save-status';
   panel.setAttribute('role', 'status');
