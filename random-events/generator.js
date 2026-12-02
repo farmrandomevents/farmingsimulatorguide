@@ -1353,15 +1353,15 @@ $('enableTracking').checked=state.tracking;drawCats();if(!state.current)state.cu
 if(typeof IntersectionObserver!=='undefined'){const obs=new IntersectionObserver(es=>{$('sticky').classList.toggle('show',!es[0].isIntersecting)},{threshold:.2});obs.observe($('generate'))}
 
 // Custom definitions are stored with the current farm's existing progress.
-function customEvents(){return Array.isArray(state.customEvents)?state.customEvents:[];}
+function customEvents(){return window.FSGCloudFarm?.customEvents ?? [];}
 function customChoices(e){
  if(e.target==='crop')return state.cropsOwned;
  if(e.target==='animal')return state.animalsOwned;
- if(!['tractor','smallest','largest'].includes(e.target))return [];
+ if(!['tractor','smallest','medium','largest'].includes(e.target))return [];
  let list=state.tractorsOwned;
  if(list.length&&e.target!=='tractor'){
   const ranks=list.map(t=>FSGFarmSetup.tractorSizes.indexOf(t.size));
-  const rank=e.target==='smallest'?Math.min(...ranks):Math.max(...ranks);
+  const rank=e.target==='medium'?1:e.target==='smallest'?Math.min(...ranks):Math.max(...ranks);
   list=list.filter(t=>FSGFarmSetup.tractorSizes.indexOf(t.size)===rank);
  }
  return list.map(t=>tractorModelName(t)||t.brand+' '+t.size.toLowerCase()+' tractor');
@@ -1370,29 +1370,11 @@ function customEligible(e){return e.enabled!==false&&state.selected.includes(e.c
 function instantiateCustom(e){
  const target=randomFrom(customChoices(e))||'';
  const dpm=Math.max(1,state.calendar?.daysPerMonth||3);
- const days=Math.min(Number(e.days)||0,dpm);
- const duration=days?{amount:days,unit:'days',label:days===1?'1 day':days+' days',total:Math.ceil(days)}:null;
+ const days=e.months?Number(e.months)*dpm:Math.min(Number(e.days)||0,dpm);
+ const duration=days?{amount:e.months||days,unit:e.months?'months':'days',label:e.months?e.months+' month'+(e.months===1?'':'s'):days===1?'1 day':days+' days',total:Math.ceil(days)}:null;
  const fill=t=>String(t).replaceAll('{target}',()=>target).replaceAll('{duration}',()=>duration?.label||'immediately');
  let description=fill(e.story)+'\n\nACTION REQUIRED: '+fill(e.action);
  if(duration&&!e.action.includes('{duration}')&&!e.story.includes('{duration}'))description+=' Duration: '+duration.label+'.';
  if(e.cost)description+=' '+(e.cost>0?'Pay ':'Receive ')+money(Math.abs(e.cost))+'.';
- return {id:`event-${Date.now()}-${++state.sequence}`,eventId:e.id,title:fill(e.t),category:e.c,photo:'category-'+e.c,description,duration,eventType:duration?'timed':'action',pendingOffer:false,completed:false,remaining:duration?.total||0,total:duration?.total||0,created:state.calendar?{...state.calendar}:null,finished:null,animalSpecies:null};
+ return {id:`event-${Date.now()}-${++state.sequence}`,eventId:e.id,title:fill(e.t)+(target&&!e.t.includes('{target}')?' — '+target:''),category:e.c,photo:'category-'+e.c,description,duration,eventType:duration?'timed':'action',pendingOffer:false,completed:false,remaining:duration?.total||0,total:duration?.total||0,created:state.calendar?{...state.calendar}:null,finished:null,animalSpecies:null};
 }
-(function setupCustomEditor(){
- const section=document.createElement('section');section.className='tracker';section.style.cssText='margin:16px 0;padding:14px';
- section.innerHTML=`<button type="button" class="select-all" id="customOpen" aria-expanded="false">My Events</button><div id="customBody" hidden><h2>Create Your Own Event</h2><p class="calendar-note">Custom events join the normal random event pool for this farm. Choose a category to use its existing artwork.</p><form id="customForm" style="display:grid;gap:10px"><label>Category<select id="customCategory"></select></label><label>Event title<input id="customTitle" maxlength="100" required></label><label>Description<textarea id="customStory" rows="3" maxlength="1500" required></textarea></label><label>Action required<textarea id="customAction" rows="3" maxlength="1500" required></textarea></label><label>Farm reference<select id="customTarget"><option value="none">None</option><option value="tractor">Random owned tractor</option><option value="smallest">Smallest tractor</option><option value="largest">Largest tractor</option><option value="crop">Random owned crop</option><option value="animal">Random owned animal</option></select></label><button type="button" id="customInsert" class="select-all">Insert farm reference</button><p class="calendar-note">Use {target} in the title, description or action to insert the selected farm item. Use {duration} for the waiting period.</p><label>Duration<select id="customDays"><option value="0">Immediate</option><option value="1">1 day</option><option value="2">2 days</option><option value="3">3 days</option><option value="4">4 days</option></select></label><label>Cost / reward (negative = reward)<input id="customCost" type="number" step="1" min="-100000000" max="100000000" value="0"></label><div id="customPreview" style="white-space:pre-wrap;overflow-wrap:anywhere"></div><div class="settings-actions"><button type="submit">Save Event</button><button type="button" id="customCancel">Clear / New Event</button></div></form><h3>Saved Custom Events</h3><div id="customList"></div></div>`;
- $('mobileFarmTools').prepend(section);
- const form=$('customForm'),cat=$('customCategory');let editing=null,last=$('customStory');
- cats.forEach((name,i)=>cat.add(new Option(name,String(i))));
- form.querySelectorAll('input,textarea,select').forEach(el=>{el.style.cssText='display:block;width:100%;box-sizing:border-box;padding:9px;margin-top:4px;background:#192b22;color:#fff;border:1px solid #8d8056;border-radius:6px';});
- const read=()=>({id:editing||'custom-'+(globalThis.crypto?.randomUUID?.()||Date.now()+'-'+Math.random().toString(36).slice(2)),custom:true,c:Number(cat.value),t:$('customTitle').value.trim(),story:$('customStory').value.trim(),action:$('customAction').value.trim(),target:$('customTarget').value,days:Number($('customDays').value),cost:Number($('customCost').value)||0,enabled:customEvents().find(e=>e.id===editing)?.enabled!==false});
- function preview(){const e=read();$('customPreview').textContent=e.t+'\n'+e.story+'\nACTION REQUIRED: '+e.action;}
- function clear(){editing=null;form.reset();preview();}
- function render(){const list=$('customList');list.replaceChildren();if(!customEvents().length)list.textContent='No custom events yet.';for(const e of customEvents()){const row=document.createElement('div');row.style.cssText='padding:10px 0;border-bottom:1px solid #8d8056';const title=document.createElement('p');title.textContent=e.t+' — '+cats[e.c]+(e.enabled===false?' (disabled)':'');row.append(title);for(const [label,fn] of [['Edit',()=>{editing=e.id;cat.value=e.c;$('customTitle').value=e.t;$('customStory').value=e.story;$('customAction').value=e.action;$('customTarget').value=e.target;$('customDays').value=e.days;$('customCost').value=e.cost;preview();$('customTitle').focus();}], [e.enabled===false?'Enable':'Disable',()=>{e.enabled=e.enabled===false;persist();render();}],['Delete',()=>farmDialog('Delete this custom event? Existing generated events are kept.',{confirm:true,onConfirm:()=>{state.customEvents=customEvents().filter(x=>x.id!==e.id);if(editing===e.id)clear();persist();render();}})]]){const b=document.createElement('button');b.type='button';b.className='select-all';b.textContent=label;b.style.marginRight='6px';b.onclick=fn;row.append(b);}list.append(row);}}
- $('customOpen').onclick=()=>{const body=$('customBody');body.hidden=!body.hidden;$('customOpen').setAttribute('aria-expanded',String(!body.hidden));};
- for(const id of ['customTitle','customStory','customAction'])$(id).addEventListener('focus',()=>last=$(id));
- $('customInsert').onclick=()=>{if($('customTarget').value==='none'){farmDialog('Choose a farm reference first.');return;}const start=last.selectionStart??last.value.length;last.setRangeText('{target}',start,last.selectionEnd??start,'end');preview();last.focus();};
- form.addEventListener('input',preview);$('customCancel').onclick=clear;
- form.onsubmit=ev=>{ev.preventDefault();const e=read();if(!e.t||!e.story||!e.action)return;if(e.target==='none'&&[e.t,e.story,e.action].some(t=>t.includes('{target}'))){farmDialog('Choose a farm reference or remove {target}.');return;}state.customEvents=[...customEvents().filter(x=>x.id!==e.id),e];persist();clear();render();};
- render();preview();
-})();

@@ -154,6 +154,14 @@
       choices.append(fieldset);
       addSetupTab(key, key === 'dealershipPacks' ? 'Dealerships' : title, fieldset);
     }
+    const customPanel=document.createElement('fieldset');
+    customPanel.className='farm-choices';
+    const legend=document.createElement('legend');legend.textContent='Custom Events';customPanel.append(legend);
+    const entries=window.FSGCustomLibrary?.items()||[];
+    if(!entries.length)customPanel.append('Create events in My Events first.');
+    for(const e of entries){const c=checkbox(e.t);c.input.name='customEventIds';c.input.value=e.id;c.input.checked=savedSetup.customEventIds.includes(e.id);customPanel.append(c.label);}
+    for(const [label,checked] of [['Select All',true],['Deselect All',false]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{customPanel.querySelectorAll('input').forEach(x=>x.checked=checked);markDirty();};customPanel.append(b);}
+    choices.append(customPanel);addSetupTab('customEvents','Custom Events',customPanel);
     addSetupTab('tractors', 'Tractors', tractorOptions);
     showSetupSection(null);
   }
@@ -306,6 +314,7 @@
     }
     const updated = { tractorsOwned: tractors, filterMachinery: data.get('machineryFilter') === 'owned' };
     for (const [key] of groups) updated[key] = data.getAll(key);
+    updated.customEventIds=data.getAll('customEventIds');
     updated.machineryModels = Object.fromEntries(updated.machineryOwned.map(name => [
       name, data.get('machineryModel-' + name)
     ]));
@@ -549,6 +558,7 @@
     farmStatus.textContent = 'Loading your farms…';
     const owner = account;
     try {
+      await window.FSGCustomLibrary.load();
       await refresh(requestedFarm);
       if (account !== owner || savedFarmsSection.hidden) return;
       if (farmStatus.textContent === 'Loading your farms…') farmStatus.textContent = successMessage;
@@ -594,7 +604,7 @@
         return;
       }
       activities.hidden = false;
-      if (requestedFarm || params.get('activity') === 'farm-events') await openEvents(requestedFarm);
+      await openEvents(requestedFarm);
     } catch (error) {
       if (account === owner) {
         savedFarmsSection.hidden = false;

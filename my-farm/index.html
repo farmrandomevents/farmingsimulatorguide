@@ -11,9 +11,10 @@
   <link rel="stylesheet" href="pilot.css?v=4">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="../random-events/events/dealership.js?v=machinery-models" defer></script>
-  <script src="../random-events/farm-setup.js?v=machinery-models" defer></script>
+  <script src="../random-events/farm-setup.js?v=hub2" defer></script>
   <script src="../random-events/saved-farms.js?v=rename-farm" defer></script>
-  <script src="farm-settings.js?v=machinery-models" defer></script>
+  <script src="custom-events.js?v=2" defer></script>
+  <script src="farm-settings.js?v=hub2" defer></script>
   <script src="pilot.js?v=dashboard-4" defer></script>
   <link rel="stylesheet" href="farm-settings.css?v=4">
 
@@ -25,7 +26,7 @@ main p a[href]:visited {
   text-underline-offset: 0.15em;
 }
 </style>
-  <link rel="stylesheet" href="dashboard.css?v=10">
+  <link rel="stylesheet" href="dashboard.css?v=11">
 </head>
 <body>
   <header class="farm-header">
@@ -132,6 +133,7 @@ main p a[href]:visited {
             <label class="checkbox"><input name="importSave" type="checkbox"> Copy this browser’s current Farm Events game</label>
           </details>
         </form>
+        <section class="hub-tools"><h2>Manage Your Gameplay</h2><button type="button" id="open-custom-library">My Events — Create &amp; Manage</button> <span>My Messages — Coming soon</span></section>
         <p id="saved-farm-status" role="status"></p>
       </div>
 
@@ -166,6 +168,7 @@ main p a[href]:visited {
       <p id="farm-settings-status" role="status"></p>
     </section>
   </main>
+  <dialog id="custom-library" aria-label="My Events"></dialog>
   <dialog id="delete-farm-dialog" aria-labelledby="delete-farm-title" aria-describedby="delete-farm-description">
     <form method="dialog">
       <h2 id="delete-farm-title">Delete farm?</h2>

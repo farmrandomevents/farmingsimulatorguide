@@ -27,6 +27,7 @@ window.FSGFarmSetup = (() => {
       return model ? [[name, model]] : [];
     }));
     return {
+      customEventIds: Array.isArray(source?.customEventIds)?source.customEventIds.filter(x=>typeof x==='string'):[],
       cropsOwned: choices(source?.cropsOwned, cropNames),
       animalsOwned: choices(source?.animalsOwned, animalNames),
       dealershipPacks: choices(source?.dealershipPacks, dealershipPacks),

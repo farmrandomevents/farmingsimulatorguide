@@ -24,7 +24,7 @@
   };
   window.addEventListener('appinstalled', () => { install.hidden = true; });
   const generator = document.createElement('script');
-  generator.src = 'generator.js?v=custom-events-1';
+  generator.src = 'generator.js?v=custom-events-hub2';
   const panel = document.createElement('p');
   panel.className = 'event-save-status';
   panel.setAttribute('role', 'status');
@@ -175,7 +175,10 @@
       flush();
     }
 
+    const library = data.user.user_metadata?.fsg_custom_events || [];
+    const ids = farm.setup?.customEventIds || [];
     window.FSGCloudFarm = {
+      customEvents: Array.isArray(library)?library.filter(e=>ids.includes(e.id)):[],
       id, setup: farm.setup, progress: farm.progress, save,
       reset() {
         if (conflict || resetPending) return;
