@@ -648,7 +648,9 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
  const phone=!!mobileTools&&mobilePlay.matches;
  const customPortrait={
   'book-02-052':'images/machinery/puncture-portrait.webp',
-  'book-02-054':'images/mobile/machinery/overheating-portrait.webp?v=3'
+  'book-09-276':'images/mobile/community/harvest-supper-portrait.webp?v=5',
+  'book-09-276':'images/mobile/community/harvest-supper-portrait.webp?v=5',
+  'book-02-054':'images/mobile/machinery/overheating-portrait.webp?v=5'
  }[v.eventId];
  const portrait=Boolean(allowPortrait&&phone&&customPortrait);
  photo.classList.toggle('event-portrait',portrait);
@@ -674,6 +676,8 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
   'book-02-051':['engine','workshop'],
   'book-02-052':['puncture'],
   'book-02-053':['engine','workshop'],
+  'book-09-276':'images/mobile/community/harvest-supper-portrait.webp?v=5',
+  'book-09-276':'images/mobile/community/harvest-supper-portrait.webp?v=5',
   'book-02-054':['engine'],
   'book-02-055':['harvester'],
   'book-02-056':['seeder'],
@@ -761,7 +765,7 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
  const paths=[...new Set([bannerPath,secondaryPath,fallback,phone?'images/rain-tractor.webp':null].filter(Boolean))];
  const sources=paths.flatMap(path=>{
   const relative=path.slice('images/'.length);
-  return phone&&mobileEventImages.has(relative)?['images/mobile/'+relative+'?v=3',path]:[path];
+  return phone&&mobileEventImages.has(relative)?['images/mobile/'+relative+'?v=5',path]:[path];
  });
  function loadNextPhoto(){
   const next=sources.shift();
