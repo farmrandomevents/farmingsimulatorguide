@@ -765,7 +765,7 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
  const paths=[...new Set([bannerPath,secondaryPath,fallback,phone?'images/rain-tractor.webp':null].filter(Boolean))];
  const sources=paths.flatMap(path=>{
   const relative=path.slice('images/'.length);
-  return phone&&mobileEventImages.has(relative)?['images/mobile/'+relative+'?v=5',path]:[path];
+  return phone&&mobileEventImages.has(relative)?['images/mobile/'+relative+'?v=7',path]:[path];
  });
  function loadNextPhoto(){
   const next=sources.shift();
