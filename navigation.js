@@ -46,6 +46,31 @@ if (brandHeader && mainMenus.length) {
   }
 }
 
+const gameplayTools = [
+  ['farm-events.html', 'Farm Events'],
+  ['farm-messages.html', 'Farm Messages'],
+  ['ai-competitors.html', 'AI Competitors'],
+  ['campaigns.html', 'Campaigns & Challenges'],
+  ['multiplayer-events.html', 'Multiplayer Events'],
+];
+
+for (const menu of mainMenus) {
+  for (const panel of menu.querySelectorAll('.nav-menu')) {
+    const toggle = panel.querySelector('.nav-toggle');
+    const links = panel.querySelector('.nav-dropdown');
+    if (!links || !/^(gameplay tools|games)\b/i.test(toggle?.textContent.trim() ?? '')) continue;
+
+    links.replaceChildren(...gameplayTools.map(([path, title]) => {
+      const link = document.createElement('a');
+      const url = new URL(path, navigationScript);
+      link.href = url.href;
+      link.textContent = title;
+      if (location.pathname === url.pathname) link.setAttribute('aria-current', 'page');
+      return link;
+    }));
+  }
+}
+
 const dropdowns = document.querySelectorAll('.nav-menu');
 for (const dropdown of dropdowns) {
   const toggle = dropdown.querySelector('.nav-toggle');
