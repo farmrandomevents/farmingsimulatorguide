@@ -106,7 +106,7 @@
   main.wrap.mobile-ready #event {
     display: grid;
     align-content: end;
-    min-height: 0;
+    min-height: max(480px, calc(100svh - 208px));
     height: auto;
     aspect-ratio: auto;
     width: 100%;
@@ -118,18 +118,9 @@
     background: #102b20;
   }
   main.wrap.mobile-ready #event img {
-    position: static;
-    display: block;
-    width: 100%;
-    height: auto;
-    max-height: min(34svh, 300px);
-    object-fit: contain;
-    object-position: center;
-    background: #0a2419;
-  }
-  main.wrap.mobile-ready #event img.event-portrait {
-    height: min(42svh, 360px);
-    max-height: none;
+    height: min(clamp(340px, 64svh, 660px), calc((100vw - 26px) * 1.5));
+    object-fit: cover;
+    object-position: center top;
   }
   main.wrap.mobile-ready #event .event-description {
     position: relative;
@@ -137,10 +128,10 @@
     width: 100%;
     height: auto;
     max-height: none;
-    margin: 0;
-    padding: 16px !important;
+    margin-top: clamp(190px, 37svh, 380px);
+    padding: 50px 16px 16px !important;
     gap: 10px;
-    background: #0a2419;
+    background: linear-gradient(180deg, transparent, #0a2419ed 70px, #0a2419 145px);
     text-shadow: 0 1px 4px #000;
   }
   main.wrap.mobile-ready #event .event-description-text { max-height: none; overflow: visible; }
