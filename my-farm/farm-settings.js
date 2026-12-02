@@ -49,11 +49,119 @@
   const copyFarm = element('copy-farm');
   const gameUrl = id => '../random-events/?farm=' + encodeURIComponent(id);
 
+  const customPanel = element('custom-events');
+  const customList = element('custom-event-list');
+  const customDialog = element('custom-event-dialog');
+  const customEditor = element('custom-event-editor');
+  const customCategory = customEditor.elements.category;
+  const customPreview = element('custom-event-preview');
+  const customStatus = element('custom-event-editor-status');
+  const createEvent = element('create-custom-event');
+  const artwork = {
+    cropsOwned: '../random-events/images/contracts-neighbours/wheat-contract.webp',
+    animalsOwned: '../random-events/images/animals/sheep.webp',
+    machineryOwned: '../random-events/images/machinery/machinery-yard.webp',
+    customEvents: '../random-events/images/weather/fallen-tree.webp'
+  };
+  let customEvents = [];
+  let editingEvent = null;
+  let editorOpener = null;
+
+  customCategory.add(new Option('Choose a category', ''));
+  setup.eventCategories.forEach(([name], index) => customCategory.add(new Option(name, index)));
+  customCategory.onchange = () => {
+    customPreview.hidden = customCategory.value === '';
+    if (!customPreview.hidden) {
+      customPreview.src = '../random-events/images/' + setup.eventImage(Number(customCategory.value));
+    }
+  };
+
+  function openEventEditor(event, opener) {
+    editingEvent = event;
+    editorOpener = opener;
+    customEditor.reset();
+    customStatus.textContent = '';
+    element('custom-event-editor-heading').textContent = event ? 'Edit event' : 'Create an event';
+    element('accept-custom-event').textContent = event ? 'Update event' : 'Add event';
+    if (event) {
+      for (const key of ['title', 'description', 'action', 'category']) customEditor.elements[key].value = event[key];
+    }
+    customCategory.onchange();
+    customDialog.showModal();
+  }
+
+  createEvent.onclick = () => openEventEditor(null, createEvent);
+  element('cancel-custom-event').onclick = () => customDialog.close();
+  customDialog.addEventListener('close', () => {
+    (editorOpener?.isConnected ? editorOpener : createEvent).focus();
+  });
+  customEditor.onsubmit = event => {
+    event.preventDefault();
+    const data = new FormData(customEditor);
+    const draft = {
+      id: editingEvent?.id ?? 'custom-' + crypto.randomUUID(),
+      category: Number(data.get('category')),
+      title: data.get('title'),
+      description: data.get('description'),
+      action: data.get('action'),
+      enabled: editingEvent?.enabled ?? true
+    };
+    const [updated] = setup.normalize({customEvents: [draft]}).customEvents;
+    if (!updated) {
+      customStatus.textContent = 'Enter a title, category, description and action.';
+      return;
+    }
+    if (editingEvent) customEvents = customEvents.map(item => item.id === updated.id ? updated : item);
+    else customEvents.push(updated);
+    markDirty();
+    renderCustomEvents();
+    customDialog.close();
+  };
+
+  function renderCustomEvents() {
+    customList.replaceChildren();
+    element('custom-events-empty').hidden = customEvents.length > 0;
+    for (const event of customEvents) {
+      const row = document.createElement('li');
+      const title = document.createElement('strong');
+      title.textContent = event.title;
+      const category = document.createElement('p');
+      category.textContent = setup.eventCategories[event.category][0];
+      const {label, input} = checkbox('Enabled');
+      input.checked = event.enabled;
+      input.setAttribute('aria-label', 'Enable ' + event.title);
+      input.onchange = () => {
+        event.enabled = input.checked;
+        markDirty();
+      };
+      const edit = document.createElement('button');
+      edit.type = 'button';
+      edit.textContent = 'Edit';
+      edit.setAttribute('aria-label', 'Edit ' + event.title);
+      edit.onclick = () => openEventEditor(event, edit);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = 'Remove';
+      remove.setAttribute('aria-label', 'Remove ' + event.title);
+      remove.onclick = () => {
+        if (!window.confirm('Remove “' + event.title + '” from this farm?')) return;
+        customEvents = customEvents.filter(item => item.id !== event.id);
+        markDirty();
+        renderCustomEvents();
+        createEvent.focus();
+      };
+      const actions = document.createElement('div');
+      actions.append(label, edit, remove);
+      row.append(title, category, actions);
+      customList.append(row);
+    }
+  }
+
   function showSetupSection(selected) {
     for (const button of tabs.children) {
       button.setAttribute('aria-pressed', String(button.dataset.section === selected));
     }
-    for (const fieldset of [...choices.children, tractorOptions]) {
+    for (const fieldset of [...choices.children, tractorOptions, customPanel]) {
       fieldset.hidden = fieldset.dataset.section !== selected;
     }
   }
@@ -61,7 +169,18 @@
   function addSetupTab(key, title, panel) {
     const button = document.createElement('button');
     button.type = 'button';
-    button.textContent = title;
+    const caption = document.createElement('span');
+    caption.textContent = title;
+    if (artwork[key]) {
+      const picture = document.createElement('img');
+      picture.src = artwork[key];
+      picture.alt = '';
+      picture.loading = 'lazy';
+      button.classList.add('illustrated-setup-card');
+      button.append(picture);
+    }
+    button.append(caption);
+    button.setAttribute('aria-controls', panel.id ||= 'farm-section-' + key);
     button.dataset.section = panel.dataset.section = key;
     button.onclick = () => showSetupSection(key);
     tabs.append(button);
@@ -154,15 +273,11 @@
       choices.append(fieldset);
       addSetupTab(key, key === 'dealershipPacks' ? 'Dealerships' : title, fieldset);
     }
-    const customPanel=document.createElement('fieldset');
-    customPanel.className='farm-choices';
-    const legend=document.createElement('legend');legend.textContent='Custom Events';customPanel.append(legend);
-    const entries=window.FSGCustomLibrary?.items()||[];
-    if(!entries.length)customPanel.append('Create events in My Events first.');
-    for(const e of entries){const c=checkbox(e.t);c.input.name='customEventIds';c.input.value=e.id;c.input.checked=savedSetup.customEventIds.includes(e.id);customPanel.append(c.label);}
-    for(const [label,checked] of [['Select All',true],['Deselect All',false]]){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=()=>{customPanel.querySelectorAll('input').forEach(x=>x.checked=checked);markDirty();};customPanel.append(b);}
-    choices.append(customPanel);addSetupTab('customEvents','Custom Events',customPanel);
     addSetupTab('tractors', 'Tractors', tractorOptions);
+    addSetupTab('customEvents', 'Custom Events', customPanel);
+    for (const card of [...tabs.children].sort((a, b) => Number(!artwork[a.dataset.section]) - Number(!artwork[b.dataset.section]))) {
+      tabs.append(card);
+    }
     showSetupSection(null);
   }
 
@@ -312,9 +427,8 @@
       editFarmName();
       return;
     }
-    const updated = { tractorsOwned: tractors, filterMachinery: data.get('machineryFilter') === 'owned' };
+    const updated = { customEvents, tractorsOwned: tractors, filterMachinery: data.get('machineryFilter') === 'owned' };
     for (const [key] of groups) updated[key] = data.getAll(key);
-    updated.customEventIds=data.getAll('customEventIds');
     updated.machineryModels = Object.fromEntries(updated.machineryOwned.map(name => [
       name, data.get('machineryModel-' + name)
     ]));
@@ -349,6 +463,8 @@
     activeFarm = farm;
     dirty = false;
     savedSetup = farm ? setup.normalize(farm.setup) : setup.load();
+    customEvents = savedSetup.customEvents.map(event => ({...event}));
+    renderCustomEvents();
     tractors = savedSetup.tractorsOwned.map(tractor => ({...tractor}));
     renderChoices();
     renderTractors();
@@ -558,7 +674,6 @@
     farmStatus.textContent = 'Loading your farms…';
     const owner = account;
     try {
-      await window.FSGCustomLibrary.load();
       await refresh(requestedFarm);
       if (account !== owner || savedFarmsSection.hidden) return;
       if (farmStatus.textContent === 'Loading your farms…') farmStatus.textContent = successMessage;
@@ -577,6 +692,7 @@
 
   window.addEventListener('fsg-account', async event => {
     generation++;
+    if (customDialog.open) customDialog.close();
     account = event.detail?.id ?? null;
     form.inert = false;
     picker.disabled = false;
@@ -604,7 +720,7 @@
         return;
       }
       activities.hidden = false;
-      await openEvents(requestedFarm);
+      if (requestedFarm || params.get('activity') === 'farm-events') await openEvents(requestedFarm);
     } catch (error) {
       if (account === owner) {
         savedFarmsSection.hidden = false;

@@ -11,10 +11,9 @@
   <link rel="stylesheet" href="pilot.css?v=4">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="../random-events/events/dealership.js?v=machinery-models" defer></script>
-  <script src="../random-events/farm-setup.js?v=hub2" defer></script>
+  <script src="../random-events/farm-setup.js?v=custom-events-1" defer></script>
   <script src="../random-events/saved-farms.js?v=rename-farm" defer></script>
-  <script src="custom-events.js?v=2" defer></script>
-  <script src="farm-settings.js?v=hub2" defer></script>
+  <script src="farm-settings.js?v=custom-events-1" defer></script>
   <script src="pilot.js?v=dashboard-4" defer></script>
   <link rel="stylesheet" href="farm-settings.css?v=4">
 
@@ -133,7 +132,6 @@ main p a[href]:visited {
             <label class="checkbox"><input name="importSave" type="checkbox"> Copy this browser’s current Farm Events game</label>
           </details>
         </form>
-        <section class="hub-tools"><h2>Manage Your Gameplay</h2><button type="button" id="open-custom-library">My Events — Create &amp; Manage</button> <span>My Messages — Coming soon</span></section>
         <p id="saved-farm-status" role="status"></p>
       </div>
 
@@ -162,13 +160,34 @@ main p a[href]:visited {
           <button type="button" id="farm-add-tractor">Add tractor</button>
           </details>
         </fieldset>
+        <section id="custom-events" class="custom-events" hidden aria-labelledby="custom-events-heading">
+          <h3 id="custom-events-heading">Custom Events</h3>
+          <p>Write events for this farm. Enabled events can appear when you generate Farm Events in their category.</p>
+          <button type="button" id="create-custom-event">Create an event</button>
+          <p id="custom-events-empty">You haven’t created any events yet.</p>
+          <ul id="custom-event-list"></ul>
+        </section>
         <button>Save Changes</button>
         <button id="save-and-return" value="return">Save &amp; Play Farm Events</button>
       </form>
       <p id="farm-settings-status" role="status"></p>
     </section>
   </main>
-  <dialog id="custom-library" aria-label="My Events"></dialog>
+  <dialog id="custom-event-dialog" aria-labelledby="custom-event-editor-heading">
+    <form id="custom-event-editor">
+      <h2 id="custom-event-editor-heading">Create an event</h2>
+      <label>Event title <input name="title" required maxlength="80" autofocus></label>
+      <label>Category <select name="category" required></select></label>
+      <img id="custom-event-preview" alt="" hidden>
+      <label>What happened? <textarea name="description" required maxlength="500" rows="3"></textarea></label>
+      <label>What should the player do? <textarea name="action" required maxlength="300" rows="2"></textarea></label>
+      <p id="custom-event-editor-status" role="status"></p>
+      <div class="delete-dialog-actions">
+        <button type="button" id="cancel-custom-event">Cancel</button>
+        <button id="accept-custom-event">Add event</button>
+      </div>
+    </form>
+  </dialog>
   <dialog id="delete-farm-dialog" aria-labelledby="delete-farm-title" aria-describedby="delete-farm-description">
     <form method="dialog">
       <h2 id="delete-farm-title">Delete farm?</h2>

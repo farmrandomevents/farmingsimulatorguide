@@ -19,6 +19,33 @@ window.FSGFarmSetup = (() => {
     return Array.isArray(items) ? [...new Set(items.filter(item => allowed.includes(item)))] : [];
   }
 
+  const eventCategories = [
+    ['Weather', 'weather'], ['Crops & Fields', 'crops-fields'], ['Machinery', 'machinery'],
+    ['Animals', 'animals'], ['Supplies & Storage', 'supplies-storage'], ['Finance', 'finance'],
+    ['Contracts & Neighbours', 'contracts-neighbours'], ['Dealership', 'dealership'],
+    ['Challenges', 'challenges'], ['Community', 'community']
+  ];
+  const eventImage = category => {
+    const slug = eventCategories[category][1];
+    return `${slug}/cat-${category}.webp`;
+  };
+
+  function normalizeCustomEvents(source) {
+    if (!Array.isArray(source)) return [];
+    const ids = new Set();
+    const cleanText = (value, max) => typeof value === 'string' ? value.trim().slice(0, max) : '';
+    return source.flatMap(item => {
+      if (!/^custom-[a-f0-9-]{36}$/.test(item?.id) || ids.has(item.id) ||
+          !Number.isInteger(item.category) || !eventCategories[item.category]) return [];
+      const title = cleanText(item.title, 80);
+      const description = cleanText(item.description, 500);
+      const action = cleanText(item.action, 300);
+      if (!title || !description || !action) return [];
+      ids.add(item.id);
+      return [{id: item.id, category: item.category, title, description, action, enabled: item.enabled !== false}];
+    });
+  }
+
   function normalize(source) {
     const machineryOwned = choices(source?.machineryOwned, machineryNames);
     const machineryModels = Object.fromEntries(machineryOwned.flatMap(name => {
@@ -27,7 +54,7 @@ window.FSGFarmSetup = (() => {
       return model ? [[name, model]] : [];
     }));
     return {
-      customEventIds: Array.isArray(source?.customEventIds)?source.customEventIds.filter(x=>typeof x==='string'):[],
+      customEvents: normalizeCustomEvents(source?.customEvents),
       cropsOwned: choices(source?.cropsOwned, cropNames),
       animalsOwned: choices(source?.animalsOwned, animalNames),
       dealershipPacks: choices(source?.dealershipPacks, dealershipPacks),
@@ -46,5 +73,5 @@ window.FSGFarmSetup = (() => {
 
   const load = () => normalize(read(key) ?? read(legacyKey));
   const save = setup => localStorage.setItem(key, JSON.stringify(normalize(setup)));
-  return { key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
+  return { eventCategories, eventImage, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
 })();
