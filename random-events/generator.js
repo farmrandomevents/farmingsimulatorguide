@@ -25,10 +25,169 @@ if(mobileTools){
   mobileTools.textContent=open?'Hide tools':'Farm tools';
  };
  mobilePlay.addEventListener('change',()=>{
-  if(state.current?.eventId==='book-02-052')showEvent(state.current);
+  if(state.current)showEvent(state.current);
   else renderBannerCompletion();
  });
 }
+const mobileEventImages=new Set([
+ "animals/alpacas.webp",
+ "animals/bees.webp",
+ "animals/category-3.webp",
+ "animals/cattle.webp",
+ "animals/chickens.webp",
+ "animals/event-3.webp",
+ "animals/goats.webp",
+ "animals/horses.webp",
+ "animals/pigs.webp",
+ "animals/sheep.webp",
+ "animals/water-buffalo.webp",
+ "category-0.webp",
+ "category-1.webp",
+ "category-2.webp",
+ "category-3.webp",
+ "category-4.webp",
+ "category-5.webp",
+ "category-6.webp",
+ "category-7.webp",
+ "category-8.webp",
+ "category-9.webp",
+ "challenges/cab-view-only.webp",
+ "challenges/category-8.webp",
+ "challenges/early-finish.webp",
+ "challenges/event-8.webp",
+ "challenges/late-start.webp",
+ "challenges/limited-fleet.webp",
+ "challenges/manual-challenge.webp",
+ "challenges/no-ai-day.webp",
+ "challenges/no-buying-day.webp",
+ "challenges/no-buying.webp",
+ "challenges/no-contracts.webp",
+ "challenges/no-front-loader.webp",
+ "challenges/no-gps.webp",
+ "challenges/no-leasing.webp",
+ "challenges/no-selling.webp",
+ "challenges/no-shortcuts.webp",
+ "challenges/no-teleporting.webp",
+ "challenges/old-school-day.webp",
+ "challenges/oldest-first.webp",
+ "challenges/one-brand-only.webp",
+ "challenges/one-field-at-a-time.webp",
+ "challenges/one-tractor-day.webp",
+ "challenges/road-rules.webp",
+ "challenges/small-equipment-day.webp",
+ "challenges/smallest-tractor.webp",
+ "challenges/trailer-limit.webp",
+ "community/category-9.webp",
+ "community/charity-appeal.webp",
+ "community/charity-auction.webp",
+ "community/charity-tractor-run.webp",
+ "community/christmas-market.webp",
+ "community/christmas-parade.webp",
+ "community/community-help.webp",
+ "community/community-project.webp",
+ "community/early-finish.webp",
+ "community/event-9.webp",
+ "community/farm-open-day.webp",
+ "community/fete-hog-roast.webp",
+ "community/fete-raffle.webp",
+ "community/film-location.webp",
+ "community/harvest-supper.webp",
+ "community/local-barbecue.webp",
+ "community/local-bonfire.webp",
+ "community/local-emergency.webp",
+ "community/open-day-machinery-display.webp",
+ "community/road-closure.webp",
+ "community/school-visit.webp",
+ "community/summer-fete.webp",
+ "community/tractor-rally.webp",
+ "community/village-feast.webp",
+ "community/village-show.webp",
+ "community/vintage-show.webp",
+ "community/winter-road-help.webp",
+ "community.webp",
+ "contracts-neighbours/category-6.webp",
+ "contracts-neighbours/crop-delivery.webp",
+ "contracts-neighbours/event-6.webp",
+ "contracts-neighbours/merchant-haulage.webp",
+ "contracts-neighbours/neighbour-bales.webp",
+ "contracts-neighbours/wheat-contract.webp",
+ "crops-fields/01-crops-fields-universal.webp",
+ "crops-fields/02-crop-spraying.webp",
+ "crops-fields/03-fertiliser-spreading.webp",
+ "crops-fields/04-ploughing.webp",
+ "crops-fields/05-field-cultivation.webp",
+ "crops-fields/06-harvesting-grain-trailer.webp",
+ "crops-fields/07-waterlogged-field.webp",
+ "crops-fields/08-muddy-field-cultivation.webp",
+ "crops-fields/category-1.webp",
+ "crops-fields/event-1.webp",
+ "dealership/category-7.webp",
+ "dealership/dealer-workshop.webp",
+ "dealership/event-7.webp",
+ "dealership/harvester-demo.webp",
+ "dealership/tractor-demo.webp",
+ "dealership/tractor-lineup.webp",
+ "event-0.webp",
+ "event-1.webp",
+ "event-2.webp",
+ "event-3.webp",
+ "event-4.webp",
+ "event-5.webp",
+ "event-6.webp",
+ "event-7.webp",
+ "event-8.webp",
+ "event-9.webp",
+ "fields.webp",
+ "finance/category-5.webp",
+ "finance/event-5.webp",
+ "finance/farm-accounts.webp",
+ "finance/farm-income.webp",
+ "finance/farm-repairs.webp",
+ "finance.webp",
+ "machinery/baler-breakdown.webp",
+ "machinery/category-2.webp",
+ "machinery/event-2.webp",
+ "machinery/machinery-baler.webp",
+ "machinery/machinery-engine.webp",
+ "machinery/machinery-harvester.webp",
+ "machinery/machinery-puncture.webp",
+ "machinery/machinery-seeder.webp",
+ "machinery/machinery-trailer.webp",
+ "machinery/machinery-workshop.webp",
+ "machinery/machinery-yard.webp",
+ "machinery.webp",
+ "rain-tractor.webp",
+ "supplies-storage/category-4.webp",
+ "supplies-storage/event-4.webp",
+ "supplies-storage/feed-bale-store.webp",
+ "supplies-storage/grain-silo.webp",
+ "supplies-storage/supplier-delivery.webp",
+ "weather/category-0.webp",
+ "weather/drought.webp",
+ "weather/dry-spell.webp",
+ "weather/dust-storm.webp",
+ "weather/early-frost.webp",
+ "weather/event-0.webp",
+ "weather/exceptional-growing-conditions.webp",
+ "weather/fallen-tree.webp",
+ "weather/heatwave.webp",
+ "weather/heavy-rain.webp",
+ "weather/high-winds.webp",
+ "weather/insurance-claim-successful.webp",
+ "weather/late-frost.webp",
+ "weather/late-start.webp",
+ "weather/lightning-strike.webp",
+ "weather/persistent-rain.webp",
+ "weather/power-outage.webp",
+ "weather/prolonged-sunshine.webp",
+ "weather/severe-cold-weather.webp",
+ "weather/severe-flooding.webp",
+ "weather/storm-damage.webp",
+ "weather/sudden-temperature-drop.webp",
+ "weather/wet-harvest.webp",
+ "weather/widespread-flooding.webp",
+ "weather.webp",
+]);
 const categorySlugs=["weather", "crops-fields", "machinery", "animals", "supplies-storage", "finance", "contracts-neighbours", "dealership", "challenges", "community"];
 const cats=['Weather','Crops & Fields','Machinery','Animals','Supplies & Storage','Finance','Contracts & Neighbours','Dealership','Challenges','Community'];
 // Test content only; revised website events will replace these entries.
@@ -484,10 +643,11 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
  $('eventActionText').textContent=actionBody;
  $('eventAction').dataset.actionKind=actionKind;
  $('eventAction').classList.toggle('has-action-text',!!actionMatch);
- // Load an individual event banner by title, falling back to the category banner.
+ // Select artwork from the same event and category sources on both layouts.
  const photo=$('photo');
- const portrait=allowPortrait&&mobileTools&&mobilePlay.matches&&v.eventId==='book-02-052';
- photo.classList.toggle('event-portrait',!!portrait);
+ const phone=!!mobileTools&&mobilePlay.matches;
+ const portrait=allowPortrait&&phone&&v.eventId==='book-02-052';
+ photo.classList.toggle('event-portrait',portrait);
  photo.alt=v.title+' farming scene';
  if(portrait){
   photo.onerror=()=>showEvent(v,false);
@@ -498,11 +658,8 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
  const folder='images/'+categorySlugs[v.category]+'/';
  const fallback=folder+'event-'+v.category+'.webp';
  const slug=String(v.title||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
- photo.onerror=()=>{
-  if(photo.getAttribute('src')!==fallback){photo.src=fallback;return;}
-  photo.onerror=null;
-  if(mobileTools&&mobilePlay.matches)photo.src='images/rain-tractor.webp';
- };
+ let bannerPath;
+ let secondaryPath;
  // Machinery-specific scenes, with a small pool of appropriate alternatives.
  // Choose per generated event so reopening the same event doesn't shuffle its image.
  const machineryPhotos={
@@ -563,14 +720,14 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
  };
  const bannerSpecies=animalBannerSpecies(v);
  if(FSGFarmSetup.animalNames.includes(bannerSpecies)){
-  photo.src='images/animals/'+bannerSpecies.toLowerCase().replaceAll(' ','-')+'.webp';
+  bannerPath='images/animals/'+bannerSpecies.toLowerCase().replaceAll(' ','-')+'.webp';
  }else if(v.eventId==='book-06-200'){
-  photo.src='images/contracts-neighbours/wheat-contract.webp';
+  bannerPath='images/contracts-neighbours/wheat-contract.webp';
  }else if(v.eventId==='book-02-057'){
-  photo.src='images/machinery/baler-breakdown.webp';
+  bannerPath='images/machinery/baler-breakdown.webp';
  }else if(v.category===7){
   const banner=events.find(e=>e.id===v.eventId)?.p||v.photo;
-  photo.src=banner&&banner!=='category-7'?folder+banner+'.webp':fallback;
+  bannerPath=banner&&banner!=='category-7'?folder+banner+'.webp':fallback;
  }else if([3,4,5,6].includes(v.category)){
   const specificBanners={
    'feed-bale-store':[96,97,115,116],
@@ -585,23 +742,29 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
   };
   const bookNumber=Number(/^book-0[456]-(\d+)$/.exec(v.eventId)?.[1]);
   const banner=Object.keys(specificBanners).find(key=>specificBanners[key].includes(bookNumber));
-  if(v.category===4 && banner){
-   photo.onerror=()=>{
-    photo.onerror=()=>{photo.onerror=null;photo.src=fallback;};
-    photo.src='images/'+banner+'.webp';
-   };
-  }
-  photo.src=banner?folder+banner+'.webp':fallback;
+  if(v.category===4&&banner)secondaryPath='images/'+banner+'.webp';
+  bannerPath=banner?folder+banner+'.webp':fallback;
  }else if(v.category===1 && cropPhotos[v.eventId]){
-  photo.src=folder+cropPhotos[v.eventId];
+  bannerPath=folder+cropPhotos[v.eventId];
  }else if(v.category===2 && machineryPhotos[v.eventId]){
   const options=machineryPhotos[v.eventId];
   const stableKey=String(v.id)+'|'+String(v.month||state.calendar?.month||'')+'|'+String(v.year||state.calendar?.year||'');
   let hash=0;for(let i=0;i<stableKey.length;i++)hash=((hash*31)+stableKey.charCodeAt(i))|0;
-  photo.src=folder+'machinery-'+options[(hash>>>0)%options.length]+'.webp';
+  bannerPath=folder+'machinery-'+options[(hash>>>0)%options.length]+'.webp';
  }else{
-  photo.src=folder+slug+'.webp';
+  bannerPath=folder+slug+'.webp';
  }
+ const paths=[...new Set([bannerPath,secondaryPath,fallback,phone?'images/rain-tractor.webp':null].filter(Boolean))];
+ const sources=paths.flatMap(path=>{
+  const relative=path.slice('images/'.length);
+  return phone&&mobileEventImages.has(relative)?['images/mobile/'+relative,path]:[path];
+ });
+ function loadNextPhoto(){
+  const next=sources.shift();
+  photo.onerror=sources.length?loadNextPhoto:null;
+  photo.src=next;
+ }
+ loadNextPhoto();
  renderBannerCompletion();}
 function findTracked(event){return event&&state.active.find(item=>eventKey(item)===eventKey(event))}
 function completeAction(event){
