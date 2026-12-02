@@ -526,18 +526,29 @@
       edit.type = 'button';
       edit.className = 'edit-farm-setup';
       edit.textContent = 'Edit Setup';
-      async function open(playNow) {
+      const custom = document.createElement('button');
+      custom.type = 'button';
+      custom.className = 'edit-farm-setup';
+      custom.textContent = 'Custom Events';
+      custom.setAttribute('aria-label', 'Custom Events for ' + farmTitle(item.name));
+      async function open({playNow = false, section = null} = {}) {
         picker.value = item.id;
         await chooseFarm();
         if (activeFarm?.id !== item.id) return;
         if (playNow && activeFarm.setup_version > 0) location.assign(gameUrl(item.id));
         else {
           if (playNow) status.textContent = 'Review your setup and choose Save & Play Farm Events.';
-          farmTitleHeading.focus();
+          if (section === 'customEvents') {
+            showSetupSection(section);
+            createEvent.focus();
+          } else {
+            farmTitleHeading.focus();
+          }
         }
       }
-      play.onclick = () => open(true);
-      edit.onclick = () => open(false);
+      play.onclick = () => open({playNow: true});
+      edit.onclick = () => open();
+      custom.onclick = () => open({section: 'customEvents'});
       const deleteButton = document.createElement('button');
       deleteButton.type = 'button';
       deleteButton.className = 'delete-farm';
@@ -547,7 +558,7 @@
       const deleteRow = document.createElement('div');
       deleteRow.className = 'farm-card-delete-row';
       deleteRow.append(deleteButton);
-      card.append(name, play, edit, deleteRow);
+      card.append(name, play, edit, custom, deleteRow);
       cards.append(card);
     }
     picker.value = preferred ?? '';
