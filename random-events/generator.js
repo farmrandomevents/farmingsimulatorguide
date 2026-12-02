@@ -646,12 +646,16 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
  // Select artwork from the same event and category sources on both layouts.
  const photo=$('photo');
  const phone=!!mobileTools&&mobilePlay.matches;
- const portrait=allowPortrait&&phone&&v.eventId==='book-02-052';
+ const customPortrait={
+  'book-02-052':'images/machinery/puncture-portrait.webp',
+  'book-02-054':'images/mobile/machinery/overheating-portrait.webp?v=3'
+ }[v.eventId];
+ const portrait=Boolean(allowPortrait&&phone&&customPortrait);
  photo.classList.toggle('event-portrait',portrait);
  photo.alt=v.title+' farming scene';
  if(portrait){
   photo.onerror=()=>showEvent(v,false);
-  photo.src='images/machinery/puncture-portrait.webp';
+  photo.src=customPortrait;
   renderBannerCompletion();
   return;
  }
@@ -757,7 +761,7 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
  const paths=[...new Set([bannerPath,secondaryPath,fallback,phone?'images/rain-tractor.webp':null].filter(Boolean))];
  const sources=paths.flatMap(path=>{
   const relative=path.slice('images/'.length);
-  return phone&&mobileEventImages.has(relative)?['images/mobile/'+relative,path]:[path];
+  return phone&&mobileEventImages.has(relative)?['images/mobile/'+relative+'?v=3',path]:[path];
  });
  function loadNextPhoto(){
   const next=sources.shift();
