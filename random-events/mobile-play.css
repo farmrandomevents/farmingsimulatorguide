@@ -125,9 +125,8 @@ body:has(#farmLaunch:not([hidden])) > .nav { display: none; }
     object-position: left top;
   }
   main.wrap.mobile-ready #event img.event-portrait {
+    height: min(clamp(340px, 64svh, 660px), calc((100vw - 26px) * 1.5));
     object-position: center top;
-    height: auto;
-    mask-image: linear-gradient(#000 78%, transparent 100%);
   }
   main.wrap.mobile-ready #event .event-description {
     position: relative;
@@ -141,20 +140,6 @@ body:has(#farmLaunch:not([hidden])) > .nav { display: none; }
     background: linear-gradient(180deg, transparent, #0a2419ed 70px, #0a2419 145px);
     text-shadow: 0 1px 4px #000;
     text-shadow: 0 1px 4px #000;
-  }
-  main.wrap.mobile-ready:has(#event:not([hidden]) > .event-portrait) {
-    display: flex;
-    flex-direction: column;
-    min-height: 100dvh;
-    padding-bottom: max(8px, env(safe-area-inset-bottom));
-  }
-  main.wrap.mobile-ready #event:has(> .event-portrait) {
-    flex: 1 0 auto;
-    background: #0a2419;
-  }
-  main.wrap.mobile-ready #event:has(> .event-portrait) .event-description {
-    margin-top: min(41svh, 104vw);
-    background: linear-gradient(180deg, transparent, #0a2419e6 78px, #0a2419 150px);
   }
   main.wrap.mobile-ready #event .event-description-text { max-height: none; overflow: visible; }
   main.wrap.mobile-ready #event .eyebrow {

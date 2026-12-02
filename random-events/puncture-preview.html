@@ -9,11 +9,18 @@
   <link rel="stylesheet" href="homepage-style.css">
   <link rel="stylesheet" href="random-events-style.css">
   <link rel="stylesheet" href="presentation.css?v=6">
-  <link rel="stylesheet" href="mobile-play.css?v=5">
+  <link rel="stylesheet" href="mobile-play.css?v=6">
 </head>
 <body>
   <main class="wrap mobile-ready">
-    <p><a class="mobile-back" href="./">Farm Events</a> · Portrait preview</p>
+    <div class="mobile-game-bar">
+      <div>
+        <a class="mobile-back" href="./">Farm Events</a>
+        <strong>Preview Farm</strong>
+        <span id="mobileFarmDate">March, Year 1, Day 1</span>
+      </div>
+      <button class="mobile-secondary" type="button" disabled>Farm tools</button>
+    </div>
     <section class="event" id="event" aria-labelledby="title">
       <img class="event-portrait" id="photo" src="images/machinery/puncture-portrait.webp" alt="A mechanic inspecting a punctured tractor tyre in the farmyard">
       <section class="event-description" aria-label="Event instructions">
@@ -26,8 +33,21 @@
           <span class="fsg-event-action-head">ACTION REQUIRED</span>
           <span class="fsg-event-action-text">A replacement tyre will cost £400. Pay for the tyre before using the tractor again.</span>
         </div>
+        <button id="bannerComplete" class="select-all" type="button" disabled>Complete</button>
       </section>
     </section>
+    <div class="carousel-controls" id="carouselControls">
+      <button type="button" disabled>❮ Previous</button>
+      <span>Event 1 of 2</span>
+      <button type="button" disabled>Next ❯</button>
+    </div>
+    <div class="mobile-progress" id="mobileProgress">
+      <span id="mobileProgressLabel">0 of 2 handled</span>
+      <progress id="mobileProgressBar" max="2" value="0" aria-label="Event actions handled"></progress>
+    </div>
+    <div class="actions">
+      <button class="generate" id="generate" type="button" disabled>⟳ Advance to Day 2</button>
+    </div>
   </main>
 </body>
 </html>
