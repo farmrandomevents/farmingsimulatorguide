@@ -106,8 +106,9 @@ body:has(#farmLaunch:not([hidden])) > .nav { display: none; }
   .mobile-ready:has(#event-save-alert) .event-intro > div:first-child { display: none; }
 
   main.wrap.mobile-ready #event {
-    display: block;
-    min-height: 0;
+    display: grid;
+    align-content: end;
+    min-height: max(480px, calc(100svh - 208px));
     height: auto;
     aspect-ratio: auto;
     width: 100%;
@@ -119,13 +120,9 @@ body:has(#farmLaunch:not([hidden])) > .nav { display: none; }
     background: #102b20;
   }
   main.wrap.mobile-ready #event img {
-    position: static;
-    width: 100%;
-    height: auto;
-    max-height: 55svh;
-    object-fit: contain;
-    object-position: center;
-    background: #091e16;
+    height: clamp(340px, 64svh, 660px);
+    object-fit: cover;
+    object-position: left top;
   }
   main.wrap.mobile-ready #event .event-description {
     position: relative;
@@ -133,10 +130,11 @@ body:has(#farmLaunch:not([hidden])) > .nav { display: none; }
     width: 100%;
     height: auto;
     max-height: none;
-    margin: 0;
-    padding: 16px !important;
+    margin-top: clamp(190px, 37svh, 380px);
+    padding: 50px 16px 16px !important;
     gap: 10px;
-    background: #0a2419;
+    background: linear-gradient(180deg, transparent, #0a2419ed 70px, #0a2419 145px);
+    text-shadow: 0 1px 4px #000;
     text-shadow: 0 1px 4px #000;
   }
   main.wrap.mobile-ready #event .event-description-text { max-height: none; overflow: visible; }
