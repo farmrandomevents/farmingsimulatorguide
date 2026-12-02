@@ -168,14 +168,15 @@
   object-fit: cover; border-radius: 4px; margin-bottom: .35rem;
 }
 
-/* Keep heads in view when livestock images fill the wide guide banner. */
-.guide-banner[src*="/livestock/"] { object-position: center 8%; }
+/* Livestock guide pages use artwork composed for the full banner. */
+.guide-banner.livestock-page-banner {
+  height: auto;
+  aspect-ratio: 16 / 5;
+  object-fit: contain;
+}
 
 /* Show the full landscape image on the listing cards. */
 .crop-card-image[src*="/livestock/"] {
   height: auto;
   aspect-ratio: auto;
 }
-
-/* Dedicated panoramic livestock artwork: preserve the full composition. */
-.guide-banner.livestock-wide-banner { height: auto; aspect-ratio: auto; object-fit: contain; object-position: center; }
