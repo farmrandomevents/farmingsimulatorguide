@@ -63,50 +63,6 @@
     machineryOwned: '../random-events/images/machinery/machinery-yard.webp',
     customEvents: '../random-events/images/weather/fallen-tree.webp'
   };
-  const pictures = [
-    ['home', 'Home Farm', '../assets/contact-farmyard.webp'],
-    ['oakwood', 'Oakwood Farm', 'pictures/oakwood.webp'],
-    ['american', 'American Farm', 'pictures/american.webp'],
-    ['hill', 'Hill Farm', 'pictures/hill.webp'],
-    ['arable', 'Arable Farm', 'pictures/arable.webp']
-  ];
-  const defaultPicture = name => /^oakwood(?: farm)?$/i.test(name?.trim() ?? '') ? 'oakwood' : 'home';
-  const pictureFor = (id, name) => pictures.find(([key]) => key === id) ??
-    pictures.find(([key]) => key === defaultPicture(name));
-  const setupBanner = form.querySelector('.farm-setup-title');
-  const editPictures = element('edit-farm-pictures');
-
-  function applyPicture(target, id, name) {
-    target.style.setProperty('--farm-picture', `url("${pictureFor(id, name)[2]}")`);
-  }
-
-  for (const panel of [element('new-farm-pictures'), editPictures]) {
-    const gallery = document.createElement('div');
-    gallery.className = 'farm-picture-gallery';
-    for (const [id, title, path] of pictures) {
-      const label = document.createElement('label');
-      const input = document.createElement('input');
-      input.type = 'radio';
-      input.name = 'farmPicture';
-      input.value = id;
-      input.defaultChecked = id === 'home';
-      const photo = document.createElement('img');
-      photo.src = path;
-      photo.alt = '';
-      photo.loading = 'lazy';
-      const caption = document.createElement('span');
-      caption.append(photo, title);
-      label.append(input, caption);
-      gallery.append(label);
-    }
-    panel.append(gallery);
-  }
-
-  editPictures.addEventListener('change', event => {
-    applyPicture(setupBanner, event.target.value);
-    markDirty();
-  });
-
   let customEvents = [];
   let editingEvent = null;
   let editorOpener = null;
@@ -471,7 +427,7 @@
       editFarmName();
       return;
     }
-    const updated = { farmPicture: pictureFor(data.get('farmPicture'), name)[0], customEvents, tractorsOwned: tractors, filterMachinery: data.get('machineryFilter') === 'owned' };
+    const updated = { customEvents, tractorsOwned: tractors, filterMachinery: data.get('machineryFilter') === 'owned' };
     for (const [key] of groups) updated[key] = data.getAll(key);
     updated.machineryModels = Object.fromEntries(updated.machineryOwned.map(name => [
       name, data.get('machineryModel-' + name)
@@ -520,10 +476,6 @@
     updateAddButton();
     setupHeading.value = farm?.name ?? '';
     showFarmName(farm?.name);
-    const [picture] = pictureFor(farm?.setup?.farmPicture, farm?.name);
-    form.elements.farmPicture.value = picture;
-    applyPicture(setupBanner, picture);
-    editPictures.closest('details').open = false;
   }
 
   function showCreate(show) {
@@ -564,7 +516,6 @@
       copyFarm.add(new Option(item.name, item.id));
       const card = document.createElement('article');
       card.className = 'farm-card';
-      applyPicture(card, item.picture, item.name);
       const name = document.createElement('h3');
       name.textContent = farmTitle(item.name);
       const play = document.createElement('button');
@@ -648,10 +599,7 @@
       if (account !== owner) return;
       const farm = await farms.create(window.FSGAccount, {
         name,
-        setup: {
-          ...(source?.setup ?? (importSave ? setup.load() : {})),
-          farmPicture: pictureFor(create.elements.farmPicture.value, name)[0]
-        },
+        setup: source?.setup ?? (importSave ? setup.load() : {}),
         progress: importSave ? setup.loadLocalProgress() : {}
       });
       if (account !== owner) return;

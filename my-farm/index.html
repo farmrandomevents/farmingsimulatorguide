@@ -12,8 +12,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="../random-events/events/dealership.js?v=machinery-models" defer></script>
   <script src="../random-events/farm-setup.js?v=custom-events-1" defer></script>
-  <script src="../random-events/saved-farms.js?v=farm-pictures-1" defer></script>
-  <script src="farm-settings.js?v=farm-pictures-1" defer></script>
+  <script src="../random-events/saved-farms.js?v=rename-farm" defer></script>
+  <script src="farm-settings.js?v=farm-landing-1" defer></script>
   <script src="pilot.js?v=dashboard-4" defer></script>
   <link rel="stylesheet" href="farm-settings.css?v=4">
 
@@ -25,7 +25,7 @@ main p a[href]:visited {
   text-underline-offset: 0.15em;
 }
 </style>
-  <link rel="stylesheet" href="dashboard.css?v=13">
+  <link rel="stylesheet" href="dashboard.css?v=12">
 </head>
 <body>
   <header class="farm-header">
@@ -125,7 +125,6 @@ main p a[href]:visited {
         <form id="new-saved-farm" hidden>
           <label>Farm name <input name="farmName" maxlength="60" required></label>
           <label hidden>Copy setup from <select id="copy-farm"></select></label>
-          <fieldset class="farm-picture-picker" id="new-farm-pictures"><legend>Choose farm picture</legend></fieldset>
           <button>Create Farm</button>
           <button type="button" id="cancel-new-farm" hidden>Back to Your Farms</button>
           <details id="import-farm-option" hidden>
@@ -149,9 +148,6 @@ main p a[href]:visited {
           </div>
           <button class="delete-farm" id="delete-current-farm" type="button">Delete Farm</button>
         </div>
-        <details class="farm-picture-settings"><summary>Choose farm picture</summary>
-          <fieldset class="farm-picture-picker" id="edit-farm-pictures"><legend>Farm picture</legend></fieldset>
-        </details>
         <div id="setup-tabs" class="setup-tabs" aria-label="Farm setup sections"></div>
         <div id="farm-choices"></div>
         <fieldset class="farm-choices" id="tractor-options" hidden>
