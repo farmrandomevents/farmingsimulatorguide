@@ -124,6 +124,10 @@ body:has(#farmLaunch:not([hidden])) > .nav { display: none; }
     object-fit: cover;
     object-position: left top;
   }
+  main.wrap.mobile-ready #event img.event-portrait {
+    height: min(clamp(340px, 64svh, 660px), calc((100vw - 26px) * 1.5));
+    object-position: center top;
+  }
   main.wrap.mobile-ready #event .event-description {
     position: relative;
     inset: auto;

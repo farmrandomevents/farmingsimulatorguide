@@ -24,7 +24,10 @@ if(mobileTools){
   mobileTools.setAttribute('aria-expanded',String(open));
   mobileTools.textContent=open?'Hide tools':'Farm tools';
  };
- mobilePlay.addEventListener('change',renderBannerCompletion);
+ mobilePlay.addEventListener('change',()=>{
+  if(state.current?.eventId==='book-02-052')showEvent(state.current);
+  else renderBannerCompletion();
+ });
 }
 const categorySlugs=["weather", "crops-fields", "machinery", "animals", "supplies-storage", "finance", "contracts-neighbours", "dealership", "challenges", "community"];
 const cats=['Weather','Crops & Fields','Machinery','Animals','Supplies & Storage','Finance','Contracts & Neighbours','Dealership','Challenges','Community'];
@@ -460,7 +463,7 @@ function drawCats(){
    $('categories').append(wrap);
  });
 }
-function showEvent(v){if(!v)return;state.current=v;renderThumbnails();$('cat').textContent=cats[v.category].toUpperCase();$('title').textContent=v.title;const modelLabel=$('event-machinery-model');
+function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThumbnails();$('cat').textContent=cats[v.category].toUpperCase();$('title').textContent=v.title;const modelLabel=$('event-machinery-model');
  const definition=events.find(event=>event.id===v.eventId);
  const savedModels=[state.machineryModels?.[definition?.requiresMachinery]];
  if(v.category===2&&!definition?.requiresMachinery || definition?.recallSize){
@@ -483,6 +486,15 @@ function showEvent(v){if(!v)return;state.current=v;renderThumbnails();$('cat').t
  $('eventAction').classList.toggle('has-action-text',!!actionMatch);
  // Load an individual event banner by title, falling back to the category banner.
  const photo=$('photo');
+ const portrait=allowPortrait&&mobileTools&&mobilePlay.matches&&v.eventId==='book-02-052';
+ photo.classList.toggle('event-portrait',!!portrait);
+ photo.alt=v.title+' farming scene';
+ if(portrait){
+  photo.onerror=()=>showEvent(v,false);
+  photo.src='images/machinery/puncture-portrait.webp';
+  renderBannerCompletion();
+  return;
+ }
  const folder='images/'+categorySlugs[v.category]+'/';
  const fallback=folder+'event-'+v.category+'.webp';
  const slug=String(v.title||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
@@ -592,7 +604,7 @@ function showEvent(v){if(!v)return;state.current=v;renderThumbnails();$('cat').t
  }else{
   photo.src=folder+slug+'.webp';
  }
- $('photo').alt=v.title+' farming scene';renderBannerCompletion();}
+ renderBannerCompletion();}
 function findTracked(event){return event&&state.active.find(item=>eventKey(item)===eventKey(event))}
 function completeAction(event){
  const item=findTracked(event);
