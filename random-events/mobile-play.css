@@ -62,7 +62,17 @@ body:has(#farmLaunch:not([hidden])) > .nav { display: none; }
     margin: 0;
     border: 0;
     border-radius: 0;
-    background-position: center, 37% center;
+    align-content: center;
+    padding-top: env(safe-area-inset-top);
+    background: radial-gradient(ellipse at top, #1b3b2c, #071e16 70%);
+  }
+  .farm-launch::before {
+    content: '';
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    background: url('../assets/box-events.webp') center / contain no-repeat;
+    box-shadow: 0 1px #b8945266;
   }
   .farm-launch-copy {
     padding: 26px max(22px, env(safe-area-inset-right)) max(30px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
@@ -96,9 +106,8 @@ body:has(#farmLaunch:not([hidden])) > .nav { display: none; }
   .mobile-ready:has(#event-save-alert) .event-intro > div:first-child { display: none; }
 
   main.wrap.mobile-ready #event {
-    display: grid;
-    align-content: end;
-    min-height: max(480px, calc(100svh - 208px));
+    display: block;
+    min-height: 0;
     height: auto;
     aspect-ratio: auto;
     width: 100%;
@@ -110,8 +119,13 @@ body:has(#farmLaunch:not([hidden])) > .nav { display: none; }
     background: #102b20;
   }
   main.wrap.mobile-ready #event img {
-    object-position: var(--event-photo-position, 44%) top;
-    height: clamp(340px, 64svh, 660px);
+    position: static;
+    width: 100%;
+    height: auto;
+    max-height: 55svh;
+    object-fit: contain;
+    object-position: center;
+    background: #091e16;
   }
   main.wrap.mobile-ready #event .event-description {
     position: relative;
@@ -119,10 +133,10 @@ body:has(#farmLaunch:not([hidden])) > .nav { display: none; }
     width: 100%;
     height: auto;
     max-height: none;
-    margin-top: clamp(190px, 37svh, 380px);
-    padding: 50px 16px 16px !important;
+    margin: 0;
+    padding: 16px !important;
     gap: 10px;
-    background: linear-gradient(180deg, transparent, #0a2419ed 70px, #0a2419 145px);
+    background: #0a2419;
     text-shadow: 0 1px 4px #000;
   }
   main.wrap.mobile-ready #event .event-description-text { max-height: none; overflow: visible; }

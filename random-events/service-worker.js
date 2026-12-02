@@ -1,5 +1,5 @@
-const CACHE='fsg-random-events-v24-mobile-play';
-const SHELL=['./','./index.html','./homepage-style.css','./presentation.css?v=6','./random-events-style.css','./farm-setup.js?v=machinery-models','./generator.js?v=mobile-play-1','./saved-farms.js','./farm-events-start.js?v=mobile-play-1','./mobile-play.css?v=1','../assets/box-events.webp','./images/rain-tractor.webp','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png',
+const CACHE='fsg-random-events-v25-mobile-full-images';
+const SHELL=['./','./index.html','./homepage-style.css','./presentation.css?v=6','./random-events-style.css','./farm-setup.js?v=machinery-models','./generator.js?v=mobile-play-1','./saved-farms.js','./farm-events-start.js?v=mobile-play-1','./mobile-play.css?v=2','../assets/box-events.webp','./images/rain-tractor.webp','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png',
 './events/weather.js','./events/crops-fields.js','./events/machinery.js?v=machinery-models','./events/animals.js','./events/supplies-storage.js','./events/finance.js','./events/contracts-neighbours.js','./events/dealership.js?v=machinery-models','./events/challenges.js','./events/community.js'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)));self.skipWaiting();});
 self.addEventListener('activate',event=>{event.waitUntil(Promise.all([caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('fsg-random-events-')&&k!==CACHE).map(k=>caches.delete(k)))),self.clients.claim()]));});
