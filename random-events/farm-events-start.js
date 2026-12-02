@@ -1,8 +1,24 @@
 (async () => {
   'use strict';
   const id = new URLSearchParams(location.search).get('farm');
+  const launch = document.getElementById('farmLaunch');
+  const buttons = document.getElementById('launchActions');
+  const install = document.getElementById('installFarmEvents');
+  let installPrompt;
+  window.addEventListener('beforeinstallprompt', event => {
+    event.preventDefault();
+    installPrompt = event;
+    install.hidden = false;
+  });
+  install.onclick = async () => {
+    const prompt = installPrompt;
+    installPrompt = null;
+    install.hidden = true;
+    if (prompt) await prompt.prompt();
+  };
+  window.addEventListener('appinstalled', () => { install.hidden = true; });
   const generator = document.createElement('script');
-  generator.src = 'generator.js?v=tractor-heading';
+  generator.src = 'generator.js?v=mobile-play-1';
   const panel = document.createElement('p');
   panel.className = 'event-save-status';
   panel.setAttribute('role', 'status');
@@ -37,15 +53,51 @@
     const tools = document.getElementById('event-farm-tools');
     const accountLabel = document.querySelector('.header-account-label');
     accountLabel.hidden = true;
+    const mobileName = document.getElementById('mobileFarmName');
+    const lastFarmKey = 'fsg-events-last-farm:' + data.user.id;
+    function playButton(label) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'launch-primary';
+      button.textContent = label;
+      button.onclick = showGame;
+      return button;
+    }
+    function launchLink(label, href, primary = false) {
+      const link = document.createElement('a');
+      link.className = primary ? 'launch-primary' : 'mobile-secondary';
+      link.textContent = label;
+      link.href = href;
+      return link;
+    }
     function showGame() {
+      launch.hidden = true;
+      game.classList.add('mobile-ready');
+      game.id = 'farmEventsGame';
+      game.tabIndex = -1;
       tools.append(back, panel);
       accessMessage.hidden = true;
       game.hidden = false;
+      game.focus({preventScroll: true});
+      window.scrollTo(0, 0);
       document.body.append(generator);
     }
     if (!id) {
       status.textContent = '';
-      showGame();
+      accessMessage.hidden = true;
+      let lastFarm;
+      try { lastFarm = localStorage.getItem(lastFarmKey); } catch {}
+      mobileName.textContent = 'This device';
+      if (lastFarm) {
+        buttons.append(launchLink('Resume last farm', '?farm=' + encodeURIComponent(lastFarm) + '&resume=1', true));
+      } else {
+        buttons.append(launchLink('Open My Farm', '../my-farm/?activity=farm-events', true));
+      }
+      if (lastFarm) buttons.append(launchLink('Open My Farm', '../my-farm/?activity=farm-events'));
+      const localPlay = playButton('Play on this device');
+      localPlay.className = 'mobile-secondary';
+      buttons.append(localPlay);
+      buttons.hidden = false;
       return;
     }
     const farms = window.FSGSavedFarms;
@@ -54,6 +106,8 @@
     const farmName = document.getElementById('event-farm-name');
     farmName.textContent = /^\d+$/.test(farm.name) ? 'Farm ' + farm.name : farm.name;
     farmName.hidden = false;
+    mobileName.textContent = farmName.textContent;
+    try { localStorage.setItem(lastFarmKey, id); } catch {}
     let pending = null;
     let writing = false;
     let conflict = false;
@@ -81,11 +135,13 @@
         const saved = await farms.save(client, farm, 'progress', snapshot);
         if (!saved) {
           conflict = true;
+          panel.id = 'event-save-alert';
           status.textContent = 'A newer save exists on another device. Reload to open that save.';
           window.removeEventListener('beforeunload', warnBeforeLeaving);
           return;
         }
         farm = saved;
+        panel.removeAttribute('id');
         status.textContent = 'Progress saved';
         if (resetPending && pending === null) {
           window.removeEventListener('beforeunload', warnBeforeLeaving);
@@ -93,6 +149,7 @@
         }
       } catch {
         pending ??= snapshot;
+        panel.id = 'event-save-alert';
         status.textContent = 'Save failed. Stay on this page and retry.';
         retry.hidden = false;
       } finally {
@@ -118,10 +175,19 @@
       }
     };
     status.textContent = '';
-    showGame();
+    accessMessage.hidden = true;
+    if (new URLSearchParams(location.search).get('resume') === '1') {
+      showGame();
+    } else {
+      buttons.append(
+        playButton(farm.progress?.current ? 'Resume ' + farmName.textContent : 'Play ' + farmName.textContent),
+        launchLink('Edit Farm Setup', back.href)
+      );
+      buttons.hidden = false;
+    }
   } catch (error) {
     status.textContent = error?.message || 'Could not load Farm Events. Check your connection and try again.';
-    back.textContent = 'Sign in or unlock in My Farm';
+    back.textContent = 'Open My Farm';
     const demo = document.createElement('a');
     demo.href = 'demo.html';
     demo.textContent = 'Try the free demo';

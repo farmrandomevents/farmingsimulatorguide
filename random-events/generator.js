@@ -16,6 +16,16 @@ function farmDialog(message,{title='Please Confirm',confirm=false,confirmLabel='
  cancel.focus();
 }
 const $=id=>document.getElementById(id);
+const mobilePlay=window.matchMedia('(max-width: 760px)');
+const mobileTools=$('mobileTools');
+if(mobileTools){
+ mobileTools.onclick=()=>{
+  const open=$('farmEventsGame').classList.toggle('tools-open');
+  mobileTools.setAttribute('aria-expanded',String(open));
+  mobileTools.textContent=open?'Hide tools':'Farm tools';
+ };
+ mobilePlay.addEventListener('change',renderBannerCompletion);
+}
 const categorySlugs=["weather", "crops-fields", "machinery", "animals", "supplies-storage", "finance", "contracts-neighbours", "dealership", "challenges", "community"];
 const cats=['Weather','Crops & Fields','Machinery','Animals','Supplies & Storage','Finance','Contracts & Neighbours','Dealership','Challenges','Community'];
 // Test content only; revised website events will replace these entries.
@@ -318,36 +328,34 @@ function tractorModelName(tractor){
  return tractor.model.toLowerCase().startsWith(tractor.brand.toLowerCase()+' ')
   ? tractor.model : tractor.brand+' '+tractor.model;
 }
-const tractorReference=/\b(?:your (largest|smallest|oldest|newest) tractor|one of your tractors)\b/i;
-function machineKey(tractor){return 'tractor:'+state.tractorsOwned.indexOf(tractor)+':'+tractor.brand+':'+(tractor.model||'');}
-function machineOptions(event){
- if(event.requiresMachinery)return ['implement:'+event.requiresMachinery];
- const match=event.c===2&&event.template.match(tractorReference);
- if(!match&&!event.recallSize)return [];
- let candidates=state.tractorsOwned;
- if(event.recallSize)candidates=candidates.filter(t=>t.size===event.recallSize);
- const size=match&&match[1]?.toLowerCase();
- if(candidates.length&&(size==='largest'||size==='smallest')){
-  const sizes=FSGFarmSetup.tractorSizes;
-  const ranks=candidates.map(t=>sizes.indexOf(t.size));
-  const rank=size==='largest'?Math.max(...ranks):Math.min(...ranks);
-  candidates=candidates.filter(t=>sizes.indexOf(t.size)===rank);
- }
- return candidates.length?candidates.map(machineKey):['tractor:generic'];
-}
 function tractorEventVariant(event){
- const tractor=state.tractorsOwned.find(t=>machineKey(t)===event.machineKey);
- const match=event.c===2&&event.template.match(tractorReference);
- if(match&&tractor){
-  const model=tractorModelName(tractor);
-  const name=model||tractor.brand+' '+tractor.size.toLowerCase()+' tractor';
-  const possessive=match[0][0]===match[0][0].toUpperCase()?'Your ':'your ';
-  return {...event,template:event.template.replace(tractorReference,()=>possessive+name),namedTractor:true,machineryModel:model};
+ if(event.c===2 && state.tractorsOwned.length){
+  const reference=/\b(?:your (largest|smallest|oldest|newest) tractor|one of your tractors)\b/i;
+  const match=event.template.match(reference);
+  if(match){
+   let candidates=state.tractorsOwned;
+   const size=match[1]?.toLowerCase();
+   if(size==='largest'||size==='smallest'){
+    const sizes=FSGFarmSetup.tractorSizes;
+    const ranks=candidates.map(tractor=>sizes.indexOf(tractor.size));
+    const rank=size==='largest'?Math.max(...ranks):Math.min(...ranks);
+    candidates=candidates.filter(tractor=>sizes.indexOf(tractor.size)===rank);
+   }
+   // My Farm records tractor size and model, but has no age or purchase date.
+   const tractor=randomFrom(candidates);
+   const model=tractorModelName(tractor);
+   const name=model || tractor.brand+' '+tractor.size.toLowerCase()+' tractor';
+   const possessive=match[0][0]===match[0][0].toUpperCase()?'Your ':'your ';
+   return {...event,template:event.template.replace(reference,()=>possessive+name),namedTractor:true,machineryModel:model};
+  }
  }
- if(event.recallSize&&tractor){
+ if(event.recallSize){
+  const tractor=randomFrom(state.tractorsOwned.filter(item=>item.size===event.recallSize));
   const template=event.template.replaceAll('{brand}',tractor.brand);
   const model=tractorModelName(tractor);
-  return {...event,t:event.t.replace('{brand}',tractor.brand),machineryModel:model,template:model?template.replace('Take the tractor to the dealership.',()=> 'Take your '+model+' to the dealership.'):template};
+  return {...event,t:event.t.replace('{brand}',tractor.brand),machineryModel:model,template:model
+   ? template.replace('Take the tractor to the dealership.',()=> 'Take your '+model+' to the dealership.')
+   : template};
  }
  if(!event.brandOffers)return event;
  const installed=event.brandOffers.filter(offer=>offer.pack&&state.dealershipPacks.includes(offer.pack));
@@ -364,7 +372,7 @@ function machineryModelVariant(event){
  const template=event.template.replace(reference, match=>match.slice(0,5)+model);
  return {...event,template,machineryModel:model,machineryActionMigrated:true};
 }
-function instantiate(e){e=machineryModelVariant(tractorEventVariant(e));const crop=e.c===1?cropEventDescription(e):null;const dur=isPendingOffer(e)?null:durationFor(e);const amount=e.amounts?randomFrom(e.amounts):null;const animal=e.id==='weather-2026-20'?randomFrom(state.animalsOwned):null;const variant=e.weatherAddition?weatherVariant(e):null;const species=e.c===3?animalEventSpecies(e):null;const claim=e.id==='weather-2026-29'?availableInsuranceClaim():null;const description=crop?crop.description:(e.c===3?animalEventDescription(e,species):(claim?(claim.large?'Following a further inspection of the recent weather damage, your insurer has identified additional damage and approved a higher settlement than originally anticipated.':'Your insurer has completed its assessment of the recent weather damage and approved a partial settlement towards the repair costs.')+'\n\nGOOD NEWS: Your farm has received £'+claim.amount.toLocaleString('en-GB')+'.':(variant?.description||e.template))).replace('{animal}',animal?animal.toLowerCase():'livestock');if(claim)claim.claimed=true;return {id:`event-${Date.now()}-${++state.sequence}`,eventId:e.id,machineKey:e.machineKey,machineryModel:e.machineryModel,machineryActionMigrated:e.namedTractor||e.machineryActionMigrated||undefined,title:claim?'Insurance Claim Successful':variant?.title||e.t,category:e.c,photo:e.p,animalSpecies:e.requiresMultipleAnimalTypes?null:(species||variant?.animalSpecies||animal||null),description:naturalDurationSentence(description.replace('{duration}',dur?.label||'').replace('{amount}',amount===null?'':amount.toLocaleString('en-GB'))),duration:crop?crop.duration:dur,eventType:e.eventType||null,pendingOffer:isPendingOffer(e),completed:false,remaining:(crop?crop.duration:dur)?.total||0,total:(crop?crop.duration:dur)?.total||0,created:state.calendar?{...state.calendar}:null,finished:null,restrictedProducts:variant?.restrictedProducts||[],requiredProduct:variant?.requiredProduct||null};}
+function instantiate(e){e=machineryModelVariant(tractorEventVariant(e));const crop=e.c===1?cropEventDescription(e):null;const dur=isPendingOffer(e)?null:durationFor(e);const amount=e.amounts?randomFrom(e.amounts):null;const animal=e.id==='weather-2026-20'?randomFrom(state.animalsOwned):null;const variant=e.weatherAddition?weatherVariant(e):null;const species=e.c===3?animalEventSpecies(e):null;const claim=e.id==='weather-2026-29'?availableInsuranceClaim():null;const description=crop?crop.description:(e.c===3?animalEventDescription(e,species):(claim?(claim.large?'Following a further inspection of the recent weather damage, your insurer has identified additional damage and approved a higher settlement than originally anticipated.':'Your insurer has completed its assessment of the recent weather damage and approved a partial settlement towards the repair costs.')+'\n\nGOOD NEWS: Your farm has received £'+claim.amount.toLocaleString('en-GB')+'.':(variant?.description||e.template))).replace('{animal}',animal?animal.toLowerCase():'livestock');if(claim)claim.claimed=true;return {id:`event-${Date.now()}-${++state.sequence}`,eventId:e.id,machineryModel:e.machineryModel,machineryActionMigrated:e.namedTractor||e.machineryActionMigrated||undefined,title:claim?'Insurance Claim Successful':variant?.title||e.t,category:e.c,photo:e.p,animalSpecies:e.requiresMultipleAnimalTypes?null:(species||variant?.animalSpecies||animal||null),description:naturalDurationSentence(description.replace('{duration}',dur?.label||'').replace('{amount}',amount===null?'':amount.toLocaleString('en-GB'))),duration:crop?crop.duration:dur,eventType:e.eventType||null,pendingOffer:isPendingOffer(e),completed:false,remaining:(crop?crop.duration:dur)?.total||0,total:(crop?crop.duration:dur)?.total||0,created:state.calendar?{...state.calendar}:null,finished:null,restrictedProducts:variant?.restrictedProducts||[],requiredProduct:variant?.requiredProduct||null};}
 
 // FS25 standard seasonal-growth calendar (month indices, Jan=0).
 // Approximate planting and harvest windows: use the active crop selections rather
@@ -452,7 +460,7 @@ function drawCats(){
    $('categories').append(wrap);
  });
 }
-function showEvent(v){if(!v)return;state.current=v;renderThumbnails();$('cat').textContent=cats[v.category].toUpperCase()+' • RANDOM EVENT';$('title').textContent=v.title;const modelLabel=$('event-machinery-model');
+function showEvent(v){if(!v)return;state.current=v;renderThumbnails();$('cat').textContent=cats[v.category].toUpperCase();$('title').textContent=v.title;const modelLabel=$('event-machinery-model');
  const definition=events.find(event=>event.id===v.eventId);
  const savedModels=[state.machineryModels?.[definition?.requiresMachinery]];
  if(v.category===2&&!definition?.requiresMachinery || definition?.recallSize){
@@ -478,7 +486,10 @@ function showEvent(v){if(!v)return;state.current=v;renderThumbnails();$('cat').t
  const folder='images/'+categorySlugs[v.category]+'/';
  const fallback=folder+'event-'+v.category+'.webp';
  const slug=String(v.title||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
- photo.onerror=()=>{photo.onerror=null;photo.src=fallback;};
+ photo.onerror=()=>{
+  if(photo.getAttribute('src')===fallback){photo.onerror=null;photo.src='images/rain-tractor.webp';}
+  else photo.src=fallback;
+ };
  // Machinery-specific scenes, with a small pool of appropriate alternatives.
  // Choose per generated event so reopening the same event doesn't shuffle its image.
  const machineryPhotos={
@@ -563,7 +574,10 @@ function showEvent(v){if(!v)return;state.current=v;renderThumbnails();$('cat').t
   const banner=Object.keys(specificBanners).find(key=>specificBanners[key].includes(bookNumber));
   if(v.category===4 && banner){
    photo.onerror=()=>{
-    photo.onerror=()=>{photo.onerror=null;photo.src=fallback;};
+    photo.onerror=()=>{
+  if(photo.getAttribute('src')===fallback){photo.onerror=null;photo.src='images/rain-tractor.webp';}
+  else photo.src=fallback;
+ };
     photo.src='images/'+banner+'.webp';
    };
   }
@@ -592,15 +606,31 @@ function renderBannerCompletion(){
  const heading=$('eventActionHeading');
  const hint=$('eventActionHint');
  const item=findTracked(state.current);
- const completed=!!item?.completed&&item.eventType!=='info';
+ const phone=!!mobileTools&&mobilePlay.matches;
+ const manualCard=phone&&state.current&&!state.tracking&&state.current.eventType!=='info';
+ const completed=(!!item?.completed&&item.eventType!=='info')||!!(manualCard&&state.current.completed);
  const hasAction=$('eventAction').classList.contains('has-action-text');
  // Information-only events are automatically completed; show their status clearly.
  const informational=state.current?.eventType==='info';
  const canComplete=!!(item&&!item.completed&&(item.actionRequired||item.earlyChoice));
  const inProgress=!!(item&&!item.completed&&!canComplete);
- completeButton.hidden=!canComplete;
- completeButton.textContent=item?.pendingOffer?'Apply Offer When Used':item?.actionRequired&&item.total>0?'Confirm Action':'Mark as Completed';
- completeButton.onclick=canComplete?()=>completeAction(item):null;
+ const manualComplete=manualCard&&!state.current.completed;
+ completeButton.hidden=!(canComplete||manualComplete);
+ completeButton.textContent=item?.pendingOffer?'Apply Offer When Used':item?.actionRequired&&item.total>0?'Confirm Action':phone?'Complete':'Mark as Completed';
+ completeButton.onclick=(canComplete||manualComplete)?()=>{
+  if(canComplete)completeAction(item);
+  else {
+   const key=eventKey(state.current);
+   state.current.completed=true;
+   for(const event of state.periodEvents){
+    if(eventKey(event)===key)event.completed=true;
+   }
+   persist();
+   renderBannerCompletion();
+  }
+  if(phone)advanceMobileCard();
+ }:null;
+ renderMobileProgress();
  box.hidden=!(canComplete||completed||inProgress||hasAction);
  box.classList.toggle('is-completed',completed);
  box.classList.toggle('is-in-progress',inProgress);
@@ -639,6 +669,39 @@ function renderThumbnails(){
  $('carouselControls').hidden=list.length<2;
  const index=Math.max(0,list.findIndex(event=>state.current&&eventKey(event)===eventKey(state.current)));
  $('eventPosition').textContent=`Event ${index+1} of ${list.length}`;
+}
+function renderMobileProgress(){
+ const progress=$('mobileProgress');
+ if(!progress)return;
+ const list=browsableEvents();
+ progress.hidden=list.length===0;
+ if(!list.length)return;
+ const handled=list.filter(isMobileEventHandled).length;
+ $('mobileProgressBar').max=list.length;
+ $('mobileProgressBar').value=handled;
+ $('mobileProgressLabel').textContent=handled+' of '+list.length+' handled';
+}
+function isMobileEventHandled(event){
+ if(event.eventType==='info')return true;
+ const item=findTracked(event);
+ return item?item.completed||(!item.actionRequired&&!item.earlyChoice):event.completed;
+}
+function focusMobileEvent(){
+ $('title').tabIndex=-1;
+ $('title').focus({preventScroll:true});
+ window.scrollTo(0,0);
+}
+function advanceMobileCard(){
+ const list=browsableEvents();
+ const index=list.findIndex(event=>eventKey(event)===eventKey(state.current));
+ const next=list[index+1]||list.slice(0,index).find(event=>!isMobileEventHandled(event));
+ if(next){
+  showEvent(next);
+  persist();
+  focusMobileEvent();
+ }else {
+  $('generate').focus();
+ }
 }
 function shiftEvent(direction){
  const list=browsableEvents();
@@ -719,32 +782,19 @@ function generate(){
  // Monthly uniqueness applies within the current month, including events already generated.
  // An existing batch is never extended by another click in the same scheduled period.
  const chosen=[];
- const occupied=new Set((state.active||[]).filter(a=>!a.completed).map(a=>a.machineKey).filter(Boolean));
- // Older saves lack machine keys; reserve matching named machinery conservatively.
- for(const a of (state.active||[]).filter(a=>!a.completed&&!a.machineKey)){
-  const definition=events.find(e=>e.id===a.eventId);
-  if(!definition)continue;
-  for(const key of machineOptions(definition)){
-   const tractor=state.tractorsOwned.find(t=>machineKey(t)===key);
-   if(!a.machineryModel||!tractor||tractorModelName(tractor)===a.machineryModel)occupied.add(key);
-  }
- }
  for(let i=0;i<count;i++){
    const hasNamedDealerEvent=chosen.some(e=>e.recallSize||e.brandOffers);
    const candidates=pool.filter(e=>
      (!(e.recallSize||e.brandOffers)||!hasNamedDealerEvent)&&
      (!e.conflictGroup||!chosen.some(c=>c.conflictGroup===e.conflictGroup))&&
      !(e.c===0&&chosen.some(c=>c.c===0&&weatherCooldownFamily(c)===weatherCooldownFamily(e)))&&
-     compatibleWithBatch(e,chosen)&&(!machineOptions(e).length||machineOptions(e).some(k=>!occupied.has(k))));
+     compatibleWithBatch(e,chosen));
    // Prefer a variety of event categories. Do not fill the month with weather.
    const unrepresented=candidates.filter(e=>!chosen.some(c=>c.c===e.c));
    const preferred=unrepresented.length?unrepresented:candidates;
    const next=chooseUnique(preferred,[...seen,...chosen.map(e=>e.id)]);
    if(!next)break;
-   const options=machineOptions(next).filter(k=>!occupied.has(k));
-   const key=options.length?randomFrom(options):null;
-   if(key)occupied.add(key);
-   chosen.push({...next,machineKey:key});
+   chosen.push(next);
  }
  if(!chosen.length){$('status').textContent='No unused eligible events remain this month. Advance the calendar or select more categories.';return;}
  state.periodEvents=chosen.map(e=>{markSeen(e);recordWeatherIncident(e);if(!state.tracking||!state.calendar)state.used.push(e.id);const v=instantiate(e);autoTrack(v);return v});
@@ -754,7 +804,11 @@ function generate(){
  $('status').textContent=state.periodEvents.length<count?`${state.periodEvents.length} of ${count} events generated: only ${state.periodEvents.length} different eligible events remain this month. Select more categories or advance the calendar.`:`${state.periodEvents.length} different event${state.periodEvents.length===1?'':'s'} generated together. Use Previous and Next to see each one. Farm date unchanged.`;
  return true;
 }
-$('generate').onclick=mainGoldAction;$('sticky').onclick=()=>{mainGoldAction();$('event').scrollIntoView({behavior:'smooth',block:'center'})};
+$('generate').onclick=()=>{
+ const previous=state.current;
+ mainGoldAction();
+ if(mobileTools&&mobilePlay.matches&&state.current&&state.current!==previous)focusMobileEvent();
+};$('sticky').onclick=()=>{mainGoldAction();$('event').scrollIntoView({behavior:'smooth',block:'center'})};
 $('hideCats').onclick=()=>{state.categoriesOpen=!state.categoriesOpen;persist();drawCats()};
 $('all').onclick=()=>{state.selected=state.selected.length===cats.length?[]:cats.map((_,i)=>i);persist();drawCats();renderSchedule()};
 function fillSelect(id,opts){const el=$(id);el.replaceChildren();opts.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;el.append(o)})}
@@ -865,6 +919,7 @@ function syncCleanLayout(){
  $('historyDetails').hidden=!hasFarm;
  $('compactFarmDate').parentElement.hidden=true;
  $('compactFarmDate').textContent=hasFarm?`${months[state.calendar.month]} — Year ${(state.calendar.year||0)+1} · Day ${state.calendar.day} of ${state.calendar.daysPerMonth}`:'YOUR FARM · Set up your calendar';
+ if($('mobileFarmDate'))$('mobileFarmDate').textContent=hasFarm?dateLabel(state.calendar):'';
  updateGoldLabel();
  renderThumbnails();
  renderBannerCompletion();

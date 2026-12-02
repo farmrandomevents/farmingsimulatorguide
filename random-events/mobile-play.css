@@ -1,0 +1,158 @@
+.farm-launch {
+  display: grid;
+  align-items: end;
+  width: min(100% - 32px, 1140px);
+  min-height: clamp(590px, 76svh, 780px);
+  margin: 22px auto;
+  border: 1px solid #b8945266;
+  border-radius: 20px;
+  overflow: hidden;
+  background: linear-gradient(0deg, #071e16 5%, #071e16eb 20%, #071e1660 52%, transparent 83%),
+    url('../assets/box-events.webp') 44% 35% / cover no-repeat, #071e16;
+}
+.farm-launch-copy {
+  width: min(100%, 640px);
+  padding: clamp(24px, 5vw, 62px);
+  font: 500 1rem/1.5 system-ui, sans-serif;
+}
+.launch-guide, .mobile-back {
+  color: #f4cf81;
+  text-decoration: none;
+  font-weight: 700;
+}
+.farm-launch h1 {
+  color: #fff6df;
+  font: 700 clamp(3rem, 10vw, 6rem)/1 Georgia, serif;
+  margin: .2em 0;
+  text-wrap: balance;
+}
+.launch-description { max-width: 33ch; color: #f0ede0; margin: 0 0 1rem; }
+.farm-launch .event-access-message { margin: 0; padding: 0; }
+.launch-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.launch-primary, .mobile-secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 9px 15px;
+  border: 1px solid #cba968;
+  border-radius: 8px;
+  font: 700 .9rem/1.25 system-ui, sans-serif;
+  text-decoration: none;
+}
+.launch-primary { background: #f1c775; color: #172a1d; }
+.mobile-secondary { background: #132f23; color: #ffe5a9; }
+.launch-primary:hover { background: #ffdc98; }
+.mobile-secondary:hover { background: #234936; }
+#installFarmEvents { margin-top: 12px; }
+.mobile-game-bar, #mobileProgress { display: none; }
+#status:empty { display: none; }
+body:has(#farmLaunch:not([hidden])) #sticky,
+body:has(#farmLaunch:not([hidden])) > .account-header,
+body:has(#farmLaunch:not([hidden])) > .nav { display: none; }
+
+@media (max-width: 760px) {
+  body:has(#farmLaunch) > .account-header,
+  body:has(#farmLaunch) > .nav,
+  body:has(#farmLaunch) #sticky { display: none; }
+
+  .farm-launch {
+    width: 100%;
+    min-height: 100svh;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background-position: center, 37% center;
+  }
+  .farm-launch-copy {
+    padding: 26px max(22px, env(safe-area-inset-right)) max(30px, env(safe-area-inset-bottom)) max(22px, env(safe-area-inset-left));
+  }
+  .launch-actions > :first-child { width: 100%; min-height: 52px; }
+
+  main.wrap.mobile-ready {
+    padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+      max(18px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    font-family: system-ui, sans-serif;
+  }
+  .mobile-game-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 2px 2px 9px;
+  }
+  .mobile-game-bar > div { display: grid; gap: 2px; min-width: 0; }
+  .mobile-game-bar strong { overflow-wrap: anywhere; font-size: 1.02rem; line-height: 1.2; }
+  .mobile-game-bar button { flex: 0 0 auto; }
+  .mobile-back, #mobileFarmDate { font-size: .78rem; }
+  .mobile-back { width: fit-content; padding-block: 4px; }
+  #mobileFarmDate { color: #e1d6be; }
+  .mobile-ready .event-intro { display: none; }
+  .mobile-ready:not(.tools-open) #mobileFarmTools,
+  .mobile-ready:not(.tools-open) #categorySettings { display: none; }
+  .mobile-ready.tools-open .event-intro { display: flex; }
+  .mobile-ready.tools-open .event-intro > div:first-child { display: none; }
+  .mobile-ready:has(#event-save-alert) .event-intro { display: flex; }
+  .mobile-ready:has(#event-save-alert) .event-intro > div:first-child { display: none; }
+
+  main.wrap.mobile-ready #event {
+    display: grid;
+    align-content: end;
+    min-height: max(480px, calc(100svh - 208px));
+    height: auto;
+    aspect-ratio: auto;
+    width: 100%;
+    margin: 0;
+    border: 1px solid #c6a36b99;
+    border-radius: 15px !important;
+    overflow: hidden;
+    isolation: isolate;
+    background: #102b20;
+  }
+  main.wrap.mobile-ready #event img {
+    object-position: var(--event-photo-position, 44%) top;
+    height: clamp(340px, 64svh, 660px);
+  }
+  main.wrap.mobile-ready #event .event-description {
+    position: relative;
+    inset: auto;
+    width: 100%;
+    height: auto;
+    max-height: none;
+    margin-top: clamp(190px, 37svh, 380px);
+    padding: 50px 16px 16px !important;
+    gap: 10px;
+    background: linear-gradient(180deg, transparent, #0a2419ed 70px, #0a2419 145px);
+    text-shadow: 0 1px 4px #000;
+  }
+  main.wrap.mobile-ready #event .event-description-text { max-height: none; overflow: visible; }
+  main.wrap.mobile-ready #event .eyebrow {
+    color: #ffd78b;
+    margin-bottom: 6px;
+    font-size: .73rem;
+    letter-spacing: .09em;
+  }
+  main.wrap.mobile-ready #event h2 { font: 700 clamp(1.6rem, 6vw, 2.35rem)/1.07 Georgia, serif; }
+  main.wrap.mobile-ready #event p, main.wrap.mobile-ready #event .fsg-event-action-text {
+    font-size: .96rem;
+    line-height: 1.45;
+  }
+  main.wrap.mobile-ready #event .fsg-event-action { padding: 10px 12px; }
+  main.wrap.mobile-ready #event #bannerComplete {
+    width: 100%;
+    min-height: 50px;
+    text-shadow: none;
+    color: #172a1d;
+    background: #f1c775;
+    font-size: .97rem;
+  }
+  main.wrap.mobile-ready #event #bannerComplete:hover { background: #ffdc98; }
+  #mobileProgress { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px; margin: 6px 2px; }
+  #mobileProgressLabel { font: 600 .75rem/1.25 system-ui, sans-serif; color: #e1d6be; }
+  #mobileProgressBar { width: 100%; height: 7px; accent-color: #e9be6b; }
+  .mobile-ready #generate { min-height: 48px; }
+  .mobile-ready #carouselControls { margin-block: 6px; }
+  .mobile-ready #carouselControls button { padding-inline: 10px; }
+  .mobile-ready #categorySettings .categories { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mobile-ready #categorySettings .category { min-height: 48px; }
+}
