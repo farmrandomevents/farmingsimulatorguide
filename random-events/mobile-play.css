@@ -106,21 +106,28 @@
   main.wrap.mobile-ready #event {
     display: grid;
     align-content: end;
-    min-height: max(480px, calc(100svh - 208px));
+    min-height: 100vh;
+    min-height: 100svh;
     height: auto;
     aspect-ratio: auto;
-    width: 100%;
-    margin: 0;
-    border: 1px solid #c6a36b99;
-    border-radius: 15px !important;
+    width: 100vw;
+    max-width: none;
+    margin: 0 calc(50% - 50vw);
+    border: 0;
+    border-radius: 0 !important;
     overflow: hidden;
     isolation: isolate;
     background: #102b20;
   }
-  main.wrap.mobile-ready #event img {
-    height: min(clamp(340px, 64svh, 660px), calc((100vw - 26px) * 1.5));
+  main.wrap.mobile-ready #event > #photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-height: none;
     object-fit: cover;
-    object-position: center top;
+    object-position: center;
+    touch-action: pan-y;
   }
   main.wrap.mobile-ready #event .event-description {
     position: relative;
@@ -128,10 +135,10 @@
     width: 100%;
     height: auto;
     max-height: none;
-    margin-top: clamp(190px, 37svh, 380px);
-    padding: 50px 16px 16px !important;
+    margin-top: 42svh;
+    padding: 76px max(16px, env(safe-area-inset-right)) 20px max(16px, env(safe-area-inset-left)) !important;
     gap: 10px;
-    background: linear-gradient(180deg, transparent, #0a2419ed 70px, #0a2419 145px);
+    background: linear-gradient(180deg, transparent, #081d14c9 76px, #081d14ed);
     text-shadow: 0 1px 4px #000;
   }
   main.wrap.mobile-ready #event .event-description-text { max-height: none; overflow: visible; }
