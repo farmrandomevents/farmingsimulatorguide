@@ -649,7 +649,13 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
  const customPortrait={
   'book-02-052':'images/machinery/puncture-portrait.webp',
   'book-09-276':'images/mobile/community/harvest-supper-portrait.webp?v=5',
-  'book-09-276':'images/mobile/community/harvest-supper-portrait.webp?v=5',
+  'book-07-217':'images/mobile/dealership/implement-demo.webp?v=8',
+  'book-07-232':'images/mobile/dealership/vintage-tractor.webp?v=8',
+  'book-07-237':'images/mobile/dealership/implement-demo.webp?v=8',
+  'weather-2026-01':'images/mobile/weather/severe-flooding.webp?v=8',
+  'weather-2026-23':'images/mobile/supplies-storage/supplier-delivery.webp?v=8',
+  'weather-2026-24':'images/mobile/supplies-storage/feed-bale-store.webp?v=8',
+  'weather-2026-29':'images/mobile/weather/insurance-claim-successful.webp?v=8',
   'book-02-054':'images/mobile/machinery/overheating-portrait.webp?v=5'
  }[v.eventId];
  const portrait=Boolean(allowPortrait&&phone&&customPortrait);
@@ -676,8 +682,6 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
   'book-02-051':['engine','workshop'],
   'book-02-052':['puncture'],
   'book-02-053':['engine','workshop'],
-  'book-09-276':'images/mobile/community/harvest-supper-portrait.webp?v=5',
-  'book-09-276':'images/mobile/community/harvest-supper-portrait.webp?v=5',
   'book-02-054':['engine'],
   'book-02-055':['harvester'],
   'book-02-056':['seeder'],
@@ -765,7 +769,7 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
  const paths=[...new Set([bannerPath,secondaryPath,fallback,phone?'images/rain-tractor.webp':null].filter(Boolean))];
  const sources=paths.flatMap(path=>{
   const relative=path.slice('images/'.length);
-  return phone&&mobileEventImages.has(relative)?['images/mobile/'+relative+'?v=7',path]:[path];
+  return phone&&mobileEventImages.has(relative)?['images/mobile/'+relative+'?v=8',path]:[path];
  });
  function loadNextPhoto(){
   const next=sources.shift();
