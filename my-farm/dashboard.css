@@ -168,3 +168,25 @@ body > main { width: auto; max-width: 64rem; }
   #setup-tabs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .farm-setup-title { min-height: 7.5rem; }
 }
+
+body:has(#random-events-farm:not([hidden]) #existing-farms:not([hidden])) {
+  min-height: 100vh;
+  background: radial-gradient(ellipse at 50% 12rem, #626845, transparent 68rem),
+    linear-gradient(#384a31, #09291e 85%);
+}
+#farm-cards .farm-card {
+  overflow: hidden;
+  background: #17392b;
+}
+#farm-cards .farm-card::before {
+  content: "";
+  flex: 0 0 calc(100% + 2rem);
+  height: clamp(5rem, 12vw, 8rem);
+  margin: -1rem -1rem .25rem;
+  background: url("../assets/contact-farmyard.webp") center 53% / cover #285241;
+  border-bottom: 1px solid #a78850;
+}
+#farm-cards .farm-card:nth-child(even)::before {
+  background-image: url("../random-events/images/fields.webp");
+  background-position: center 57%;
+}
