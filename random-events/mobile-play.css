@@ -1,57 +1,55 @@
-.farm-launch {
-  display: grid;
-  align-items: end;
-  width: min(100% - 32px, 1140px);
-  min-height: clamp(590px, 76svh, 780px);
-  margin: 22px auto;
-  border: 1px solid #b8945266;
-  border-radius: 20px;
-  overflow: hidden;
-  background: linear-gradient(0deg, #071e16 5%, #071e16eb 20%, #071e1660 52%, transparent 83%),
-    url('../assets/box-events.webp') 44% 35% / cover no-repeat, #071e16;
-}
-.farm-launch-copy {
-  width: min(100%, 640px);
-  padding: clamp(24px, 5vw, 62px);
-  font: 500 1rem/1.5 system-ui, sans-serif;
-}
-.launch-guide, .mobile-back {
-  color: #f4cf81;
-  text-decoration: none;
-  font-weight: 700;
-}
-.farm-launch h1 {
-  color: #fff6df;
-  font: 700 clamp(3rem, 10vw, 6rem)/1 Georgia, serif;
-  margin: .2em 0;
-  text-wrap: balance;
-}
-.launch-description { max-width: 33ch; color: #f0ede0; margin: 0 0 1rem; }
-.farm-launch .event-access-message { margin: 0; padding: 0; }
-.launch-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-.launch-primary, .mobile-secondary {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 44px;
-  padding: 9px 15px;
-  border: 1px solid #cba968;
-  border-radius: 8px;
-  font: 700 .9rem/1.25 system-ui, sans-serif;
-  text-decoration: none;
-}
-.launch-primary { background: #f1c775; color: #172a1d; }
-.mobile-secondary { background: #132f23; color: #ffe5a9; }
-.launch-primary:hover { background: #ffdc98; }
-.mobile-secondary:hover { background: #234936; }
-#installFarmEvents { margin-top: 12px; }
 .mobile-game-bar, #mobileProgress { display: none; }
-#status:empty { display: none; }
-body:has(#farmLaunch:not([hidden])) #sticky,
-body:has(#farmLaunch:not([hidden])) > .account-header,
-body:has(#farmLaunch:not([hidden])) > .nav { display: none; }
+.category-settings, #mobileFarmTools { display: contents; }
 
-@media (max-width: 760px) {
+@media (max-width: 760px) and (pointer: coarse) {
+  .farm-launch {
+    display: grid;
+    align-items: end;
+    width: min(100% - 32px, 1140px);
+    min-height: clamp(590px, 76svh, 780px);
+    margin: 22px auto;
+    border: 1px solid #b8945266;
+    border-radius: 20px;
+    overflow: hidden;
+    background: linear-gradient(0deg, #071e16 5%, #071e16eb 20%, #071e1660 52%, transparent 83%),
+      url('../assets/box-events.webp') 44% 35% / cover no-repeat, #071e16;
+  }
+  .farm-launch-copy {
+    width: min(100%, 640px);
+    padding: clamp(24px, 5vw, 62px);
+    font: 500 1rem/1.5 system-ui, sans-serif;
+  }
+  .launch-guide, .mobile-back {
+    color: #f4cf81;
+    text-decoration: none;
+    font-weight: 700;
+  }
+  .farm-launch h1 {
+    color: #fff6df;
+    font: 700 clamp(3rem, 10vw, 6rem)/1 Georgia, serif;
+    margin: .2em 0;
+    text-wrap: balance;
+  }
+  .launch-description { max-width: 33ch; color: #f0ede0; margin: 0 0 1rem; }
+  .farm-launch .event-access-message { margin: 0; padding: 0; }
+  .launch-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .launch-primary, .mobile-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 9px 15px;
+    border: 1px solid #cba968;
+    border-radius: 8px;
+    font: 700 .9rem/1.25 system-ui, sans-serif;
+    text-decoration: none;
+  }
+  .launch-primary { background: #f1c775; color: #172a1d; }
+  .mobile-secondary { background: #132f23; color: #ffe5a9; }
+  .launch-primary:hover { background: #ffdc98; }
+  .mobile-secondary:hover { background: #234936; }
+  #installFarmEvents { margin-top: 12px; }
+  #status:empty { display: none; }
   body:has(#farmLaunch) > .account-header,
   body:has(#farmLaunch) > .nav,
   body:has(#farmLaunch) #sticky { display: none; }
@@ -138,7 +136,6 @@ body:has(#farmLaunch:not([hidden])) > .nav { display: none; }
     padding: 50px 16px 16px !important;
     gap: 10px;
     background: linear-gradient(180deg, transparent, #0a2419ed 70px, #0a2419 145px);
-    text-shadow: 0 1px 4px #000;
     text-shadow: 0 1px 4px #000;
   }
   main.wrap.mobile-ready #event .event-description-text { max-height: none; overflow: visible; }

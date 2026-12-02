@@ -4,8 +4,14 @@
   const launch = document.getElementById('farmLaunch');
   const buttons = document.getElementById('launchActions');
   const install = document.getElementById('installFarmEvents');
+  const phone = window.matchMedia('(max-width: 760px) and (pointer: coarse)').matches;
+  const accessMessage = document.getElementById('event-access-message');
+  if (phone) launch.hidden = false;
+  else launch.after(accessMessage);
+
   let installPrompt;
   window.addEventListener('beforeinstallprompt', event => {
+    if (!phone) return;
     event.preventDefault();
     installPrompt = event;
     install.hidden = false;
@@ -18,7 +24,7 @@
   };
   window.addEventListener('appinstalled', () => { install.hidden = true; });
   const generator = document.createElement('script');
-  generator.src = 'generator.js?v=portrait-trial-1';
+  generator.src = 'generator.js?v=mobile-cards-1';
   const panel = document.createElement('p');
   panel.className = 'event-save-status';
   panel.setAttribute('role', 'status');
@@ -27,7 +33,6 @@
   back.className = 'event-farm-link';
   back.href = id ? '../my-farm/?farm=' + encodeURIComponent(id) + '#random-events-farm' : '../my-farm/';
   back.textContent = id ? 'Edit Farm Setup' : 'Open My Farm';
-  const accessMessage = document.getElementById('event-access-message');
   accessMessage.append(panel, back);
   panel.append(status);
   status.textContent = 'Checking book access…';
@@ -72,22 +77,26 @@
     }
     function showGame() {
       launch.hidden = true;
-      game.classList.add('mobile-ready');
-      game.id = 'farmEventsGame';
-      game.tabIndex = -1;
       tools.append(back, panel);
       accessMessage.hidden = true;
       game.hidden = false;
-      game.focus({preventScroll: true});
-      window.scrollTo(0, 0);
+      if (phone) {
+        game.tabIndex = -1;
+        game.focus({preventScroll: true});
+        window.scrollTo(0, 0);
+      }
       document.body.append(generator);
     }
     if (!id) {
       status.textContent = '';
+      mobileName.textContent = 'This device';
+      if (!phone) {
+        showGame();
+        return;
+      }
       accessMessage.hidden = true;
       let lastFarm;
       try { lastFarm = localStorage.getItem(lastFarmKey); } catch {}
-      mobileName.textContent = 'This device';
       if (lastFarm) {
         buttons.append(launchLink('Resume last farm', '?farm=' + encodeURIComponent(lastFarm) + '&resume=1', true));
       } else {
@@ -176,7 +185,7 @@
     };
     status.textContent = '';
     accessMessage.hidden = true;
-    if (new URLSearchParams(location.search).get('resume') === '1') {
+    if (!phone || new URLSearchParams(location.search).get('resume') === '1') {
       showGame();
     } else {
       buttons.append(
@@ -187,7 +196,7 @@
     }
   } catch (error) {
     status.textContent = error?.message || 'Could not load Farm Events. Check your connection and try again.';
-    back.textContent = 'Open My Farm';
+    back.textContent = phone ? 'Open My Farm' : 'Sign in or unlock in My Farm';
     const demo = document.createElement('a');
     demo.href = 'demo.html';
     demo.textContent = 'Try the free demo';

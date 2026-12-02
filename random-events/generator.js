@@ -16,7 +16,7 @@ function farmDialog(message,{title='Please Confirm',confirm=false,confirmLabel='
  cancel.focus();
 }
 const $=id=>document.getElementById(id);
-const mobilePlay=window.matchMedia('(max-width: 760px)');
+const mobilePlay=window.matchMedia('(max-width: 760px) and (pointer: coarse)');
 const mobileTools=$('mobileTools');
 if(mobileTools){
  mobileTools.onclick=()=>{
@@ -499,8 +499,9 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
  const fallback=folder+'event-'+v.category+'.webp';
  const slug=String(v.title||'').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
  photo.onerror=()=>{
-  if(photo.getAttribute('src')===fallback){photo.onerror=null;photo.src='images/rain-tractor.webp';}
-  else photo.src=fallback;
+  if(photo.getAttribute('src')!==fallback){photo.src=fallback;return;}
+  photo.onerror=null;
+  if(mobileTools&&mobilePlay.matches)photo.src='images/rain-tractor.webp';
  };
  // Machinery-specific scenes, with a small pool of appropriate alternatives.
  // Choose per generated event so reopening the same event doesn't shuffle its image.
@@ -586,10 +587,7 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
   const banner=Object.keys(specificBanners).find(key=>specificBanners[key].includes(bookNumber));
   if(v.category===4 && banner){
    photo.onerror=()=>{
-    photo.onerror=()=>{
-  if(photo.getAttribute('src')===fallback){photo.onerror=null;photo.src='images/rain-tractor.webp';}
-  else photo.src=fallback;
- };
+    photo.onerror=()=>{photo.onerror=null;photo.src=fallback;};
     photo.src='images/'+banner+'.webp';
    };
   }
@@ -619,7 +617,7 @@ function renderBannerCompletion(){
  const hint=$('eventActionHint');
  const item=findTracked(state.current);
  const phone=!!mobileTools&&mobilePlay.matches;
- const manualCard=phone&&state.current&&!state.tracking&&state.current.eventType!=='info';
+ const manualCard=phone&&state.current&&!item&&!state.tracking&&state.current.eventType!=='info';
  const completed=(!!item?.completed&&item.eventType!=='info')||!!(manualCard&&state.current.completed);
  const hasAction=$('eventAction').classList.contains('has-action-text');
  // Information-only events are automatically completed; show their status clearly.
@@ -706,7 +704,7 @@ function focusMobileEvent(){
 function advanceMobileCard(){
  const list=browsableEvents();
  const index=list.findIndex(event=>eventKey(event)===eventKey(state.current));
- const next=list[index+1]||list.slice(0,index).find(event=>!isMobileEventHandled(event));
+ const next=[...list.slice(index+1),...list.slice(0,index)].find(event=>!isMobileEventHandled(event));
  if(next){
   showEvent(next);
   persist();
