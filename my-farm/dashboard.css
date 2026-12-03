@@ -171,8 +171,7 @@ body > main { width: auto; max-width: 64rem; }
 
 body:has(#random-events-farm:not([hidden]) #existing-farms:not([hidden])) {
   min-height: 100vh;
-  background: radial-gradient(ellipse at 50% 12rem, #626845, transparent 68rem),
-    linear-gradient(#384a31, #09291e 85%);
+  background: #09281e;
 }
 #farm-cards .farm-card {
   overflow: hidden;
