@@ -112,7 +112,7 @@ body > main { width: auto; max-width: 64rem; }
   border-radius: .85rem;
   align-content: end;
   background: linear-gradient(0deg, #061911f2, #06191136 85%),
-    url("../assets/contact-farmyard.webp") center 56% / cover #123d2d;
+    var(--farm-picture, url("../assets/contact-farmyard.webp")) center 56% / cover #123d2d;
 }
 #random-events-farm .farm-setup-title .delete-farm { background: #102e23; }
 #setup-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -183,10 +183,16 @@ body:has(#random-events-farm:not([hidden]) #existing-farms:not([hidden])) {
   flex: 0 0 calc(100% + 2rem);
   height: clamp(5rem, 12vw, 8rem);
   margin: -1rem -1rem .25rem;
-  background: url("../assets/contact-farmyard.webp") center 53% / cover #285241;
+  background: var(--farm-picture, url("../assets/contact-farmyard.webp")) center 53% / cover #285241;
   border-bottom: 1px solid #a78850;
 }
-#farm-cards .farm-card:nth-child(even)::before {
-  background-image: url("../random-events/images/fields.webp");
-  background-position: center 57%;
-}
+.farm-picture-settings { margin: 1rem 0; }
+.farm-picture-settings summary { color: #f5d58a; cursor: pointer; font-weight: 700; }
+.farm-picture-picker { padding: .75rem; margin: .75rem 0; border: 1px solid #a78850; border-radius: .65rem; }
+.farm-picture-gallery { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .55rem; }
+.farm-picture-gallery label { position: relative; margin: 0; cursor: pointer; }
+.farm-picture-gallery input { position: absolute; inset: .3rem auto auto .3rem; width: 1.1rem; height: 1.1rem; min-height: 0; padding: 0; margin: 0; accent-color: #f5d58a; }
+.farm-picture-gallery span { display: block; overflow: hidden; border: 2px solid #a78850; border-radius: .5rem; padding-bottom: .35rem; text-align: center; color: #fff2d3; }
+.farm-picture-gallery input:checked + span { border-color: #f5d58a; background: #f5d58a; color: #102e23; }
+.farm-picture-gallery input:focus-visible + span { outline: 2px solid #fff; outline-offset: 2px; }
+.farm-picture-gallery img { display: block; width: 100%; aspect-ratio: 2.3 / 1; object-fit: cover; margin-bottom: .35rem; }
