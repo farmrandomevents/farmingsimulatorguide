@@ -17,7 +17,16 @@ window.FSGSavedFarms = (() => {
   }
 
   return {
-    list: client => result(client.from(table).select('id,name,picture:setup->>farmPicture').order('name')),
+    saveSettings: (client, farm, setup, name, progress) => {
+      if (!progress) return save(client, farm, 'setup', setup, {name});
+      return result(client.from(table).update({
+        name, setup, progress,
+        setup_version: farm.setup_version + 1,
+        progress_version: farm.progress_version + 1
+      }).eq('id', farm.id).eq('setup_version', farm.setup_version)
+        .eq('progress_version', farm.progress_version).select(columns).maybeSingle());
+    },
+    list: client => result(client.from(table).select('id,name').order('name')),
     get: (client, id) => result(client.from(table).select(columns).eq('id', id).maybeSingle()),
     create: (client, values) => result(client.from(table).insert(values).select(columns).single()),
     remove: (client, id) => result(client.from(table).delete().eq('id', id).select('id').maybeSingle()),

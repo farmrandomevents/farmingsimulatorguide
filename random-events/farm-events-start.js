@@ -24,7 +24,7 @@
   };
   window.addEventListener('appinstalled', () => { install.hidden = true; });
   const generator = document.createElement('script');
-  generator.src = 'generator.js?v=custom-pools-1';
+  generator.src = 'generator.js?v=unified-settings-1';
   const panel = document.createElement('p');
   panel.className = 'event-save-status';
   panel.setAttribute('role', 'status');
@@ -32,7 +32,7 @@
   const back = document.createElement('a');
   back.className = 'event-farm-link';
   back.href = id ? '../my-farm/?farm=' + encodeURIComponent(id) + '#random-events-farm' : '../my-farm/';
-  back.textContent = id ? 'Edit Farm Setup' : 'Open My Farm';
+  back.textContent = id ? 'Farm Settings' : 'Open My Farm';
   accessMessage.append(panel, back);
   panel.append(status);
   status.textContent = 'Checking book access…';
@@ -57,8 +57,8 @@
     const game = document.querySelector('main.wrap');
     const tools = document.getElementById('event-farm-tools');
     if (id) {
-      const customUrl = '../my-farm/?farm=' + encodeURIComponent(id) + '&section=custom-events#random-events-farm';
-      for (const link of document.querySelectorAll('.custom-events-link')) link.href = customUrl;
+      game.classList.add('saved-farm-play');
+      document.querySelector('.mobile-game-bar .farm-settings-link').href = back.href;
     }
     const accountLabel = document.querySelector('.header-account-label');
     accountLabel.hidden = true;
@@ -82,6 +82,7 @@
     function showGame() {
       launch.hidden = true;
       tools.append(back, panel);
+      if (id) document.getElementById('categorySettings').hidden = true;
       accessMessage.hidden = true;
       game.hidden = false;
       if (phone) {
@@ -194,7 +195,7 @@
     } else {
       buttons.append(
         playButton(farm.progress?.current ? 'Resume ' + farmName.textContent : 'Play ' + farmName.textContent),
-        launchLink('Edit Farm Setup', back.href)
+        launchLink('Farm Settings', back.href)
       );
       buttons.hidden = false;
     }

@@ -116,7 +116,8 @@ body > main { width: auto; max-width: 64rem; }
     var(--farm-picture, url("../assets/contact-farmyard.webp")) center 56% / cover #123d2d;
 }
 #random-events-farm .farm-setup-title .delete-farm { background: #102e23; }
-#setup-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+#setup-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 52rem; }
+#setup-tabs[hidden] { display: none; }
 #setup-tabs button { min-width: 0; white-space: normal; }
 #setup-tabs .illustrated-setup-card {
   overflow: hidden;

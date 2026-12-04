@@ -11,9 +11,9 @@
   <link rel="stylesheet" href="pilot.css?v=4">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="../random-events/events/dealership.js?v=machinery-models" defer></script>
-  <script src="../random-events/farm-setup.js?v=dlc-catalogue-1" defer></script>
-  <script src="../random-events/saved-farms.js?v=farm-pictures-1" defer></script>
-  <script src="farm-settings.js?v=tile-artwork-1" defer></script>
+  <script src="../random-events/farm-setup.js?v=unified-settings-1" defer></script>
+  <script src="../random-events/saved-farms.js?v=unified-settings-1" defer></script>
+  <script src="farm-settings.js?v=unified-settings-1" defer></script>
   <script src="pilot.js?v=dashboard-4" defer></script>
   <link rel="stylesheet" href="farm-settings.css?v=4">
 
@@ -25,7 +25,7 @@ main p a[href]:visited {
   text-underline-offset: 0.15em;
 }
 </style>
-  <link rel="stylesheet" href="dashboard.css?v=18">
+  <link rel="stylesheet" href="dashboard.css?v=19">
 
   <style>
     html, body, .farm-header {
@@ -215,12 +215,26 @@ main p a[href]:visited {
           </div>
           <button class="delete-farm" id="delete-current-farm" type="button">Delete Farm</button>
         </div>
-        <details class="farm-picture-settings"><summary>Choose farm picture</summary>
+        <details class="farm-picture-settings" id="farm-picture-settings" hidden><summary>Choose farm picture</summary>
           <fieldset class="farm-picture-picker" id="edit-farm-pictures"><legend>Farm picture</legend></fieldset>
         </details>
-        <button id="open-custom-events" type="button" aria-controls="custom-events" aria-expanded="false">Custom Events<span>Write your own farm events and choose their images.</span></button>
+        <button id="back-to-settings" type="button" hidden>Back to Farm Settings</button>
         <div id="setup-tabs" class="setup-tabs" aria-label="Farm setup sections"></div>
         <div id="farm-choices"></div>
+        <fieldset id="farm-calendar-settings" class="farm-choices" hidden>
+          <legend>Calendar</legend>
+          <label><input type="checkbox" name="tracking"> Use the farm calendar and track event actions</label>
+          <label>Month <select name="calendarMonth"></select></label>
+          <label>Day <input type="number" name="calendarDay" min="1" max="28" required></label>
+          <label>Days per month <input type="number" name="daysPerMonth" min="1" max="28" required></label>
+        </fieldset>
+        <fieldset id="farm-event-settings" class="farm-choices" hidden>
+          <legend>Event Settings</legend>
+          <label>How often events are generated <select name="frequency"></select></label>
+          <label>Minimum events <select name="minEvents"></select></label>
+          <label>Maximum events <select name="maxEvents"></select></label>
+          <fieldset id="farm-event-categories"><legend>Event categories</legend></fieldset>
+        </fieldset>
         <fieldset class="farm-choices" id="tractor-options" hidden>
           <legend>Tractors</legend>
           <ul id="farm-event-tractors"></ul>

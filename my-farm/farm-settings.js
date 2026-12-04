@@ -56,7 +56,50 @@
   const customCategory = customEditor.elements.category;
   const artworkPicker = element('custom-event-artwork');
   const gallery = element('custom-event-gallery');
-  const customEntry = element('open-custom-events');
+  const settingsBack = element('back-to-settings');
+  const calendarPanel = element('farm-calendar-settings');
+  const eventPanel = element('farm-event-settings');
+  const picturePanel = element('farm-picture-settings');
+  const settingsFields = form.elements;
+  const narrowSettings = matchMedia('(max-width: 760px)');
+  let activeSection = null;
+  for (const [index, month] of setup.months.entries()) settingsFields.calendarMonth.add(new Option(month, index));
+  for (const [key, label] of setup.frequencies) settingsFields.frequency.add(new Option(label, key));
+  for (let count = 0; count <= 10; count++) {
+    settingsFields.minEvents.add(new Option(count, count));
+    settingsFields.maxEvents.add(new Option(count, count));
+  }
+  const categoryInputs = setup.eventCategories.map(([name], index) => {
+    const {label, input} = checkbox(name);
+    input.value = index;
+    input.name = 'eventCategory';
+    element('farm-event-categories').append(label);
+    return input;
+  });
+  function syncDay() {
+    const max = Number(settingsFields.daysPerMonth.value) || 1;
+    settingsFields.calendarDay.max = max;
+    if (Number(settingsFields.calendarDay.value) > max) settingsFields.calendarDay.value = max;
+  }
+  settingsFields.daysPerMonth.onchange = syncDay;
+  for (const key of ['minEvents','maxEvents']) settingsFields[key].onchange = () => {
+    if (Number(settingsFields.minEvents.value) > Number(settingsFields.maxEvents.value)) {
+      settingsFields[key === 'minEvents' ? 'maxEvents' : 'minEvents'].value = settingsFields[key].value;
+    }
+  };
+  form.addEventListener('change', event => {
+    if (event.target.closest('#farm-calendar-settings,#farm-event-settings,#farm-section-dealershipPacks')) markDirty();
+  });
+  function showPlaySettings(progress) {
+    const prefs = setup.readPlaySettings(progress);
+    settingsFields.tracking.checked = prefs.tracking;
+    settingsFields.calendarMonth.value = prefs.calendar.month;
+    settingsFields.calendarDay.value = prefs.calendar.day;
+    settingsFields.daysPerMonth.value = prefs.calendar.daysPerMonth;
+    syncDay();
+    for (const field of ['frequency','minEvents','maxEvents','areaUnit','currency']) settingsFields[field].value = prefs[field];
+    for (const input of categoryInputs) input.checked = prefs.selected.includes(Number(input.value));
+  }
   const mixEvents = element('mix-custom-events');
   const customOnly = element('only-custom-events');
   for (const [option, other] of [[mixEvents, customOnly], [customOnly, mixEvents]]) {
@@ -66,11 +109,12 @@
     };
   }
   const artworkSummary = element('custom-event-image-summary');
-  customEntry.onclick = () => {
-    const open = customPanel.hidden;
-    showSetupSection(open ? 'customEvents' : null);
-    if (open) customPanel.scrollIntoView({block: 'nearest'});
+  settingsBack.onclick = () => {
+    const tile = tabs.querySelector('[aria-pressed="true"]');
+    showSetupSection(null);
+    tile?.focus();
   };
+  narrowSettings.addEventListener('change', () => showSetupSection(activeSection));
   const customStatus = element('custom-event-editor-status');
   const createEvent = element('create-custom-event');
   const artwork = {
@@ -78,7 +122,10 @@
     animalsOwned: '../random-events/images/animals/category-3.webp',
     machineryOwned: '../random-events/images/machinery/machinery-yard.webp',
     tractors: '../random-events/images/machinery/category-2.webp',
-    dealershipPacks: '../random-events/images/dealership/tractor-lineup.webp'
+    dealershipPacks: '../random-events/images/dealership/tractor-lineup.webp',
+    calendar: '../random-events/images/weather/early-frost.webp',
+    eventSettings: '../random-events/images/weather/heavy-rain.webp',
+    customEvents: '../random-events/images/community/farm-open-day.webp'
   };
   let customEvents = [];
   let editingEvent = null;
@@ -93,8 +140,10 @@
     if (artworkPicker.hidden) return;
     const category = Number(customCategory.value);
     const options = setup.eventArtwork[category];
-    const selectedKey = options.some(([key]) => key === selected) ? selected : options[0][0];
-    artworkSummary.textContent = 'Event image — ' + options.find(([key]) => key === selectedKey)[1];
+    const keepSavedTree = category === 0 && selected === 'fallen-tree';
+    const selectedKey = keepSavedTree ? null : options.some(([key]) => key === selected) ? selected : options[0][0];
+    const imageLabel = keepSavedTree ? 'Fallen tree (saved image)' : options.find(([key]) => key === selectedKey)[1];
+    artworkSummary.textContent = 'Event image — ' + imageLabel;
     const imageRoot = '../random-events/images/';
     for (const [key, name] of options) {
       const label = document.createElement('label');
@@ -153,7 +202,7 @@
       title: data.get('title'),
       description: data.get('description'),
       action: data.get('action'),
-      image: data.get('image'),
+      image: data.get('image') ?? editingEvent?.image,
       enabled: editingEvent?.enabled ?? true
     };
     const [updated] = setup.normalize({customEvents: [draft]}).customEvents;
@@ -210,11 +259,14 @@
   }
 
   function showSetupSection(selected) {
-    customEntry.setAttribute('aria-expanded', String(selected === 'customEvents'));
+    activeSection = selected;
+    tabs.hidden = narrowSettings.matches && selected !== null;
+    settingsBack.hidden = !tabs.hidden;
+    picturePanel.hidden = selected !== 'dealershipPacks';
     for (const button of tabs.children) {
       button.setAttribute('aria-pressed', String(button.dataset.section === selected));
     }
-    for (const fieldset of [...choices.children, tractorOptions, customPanel]) {
+    for (const fieldset of [...choices.children, tractorOptions, calendarPanel, eventPanel, customPanel]) {
       fieldset.hidden = fieldset.dataset.section !== selected;
     }
   }
@@ -235,7 +287,13 @@
     button.append(caption);
     button.setAttribute('aria-controls', panel.id ||= 'farm-section-' + key);
     button.dataset.section = panel.dataset.section = key;
-    button.onclick = () => showSetupSection(key);
+    button.onclick = () => {
+      showSetupSection(key);
+      if (narrowSettings.matches) {
+        settingsBack.focus({preventScroll:true});
+        settingsBack.scrollIntoView({block:'start'});
+      }
+    };
     tabs.append(button);
   }
 
@@ -323,14 +381,30 @@
       } else {
         fieldset.append(all.label, options);
       }
+      if (key === 'dealershipPacks') {
+        const units = document.createElement('label');
+        units.textContent = 'Area units ';
+        const area = document.createElement('select');
+        area.name = 'areaUnit';
+        area.append(new Option('Acres','acres'),new Option('Hectares','hectares'));
+        units.append(area);
+        const money = document.createElement('label');
+        money.textContent = 'Currency ';
+        const currency = document.createElement('select');
+        currency.name = 'currency';
+        for (const [value,label] of [['GBP','GBP (£)'],['EUR','EUR (€)'],['USD','USD ($)']]) currency.add(new Option(label,value));
+        money.append(currency);
+        fieldset.prepend(units,money);
+      }
       choices.append(fieldset);
-      addSetupTab(key, key === 'dealershipPacks' ? 'Farm Profile & DLC' : title, fieldset);
+      addSetupTab(key, key === 'dealershipPacks' ? 'Farm Profile & DLC' : key === 'machineryOwned' ? 'Other Machinery' : title, fieldset);
     }
     addSetupTab('tractors', 'Tractors', tractorOptions);
-    tabs.append(tabs.querySelector('[data-section="dealershipPacks"]'));
-    customPanel.dataset.section = 'customEvents';
-    for (const card of [...tabs.children].sort((a, b) => Number(!artwork[a.dataset.section]) - Number(!artwork[b.dataset.section]))) {
-      tabs.append(card);
+    addSetupTab('calendar', 'Calendar', calendarPanel);
+    addSetupTab('eventSettings', 'Event Settings', eventPanel);
+    addSetupTab('customEvents', 'Custom Events', customPanel);
+    for (const key of ['cropsOwned','animalsOwned','tractors','machineryOwned','calendar','eventSettings','customEvents','dealershipPacks']) {
+      tabs.append(tabs.querySelector('[data-section="' + key + '"]'));
     }
     showSetupSection(params.get('section') === 'custom-events' ? 'customEvents' : null);
   }
@@ -491,7 +565,24 @@
       if (farm) {
         form.inert = true;
         picker.disabled = true;
-        const saved = await farms.save(window.FSGAccount, farm, 'setup', updated, name === farm.name ? undefined : { name });
+        const progress = farm.progress ?? {};
+        const playSettings = setup.readPlaySettings(progress);
+        const nextProgress = setup.updatePlaySettings(progress, {
+          tracking: settingsFields.tracking.checked,
+          calendar: {
+            year: playSettings.calendar.year,
+            month: data.get('calendarMonth'),
+            day: data.get('calendarDay'),
+            daysPerMonth: data.get('daysPerMonth')
+          },
+          frequency: data.get('frequency'),
+          minEvents: data.get('minEvents'),
+          maxEvents: data.get('maxEvents'),
+          selected: data.getAll('eventCategory').map(Number),
+          areaUnit: data.get('areaUnit'),
+          currency: data.get('currency')
+        });
+        const saved = await farms.saveSettings(window.FSGAccount, farm, updated, name, nextProgress);
         if (activeFarm !== farm) return;
         if (!saved) throw new Error('This setup changed on another device. Reopen the farm before editing.');
         activeFarm = saved;
@@ -523,6 +614,7 @@
     renderCustomEvents();
     tractors = savedSetup.tractorsOwned.map(tractor => ({...tractor}));
     renderChoices();
+    showPlaySettings(farm?.progress ?? {});
     renderTractors();
     form.hidden = !farm;
     element('your-farms-heading').hidden = !!farm;
@@ -581,7 +673,7 @@
       const edit = document.createElement('button');
       edit.type = 'button';
       edit.className = 'edit-farm-setup';
-      edit.textContent = 'Edit Setup';
+      edit.textContent = 'Farm Settings';
       async function open(playNow) {
         picker.value = item.id;
         await chooseFarm();

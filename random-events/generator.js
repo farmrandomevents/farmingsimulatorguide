@@ -1363,7 +1363,13 @@ editFarmLink.href=window.FSGCloudFarm
 editFarmLink.textContent='Edit Setup in My Farm';
 editFarmLink.className='event-farm-link';
 farmSetupLink.append(editFarmLink);
-$('setupMount').prepend(farmSetupLink);
+if(!window.FSGCloudFarm)$('setupMount').prepend(farmSetupLink);
+if(window.FSGCloudFarm){
+ $('calendarEdit').hidden=true;
+ newFarmButton.textContent='Reset Farm Events progress';
+ resetExplanation.textContent='Clears the calendar and event history for this farm.';
+ $('historyPanel').before(newFarmButton,resetExplanation);
+}
 window.addEventListener('storage', event => {
  if(window.FSGCloudFarm||event.key!==FSGFarmSetup.key)return;
  Object.assign(state,FSGFarmSetup.load());

@@ -40,7 +40,16 @@ window.FSGFarmSetup = (() => {
     ['Challenges', 'challenges'], ['Community', 'community']
   ];
   const eventArtwork = [
-    [["heavy-rain", "Heavy rain"], ["fallen-tree", "Fallen tree"], ["dry-spell", "Dry spell"]],
+    [
+      ['heavy-rain', 'Heavy rain'],
+      ['dry-spell', 'Dry ground'],
+      ['prolonged-sunshine', 'Sunny fields'],
+      ['early-frost', 'Frost'],
+      ['severe-cold-weather', 'Snow'],
+      ['high-winds', 'High winds'],
+      ['lightning-strike', 'Thunderstorm'],
+      ['severe-flooding', 'Flooded field']
+    ],
     [["01-crops-fields-universal", "Crop field"], ["06-harvesting-grain-trailer", "Grain harvest"], ["07-waterlogged-field", "Waterlogged field"]],
     [["machinery-workshop", "Workshop"], ["machinery-puncture", "Tractor puncture"], ["machinery-engine", "Engine repair"], ["machinery-harvester", "Harvester"], ["machinery-seeder", "Seeder"], ["machinery-baler", "Baler"], ["machinery-trailer", "Trailer"], ["machinery-yard", "Machinery yard"]],
     [["cattle", "Cattle"], ["sheep", "Sheep"], ["pigs", "Pigs"], ["chickens", "Chickens"], ["goats", "Goats"], ["horses", "Horses"], ["water-buffalo", "Water buffalo"], ["bees", "Bees"], ["alpacas", "Alpacas"]],
@@ -58,6 +67,8 @@ window.FSGFarmSetup = (() => {
   ];
 
   function artworkKey(category, value) {
+    // Keep existing custom events that used the retired picker option.
+    if (category === 0 && value === 'fallen-tree') return value;
     const options = eventArtwork[category];
     return options.find(([key]) => key === value)?.[0] ?? options[0][0];
   }
@@ -109,7 +120,56 @@ window.FSGFarmSetup = (() => {
     };
   }
 
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const frequencies = [
+    ['manual','Whenever I choose'], ['daily','Every game day'], ['1','Every month'],
+    ['3','Every 3 months'], ['6','Every 6 months'], ['12','Once a year']
+  ];
+  const clamp = (value, low, high, fallback) => Number.isFinite(Number(value)) && value !== null && value !== ''
+    ? Math.max(low, Math.min(high, Math.trunc(Number(value)))) : fallback;
+
+  function readPlaySettings(progress = {}) {
+    const calendar = progress.calendar ?? {};
+    const daysPerMonth = clamp(calendar.daysPerMonth, 1, 28, 3);
+    const oldMin = progress.count === 'random' ? 1 : clamp(progress.count, 0, 10, 1);
+    const minEvents = clamp(progress.minEvents, 0, 10, oldMin);
+    return {
+      tracking: progress.tracking === true,
+      calendar: {
+        month: clamp(calendar.month, 0, 11, 2),
+        day: clamp(calendar.day, 1, daysPerMonth, 1),
+        daysPerMonth,
+        year: clamp(calendar.year, 0, Number.MAX_SAFE_INTEGER, 0)
+      },
+      frequency: frequencies.some(([key]) => key === progress.frequency) ? progress.frequency : 'manual',
+      minEvents,
+      maxEvents: clamp(progress.maxEvents, minEvents, 10, progress.count === 'random' ? 10 : minEvents),
+      selected: Array.isArray(progress.selected)
+        ? [...new Set(progress.selected.filter(value => Number.isInteger(value) && eventCategories[value]))]
+        : eventCategories.map((_, index) => index),
+      areaUnit: progress.areaUnit === 'hectares' ? 'hectares' : 'acres',
+      currency: ['GBP','EUR','USD'].includes(progress.currency) ? progress.currency : 'GBP'
+    };
+  }
+
+  function updatePlaySettings(progress, changes) {
+    const before = readPlaySettings(progress);
+    const after = readPlaySettings({...before, ...changes});
+    if (JSON.stringify(before) === JSON.stringify(after) && (!after.tracking || progress.calendar)) return null;
+    const {calendar, ...settings} = after;
+    const next = {...progress, ...settings};
+    next.count = after.minEvents === after.maxEvents ? String(after.minEvents) : 'random';
+    if (after.tracking || progress.calendar) next.calendar = calendar;
+    const monthChanged = before.calendar.month !== calendar.month || (!progress.calendar && after.tracking);
+    const frequencyChanged = before.frequency !== after.frequency;
+    if (monthChanged || frequencyChanged) next.scheduleAnchor = calendar.year * 12 + calendar.month;
+    if (monthChanged || frequencyChanged || (after.frequency === 'daily' && before.calendar.day !== calendar.day)) {
+      Object.assign(next, {periodEvents: [], periodKey: null, current: null});
+    }
+    return next;
+  }
+
   const load = () => normalize(read(key) ?? read(legacyKey));
   const save = setup => localStorage.setItem(key, JSON.stringify(normalize(setup)));
-  return { eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
+  return { months, frequencies, readPlaySettings, updatePlaySettings, eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
 })();
