@@ -1250,13 +1250,19 @@ $('maxEvents').onchange=()=>updateEventRange('max');
 $('revealDue').onclick=generate;
 
 function monthAlreadyGenerated(){return !!(state.calendar&&state.monthGenerated[monthKey()]);}
+function isFirstFarmUpdate(){
+ return state.sequence===0&&state.used.length===0&&state.active.length===0&&
+  state.periodEvents.length===0&&!state.current&&!Object.values(state.monthGenerated).some(Boolean);
+}
 function updateGoldLabel(){
  const b=$('generate'), sticky=$('sticky');
  if(!state.calendar||!state.tracking){b.disabled=false;sticky.disabled=false;b.textContent='⟳ FARM UPDATE';sticky.textContent='⟳ Farm Update';return;}
  const c=state.calendar, month=months[c.month];
  let label;
- if(!monthAlreadyGenerated()&&(state.frequency==='manual'||dueForPeriod()))label=state.frequency==='daily'?`${month} Farm Update — Day ${c.day}`:`${month} Farm Update`;
- else label=nextDateLabel();
+ if(!monthAlreadyGenerated()&&(state.frequency==='manual'||dueForPeriod())){
+  label=isFirstFarmUpdate()?`Start in ${month}`:
+   state.frequency==='daily'?`${month} Farm Update — Day ${c.day}`:`${month} Farm Update`;
+ }else label=nextDateLabel();
  b.textContent='⟳  '+label.toUpperCase();sticky.textContent='⟳ '+label;
  b.disabled=false;sticky.disabled=false;
 }
@@ -1282,7 +1288,13 @@ function syncCleanLayout(){
  $('historyDetails').hidden=!hasFarm;
  $('compactFarmDate').parentElement.hidden=true;
  $('compactFarmDate').textContent=hasFarm?`${months[state.calendar.month]} — Year ${(state.calendar.year||0)+1} · Day ${state.calendar.day} of ${state.calendar.daysPerMonth}`:'YOUR FARM · Set up your calendar';
- if($('mobileFarmDate'))$('mobileFarmDate').textContent=hasFarm?dateLabel(state.calendar):'';
+ const eventsHeading=hasFarm?`${months[state.calendar.month]} Farm Events`:'Farm Events';
+ $('event-page-title').textContent=eventsHeading;
+ $('mobileEventPageTitle').textContent=eventsHeading;
+ if($('mobileFarmDate'))$('mobileFarmDate').textContent=hasFarm?`Year ${(state.calendar.year||0)+1} · Day ${state.calendar.day} of ${state.calendar.daysPerMonth}`:'';
+ const startNote=$('farmStartNote');
+ startNote.hidden=!(hasFarm&&isFirstFarmUpdate()&&(state.frequency==='manual'||dueForPeriod()));
+ if(!startNote.hidden)startNote.textContent=`Your farm is ready to start in ${dateLabel(state.calendar)}. Start to generate your first events.`;
  updateGoldLabel();
  renderThumbnails();
  renderBannerCompletion();
