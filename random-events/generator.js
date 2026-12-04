@@ -319,6 +319,15 @@ function dateLabel(c){return c?`${months[c.month]}, Year ${(c.year||0)+1}, Day $
 function monthKey(){const c=state.calendar;return c?`${c.year||0}-${c.month}${state.frequency==='daily'?'-'+c.day:''}`:null}
 // Shared duration rules for ALL event categories, not only weather.
 // Long-term month-based events and instant events retain their own behaviour.
+function untilNextMonth(){
+ const {day=1,daysPerMonth=1}=state.calendar??{};
+ const total=Math.max(1,daysPerMonth-day+1);
+ return {amount:total,unit:'days',label:'until next month',total};
+}
+function sameDayDelay(){
+ const time=randomFrom(['10 am','1 pm','2 pm','3 pm','4 pm']);
+ return {amount:.5,unit:'days',label:`until ${time}`,total:1};
+}
 function durationFor(e){
  if(!e.duration)return null;
  if(e.fixedDays){const dpm=Math.max(1,Number(state.calendar?.daysPerMonth)||3);const n=e.fixedDays;return {amount:n,unit:'days',label:`${n} ${n===1?'day':'days'}`,total:Math.min(n,dpm)};}
@@ -329,11 +338,11 @@ function durationFor(e){
   return {amount:n,unit:'months',label:`${n} ${n===1?'month':'months'}`,total:n*dpm};
  }
  // All day-based timed events draw a duration suited to the player's calendar.
- // One-day months use a half-day restriction, which expires at the next advance.
  if(dpm===1){
-  // Clock times are roleplay targets; the existing calendar still completes at the next advance.
-  const time=randomFrom(['10am','midday','1pm','4pm']);
-  return {amount:.5,unit:'days',label:`until ${time}`,total:1};
+  const roll=Math.random();
+  if(roll<.35)return sameDayDelay();
+  if(roll<.85||e.id!=='book-02-068')return untilNextMonth();
+  return {amount:2,unit:'months',label:'2 months',total:2};
  }
  const max=dpm===2?1:dpm===3?2:dpm<=7?4:8;
  const n=1+Math.floor(Math.random()*max);
@@ -374,24 +383,25 @@ function weatherVariant(e){
  const id=e.id, animals=state.animalsOwned.filter(a=>feedChoices[a]);
  const v={title:e.t,description:e.template};
  const replace=(key,value)=>{v.description=v.description.replaceAll('{'+key+'}',value)};
- const times=['11:00 am','12:00 pm','2:00 pm','3:00 pm','4:00 pm'];
  const month=state.calendar?.month??5;
+ if(['weather-2026-22','weather-2026-23','weather-2026-24'].includes(id)){
+  v.duration=Math.random()<.35?sameDayDelay():untilNextMonth();
+ }
  if(id==='weather-2026-22'){
-  v.description=seasonalWeatherCause(month)+' Several farmworkers have been delayed on their way to the farm.\n\nACTION REQUIRED: Farmworkers will be unavailable until '+weatherPick(times)+' today.';
+  v.description=seasonalWeatherCause(month)+' Several farmworkers have been delayed on their way to the farm.\n\nACTION REQUIRED: Farmworkers will be unavailable '+v.duration.label+'. You can operate machinery yourself.';
  }
  if(id==='weather-2026-23'){
   const products=weatherPick(['fertiliser','lime','seeds','fertiliser and lime','seeds and fertiliser']);
   v.title=products[0].toUpperCase()+products.slice(1)+' Shortage';
-  const when=weatherPick(times);
   replace('supplyStory',seasonalWeatherCause(month)+' The agricultural dealer is temporarily out of '+products+'.');
-  replace('supplyProduct',products[0].toUpperCase()+products.slice(1));replace('supplyTime',when);
+  v.description=v.description.split('\n\n')[0]+'\n\nACTION REQUIRED: Wait '+v.duration.label+' before buying '+products+' from the agricultural dealer.';
   v.restrictedProducts=products.split(' and ');
  }
  if(id==='weather-2026-24'){
   const product=weatherPick(['hay bales','straw bales','silage bales']);
   const cause=weatherPick([ 'Strong winds have damaged part of the dealer’s bale store.', 'Floodwater has entered the dealer’s storage area.', ...([11,0,1].includes(month)?['Snow and ice have made the dealer’s bale yard inaccessible.']:[]) ]);
   replace('baleStory',cause+' '+product[0].toUpperCase()+product.slice(1)+' are temporarily unavailable.');
-  replace('baleProduct',product[0].toUpperCase()+product.slice(1));replace('baleTime',weatherPick(times));
+  v.description=v.description.split('\n\n')[0]+'\n\nACTION REQUIRED: Wait '+v.duration.label+' before buying '+product+' from this dealer.';
   v.title=product[0].toUpperCase()+product.slice(1)+' Supply Disruption';v.restrictedProducts=[product];
  }
  if(id==='weather-2026-25'){
@@ -404,7 +414,7 @@ function weatherVariant(e){
   v.animalSpecies=animal;
   const story=weatherPick(['Strong winds have damaged part of the roof of the '+group+', allowing rainwater to spoil some of the feed already in the enclosure.', 'Heavy rain has entered the '+group+', spoiling some of the feed already in the enclosure.']);
   const purchase=food==='hay bale'||food==='silage bale'?'one additional '+food:'additional '+food;
-  v.description=story+'\n\nACTION REQUIRED: Purchase '+purchase+' to replace the spoiled feed before '+weatherPick(times)+' today.';
+  v.description=story+'\n\nACTION REQUIRED: Purchase '+purchase+' to replace the spoiled feed by the end of today.';
   v.requiredProduct=food;
  }
  if(id==='weather-2026-27'){
@@ -413,7 +423,7 @@ function weatherVariant(e){
   v.title=animal+' Bedding Damage';
   v.animalSpecies=animal;
   const story=weatherPick(['Strong winds have damaged the roof of the '+housing+', allowing rainwater to soak the straw bedding.', ...([11,0,1].includes(month)?['Heavy snow has damaged part of the '+housing+' roof. Melting snow has soaked the straw bedding.']:[])]);
-  v.description=story+'\n\nACTION REQUIRED: Purchase one additional straw bale before '+weatherPick(['2:00 pm','4:00 pm','the end of today'])+'.';
+  v.description=story+'\n\nACTION REQUIRED: Purchase one additional straw bale by the end of today.';
   v.requiredProduct='straw bale';
  }
  return v;
@@ -451,6 +461,7 @@ function completeFarmAction(item,finished){
 // Use event-specific instructions rather than making every timed weather condition
 // require a click. All timed machinery faults need the player to arrange repairs.
 function requiresActionBeforeWaiting(item){
+ if(['weather-2026-22','weather-2026-23','weather-2026-24'].includes(item.eventId))return false;
  if(!item.total || item.pendingOffer || item.eventType==='info')return false;
  if(item.category===2||item.eventId?.startsWith('dealer-recall-'))return true;
  const text=(item.description||'').toLowerCase();
@@ -586,7 +597,7 @@ function instantiate(e){
   description:e.custom.description,customAction:e.custom.action,customImage:e.custom.image,eventType:'action',completed:false,
   remaining:0,total:0,created:state.calendar?{...state.calendar}:null,finished:null
  };
- e=machineryModelVariant(tractorEventVariant(e));const crop=e.c===1?cropEventDescription(e):null;const dur=isPendingOffer(e)?null:durationFor(e);const amount=e.amounts?randomFrom(e.amounts):null;const animal=e.id==='weather-2026-20'?randomFrom(state.animalsOwned):null;const variant=e.weatherAddition?weatherVariant(e):null;const species=e.c===3?animalEventSpecies(e):null;const claim=e.id==='weather-2026-29'?availableInsuranceClaim():null;const description=crop?crop.description:(e.c===3?animalEventDescription(e,species):(claim?(claim.large?'Following a further inspection of the recent weather damage, your insurer has identified additional damage and approved a higher settlement than originally anticipated.':'Your insurer has completed its assessment of the recent weather damage and approved a partial settlement towards the repair costs.')+'\n\nGOOD NEWS: Your farm has received £'+claim.amount.toLocaleString('en-GB')+'.':(variant?.description||e.template))).replace('{animal}',animal?animal.toLowerCase():'livestock');if(claim)claim.claimed=true;return {id:`event-${Date.now()}-${++state.sequence}`,eventId:e.id,machineryModel:e.machineryModel,machineryActionMigrated:e.namedTractor||e.machineryActionMigrated||undefined,title:claim?'Insurance Claim Successful':variant?.title||e.t,category:e.c,photo:e.p,animalSpecies:e.requiresMultipleAnimalTypes?null:(species||variant?.animalSpecies||animal||null),description:naturalDurationSentence(description.replace('{duration}',dur?.label||'').replace('{amount}',amount===null?'':amount.toLocaleString('en-GB'))),duration:crop?crop.duration:dur,eventType:e.eventType||null,pendingOffer:isPendingOffer(e),completed:false,remaining:(crop?crop.duration:dur)?.total||0,total:(crop?crop.duration:dur)?.total||0,created:state.calendar?{...state.calendar}:null,finished:null,restrictedProducts:variant?.restrictedProducts||[],requiredProduct:variant?.requiredProduct||null};}
+ e=machineryModelVariant(tractorEventVariant(e));const crop=e.c===1?cropEventDescription(e):null;const amount=e.amounts?randomFrom(e.amounts):null;const animal=e.id==='weather-2026-20'?randomFrom(state.animalsOwned):null;const variant=e.weatherAddition?weatherVariant(e):null;const dur=isPendingOffer(e)?null:variant?.duration??durationFor(e);const species=e.c===3?animalEventSpecies(e):null;const claim=e.id==='weather-2026-29'?availableInsuranceClaim():null;const description=crop?crop.description:(e.c===3?animalEventDescription(e,species):(claim?(claim.large?'Following a further inspection of the recent weather damage, your insurer has identified additional damage and approved a higher settlement than originally anticipated.':'Your insurer has completed its assessment of the recent weather damage and approved a partial settlement towards the repair costs.')+'\n\nGOOD NEWS: Your farm has received £'+claim.amount.toLocaleString('en-GB')+'.':(variant?.description||e.template))).replace('{animal}',animal?animal.toLowerCase():'livestock');if(claim)claim.claimed=true;return {id:`event-${Date.now()}-${++state.sequence}`,eventId:e.id,machineryModel:e.machineryModel,machineryActionMigrated:e.namedTractor||e.machineryActionMigrated||undefined,title:claim?'Insurance Claim Successful':variant?.title||e.t,category:e.c,photo:e.p,animalSpecies:e.requiresMultipleAnimalTypes?null:(species||variant?.animalSpecies||animal||null),description:naturalDurationSentence(description.replace('{duration}',dur?.label||'').replace('{amount}',amount===null?'':amount.toLocaleString('en-GB'))),duration:crop?crop.duration:dur,eventType:e.eventType||null,pendingOffer:isPendingOffer(e),completed:false,remaining:(crop?crop.duration:dur)?.total||0,total:(crop?crop.duration:dur)?.total||0,created:state.calendar?{...state.calendar}:null,finished:null,restrictedProducts:variant?.restrictedProducts||[],requiredProduct:variant?.requiredProduct||null};}
 
 // FS25 standard seasonal-growth calendar (month indices, Jan=0).
 // Approximate planting and harvest windows: use the active crop selections rather
