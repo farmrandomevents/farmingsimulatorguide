@@ -1037,7 +1037,7 @@ function isMobileEventHandled(event){
 function focusMobileEvent(){
  $('title').tabIndex=-1;
  $('title').focus({preventScroll:true});
- window.scrollTo(0,0);
+ $('event').scrollIntoView({behavior:'instant',block:'start'});
 }
 function advanceMobileCard(){
  const list=browsableEvents();
@@ -1046,10 +1046,8 @@ function advanceMobileCard(){
  if(next){
   showEvent(next);
   persist();
-  focusMobileEvent();
- }else {
-  (calendarPrompt&&!calendarPrompt.hidden?calendarPromptButton:$('generate')).focus();
  }
+ focusMobileEvent();
 }
 function shiftEvent(direction){
  const list=browsableEvents();
@@ -1495,4 +1493,5 @@ $('historyPanel').hidden=false;
 const hist=$('historyPanel');const summary=document.createElement('summary');summary.textContent='Farm Event History — Show / Hide';const detail=document.createElement('details');detail.className=hist.className;detail.id='historyDetails';hist.parentNode.insertBefore(detail,hist);detail.append(summary,hist);hist.className='history-content';hist.style.cssText='margin-top:8px;border:0;padding:0;background:transparent';
 if(!state.calendar){setupOpen=true;$('calendarSettings').hidden=!state.tracking}
 $('enableTracking').checked=state.tracking;drawCats();if(!state.current)state.current=browsableEvents()[0]||null;showEvent(state.current);updateTracking();renderSchedule();syncCleanLayout();refreshCurrency();
+if(mobileTools&&mobilePlay.matches&&state.current)focusMobileEvent();
 if(typeof IntersectionObserver!=='undefined'){const obs=new IntersectionObserver(es=>{$('sticky').classList.toggle('show',!es[0].isIntersecting)},{threshold:.2});obs.observe($('generate'))}
