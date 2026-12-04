@@ -60,6 +60,50 @@
   const calendarPanel = element('farm-calendar-settings');
   const eventPanel = element('farm-event-settings');
   const picturePanel = element('farm-picture-settings');
+  const pictures = [
+    ['home', 'Home Farm', '../assets/contact-farmyard.webp'],
+    ['oakwood', 'Oakwood Farm', 'pictures/oakwood.webp'],
+    ['american', 'American Farm', 'pictures/american.webp'],
+    ['hill', 'Hill Farm', 'pictures/hill.webp'],
+    ['arable', 'Arable Farm', 'pictures/arable.webp']
+  ];
+  const defaultPicture = name => /^oakwood(?: farm)?$/i.test(name?.trim() ?? '') ? 'oakwood' : 'home';
+  const pictureFor = (id, name) => pictures.find(([key]) => key === id) ??
+    pictures.find(([key]) => key === defaultPicture(name));
+  const setupBanner = form.querySelector('.farm-setup-title');
+  const editPictures = element('edit-farm-pictures');
+
+  function applyPicture(target, id, name) {
+    target.style.setProperty('--farm-picture', `url("${pictureFor(id, name)[2]}")`);
+  }
+
+  for (const panel of [element('new-farm-pictures'), editPictures]) {
+    const gallery = document.createElement('div');
+    gallery.className = 'farm-picture-gallery';
+    for (const [id, title, path] of pictures) {
+      const label = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = 'farmPicture';
+      input.value = id;
+      input.defaultChecked = id === 'home';
+      const photo = document.createElement('img');
+      photo.src = path;
+      photo.alt = '';
+      photo.loading = 'lazy';
+      const caption = document.createElement('span');
+      caption.append(photo, title);
+      label.append(input, caption);
+      gallery.append(label);
+    }
+    panel.append(gallery);
+  }
+
+  editPictures.addEventListener('change', event => {
+    applyPicture(setupBanner, event.target.value);
+    markDirty();
+  });
+
   const settingsFields = form.elements;
   const narrowSettings = matchMedia('(max-width: 760px)');
   let activeSection = null;
@@ -561,7 +605,7 @@
       editFarmName();
       return;
     }
-    const updated = { customEvents, eventPool: customOnly.checked ? 'custom' : mixEvents.checked ? 'mixed' : 'built-in', tractorsOwned: tractors, filterMachinery: data.get('machineryFilter') === 'owned' };
+    const updated = { farmPicture: pictureFor(data.get('farmPicture'), name)[0], customEvents, eventPool: customOnly.checked ? 'custom' : mixEvents.checked ? 'mixed' : 'built-in', tractorsOwned: tractors, filterMachinery: data.get('machineryFilter') === 'owned' };
     for (const [key] of groups) updated[key] = data.getAll(key);
     updated.machineryModels = Object.fromEntries(updated.machineryOwned.map(name => [
       name, data.get('machineryModel-' + name)
@@ -633,6 +677,10 @@
     updateAddButton();
     setupHeading.value = farm?.name ?? '';
     showFarmName(farm?.name);
+    const [picture] = pictureFor(farm?.setup?.farmPicture, farm?.name);
+    settingsFields.farmPicture.value = picture;
+    applyPicture(setupBanner, picture);
+    picturePanel.open = false;
   }
 
   function showCreate(show) {
@@ -695,16 +743,10 @@
       }
       play.onclick = () => open(true);
       edit.onclick = () => open(false);
-      const deleteButton = document.createElement('button');
-      deleteButton.type = 'button';
-      deleteButton.className = 'delete-farm';
-      deleteButton.textContent = 'Delete Farm';
-      deleteButton.setAttribute('aria-label', 'Delete ' + farmTitle(item.name));
-      deleteButton.onclick = () => deleteFarm(item);
-      const deleteRow = document.createElement('div');
-      deleteRow.className = 'farm-card-delete-row';
-      deleteRow.append(deleteButton);
-      card.append(name, play, edit, deleteRow);
+      const actions = document.createElement('div');
+      actions.className = 'farm-card-actions';
+      actions.append(play, edit);
+      card.append(name, actions);
       cards.append(card);
     }
     picker.value = preferred ?? '';
@@ -745,7 +787,10 @@
       if (account !== owner) return;
       const farm = await farms.create(window.FSGAccount, {
         name,
-        setup: source?.setup ?? (importSave ? setup.load() : {}),
+        setup: {
+          ...(source?.setup ?? (importSave ? setup.load() : {})),
+          farmPicture: pictureFor(create.elements.farmPicture.value, name)[0]
+        },
         progress: importSave ? setup.loadLocalProgress() : {}
       });
       if (account !== owner) return;

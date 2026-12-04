@@ -11,9 +11,9 @@
   <link rel="stylesheet" href="pilot.css?v=4">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="../random-events/events/dealership.js?v=machinery-models" defer></script>
-  <script src="../random-events/farm-setup.js?v=custom-events-2" defer></script>
-  <script src="../random-events/saved-farms.js?v=farm-pictures-1" defer></script>
-  <script src="farm-settings.js?v=custom-events-3" defer></script>
+  <script src="../random-events/farm-setup.js?v=unified-settings-1" defer></script>
+  <script src="../random-events/saved-farms.js?v=unified-settings-1" defer></script>
+  <script src="farm-settings.js?v=farm-picture-picker-1" defer></script>
   <script src="pilot.js?v=dashboard-4" defer></script>
   <link rel="stylesheet" href="farm-settings.css?v=4">
 
@@ -25,7 +25,7 @@ main p a[href]:visited {
   text-underline-offset: 0.15em;
 }
 </style>
-  <link rel="stylesheet" href="dashboard.css?v=17">
+  <link rel="stylesheet" href="dashboard.css?v=21">
 
   <style>
     html, body, .farm-header {
@@ -185,8 +185,8 @@ main p a[href]:visited {
       <div id="saved-farms" hidden>
         <div id="existing-farms" hidden>
           <select id="saved-farm-picker" hidden aria-label="Choose a farm"></select>
-          <div id="farm-cards" class="farm-cards"></div>
           <button type="button" id="new-farm-button">Create a Farm</button>
+          <div id="farm-cards" class="farm-cards"></div>
         </div>
         <form id="new-saved-farm" hidden>
           <label>Farm name <input name="farmName" maxlength="60" required></label>
@@ -204,7 +204,6 @@ main p a[href]:visited {
 
 
       <form id="farm-settings-form" hidden>
-        <button type="button" id="back-to-farms">Back to Your Farms</button>
         <div class="farm-setup-title">
           <h2 id="farm-title" tabindex="-1"><button id="rename-farm" type="button"></button></h2>
           <div id="farm-name-editor" hidden>
@@ -213,14 +212,36 @@ main p a[href]:visited {
             </label>
             <button id="finish-rename" type="button">Done</button>
           </div>
-          <button class="delete-farm" id="delete-current-farm" type="button">Delete Farm</button>
         </div>
-        <details class="farm-picture-settings"><summary>Choose farm picture</summary>
+        <nav id="farm-settings-navigation" aria-label="Farm navigation">
+          <button type="button" id="back-to-farms">Back to Your Farms</button>
+        </nav>
+        <details class="farm-picture-settings" id="farm-picture-settings" hidden><summary>Choose farm picture</summary>
           <fieldset class="farm-picture-picker" id="edit-farm-pictures"><legend>Farm picture</legend></fieldset>
         </details>
-        <button id="open-custom-events" type="button" aria-controls="custom-events" aria-expanded="false">Custom Events<span>Write your own farm events and choose their images.</span></button>
+        <button id="back-to-settings" type="button" hidden>Back to Farm Settings</button>
         <div id="setup-tabs" class="setup-tabs" aria-label="Farm setup sections"></div>
         <div id="farm-choices"></div>
+        <fieldset id="farm-calendar-settings" class="farm-choices" hidden>
+          <legend>Calendar</legend>
+          <label><input type="checkbox" name="tracking"> Use the farm calendar and track event actions</label>
+          <label>Month <select name="calendarMonth"></select></label>
+          <label>Day <input type="number" name="calendarDay" min="1" max="28" required></label>
+          <label>Days per month <input type="number" name="daysPerMonth" min="1" max="28" required></label>
+        </fieldset>
+        <fieldset id="farm-event-settings" class="farm-choices" hidden>
+          <legend>Event Settings</legend>
+          <label>How often events are generated <select name="frequency"></select></label>
+          <label>Minimum events <select name="minEvents"></select></label>
+          <label>Maximum events <select name="maxEvents"></select></label>
+          <fieldset id="farm-event-categories">
+            <legend>Event categories</legend>
+            <div class="farm-category-actions">
+              <button type="button" id="select-all-event-categories">Select all</button>
+              <button type="button" id="deselect-all-event-categories">Deselect all</button>
+            </div>
+          </fieldset>
+        </fieldset>
         <fieldset class="farm-choices" id="tractor-options" hidden>
           <legend>Tractors</legend>
           <ul id="farm-event-tractors"></ul>
@@ -236,14 +257,17 @@ main p a[href]:visited {
           <p>Write events for this farm. Enabled events can appear when you generate Farm Events in their category.</p>
           <fieldset class="custom-event-pool">
             <legend>Use my custom events</legend>
-            <label><input type="checkbox" id="mix-custom-events"> Include my custom events alongside standard events</label>
-            <label><input type="checkbox" id="only-custom-events"> Use only my custom events</label>
+            <label class="custom-event-switch"><input type="checkbox" role="switch" id="mix-custom-events"> Include my custom events alongside standard events</label>
+            <label class="custom-event-switch"><input type="checkbox" role="switch" id="only-custom-events"> Use only my custom events</label>
           </fieldset>
           <p>Changes apply to the next batch you generate.</p>
           <button type="button" id="create-custom-event">Create an event</button>
           <p id="custom-events-empty">You haven’t created any events yet.</p>
           <ul id="custom-event-list"></ul>
         </section>
+        <div id="farm-profile-actions" hidden>
+          <button class="delete-farm" id="delete-current-farm" type="button">Delete Farm</button>
+        </div>
         <button>Save Changes</button>
         <button id="save-and-return" value="return">Save &amp; Play Farm Events</button>
       </form>
