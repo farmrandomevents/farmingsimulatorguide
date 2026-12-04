@@ -75,9 +75,9 @@
   const createEvent = element('create-custom-event');
   const artwork = {
     cropsOwned: '../random-events/images/contracts-neighbours/wheat-contract.webp',
-    animalsOwned: '../random-events/images/animals/sheep.webp',
+    animalsOwned: '../random-events/images/animals/category-3.webp',
     machineryOwned: '../random-events/images/machinery/machinery-yard.webp',
-    tractors: '../random-events/images/dealership/tractor-demo.webp',
+    tractors: '../random-events/images/machinery/category-2.webp',
     dealershipPacks: '../random-events/images/dealership/tractor-lineup.webp'
   };
   let customEvents = [];
