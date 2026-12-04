@@ -24,7 +24,7 @@
   };
   window.addEventListener('appinstalled', () => { install.hidden = true; });
   const generator = document.createElement('script');
-  generator.src = 'generator.js?v=custom-events-1';
+  generator.src = 'generator.js?v=custom-events-2';
   const panel = document.createElement('p');
   panel.className = 'event-save-status';
   panel.setAttribute('role', 'status');
@@ -56,6 +56,10 @@
     if (!access.data) throw new Error('Enter your book access code in My Farm to play.');
     const game = document.querySelector('main.wrap');
     const tools = document.getElementById('event-farm-tools');
+    if (id) {
+      const customUrl = '../my-farm/?farm=' + encodeURIComponent(id) + '&section=custom-events#random-events-farm';
+      for (const link of document.querySelectorAll('.custom-events-link')) link.href = customUrl;
+    }
     const accountLabel = document.querySelector('.header-account-label');
     accountLabel.hidden = true;
     const mobileName = document.getElementById('mobileFarmName');

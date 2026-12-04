@@ -25,10 +25,33 @@ window.FSGFarmSetup = (() => {
     ['Contracts & Neighbours', 'contracts-neighbours'], ['Dealership', 'dealership'],
     ['Challenges', 'challenges'], ['Community', 'community']
   ];
-  const eventImage = category => {
-    const slug = eventCategories[category][1];
-    return `${slug}/cat-${category}.webp`;
-  };
+  const eventArtwork = [
+    [["heavy-rain", "Heavy rain"], ["fallen-tree", "Fallen tree"], ["dry-spell", "Dry spell"]],
+    [["01-crops-fields-universal", "Crop field"], ["06-harvesting-grain-trailer", "Grain harvest"], ["07-waterlogged-field", "Waterlogged field"]],
+    [["machinery-workshop", "Workshop"], ["machinery-puncture", "Tractor puncture"], ["machinery-engine", "Engine repair"], ["machinery-harvester", "Harvester"], ["machinery-seeder", "Seeder"], ["machinery-baler", "Baler"], ["machinery-trailer", "Trailer"], ["machinery-yard", "Machinery yard"]],
+    [["cattle", "Cattle"], ["sheep", "Sheep"], ["pigs", "Pigs"], ["chickens", "Chickens"], ["goats", "Goats"], ["horses", "Horses"], ["water-buffalo", "Water buffalo"], ["bees", "Bees"], ["alpacas", "Alpacas"]],
+    [["feed-bale-store", "Feed and bale store"], ["grain-silo", "Grain silo"], ["supplier-delivery", "Supply delivery"]],
+    [["farm-accounts", "Farm accounts"], ["farm-repairs", "Farm repairs"], ["farm-income", "Farm income"]],
+    [["crop-delivery", "Crop delivery"], ["neighbour-bales", "Neighbour’s bales"], ["merchant-haulage", "Farm haulage"]],
+    [["tractor-lineup", "Tractor dealership"], ["dealer-workshop", "Dealer workshop"], ["harvester-demo", "Harvester demonstration"]],
+    [["limited-fleet", "Limited fleet"], ["one-field-at-a-time", "Fieldwork"], ["old-school-day", "Older machinery"]],
+    [["farm-open-day", "Farm open day"], ["harvest-supper", "Harvest supper"], ["village-show", "Village show"]]
+  ];
+  const eventPools = [
+    ['mixed', 'Built-in and custom events'],
+    ['built-in', 'Built-in events only'],
+    ['custom', 'My custom events only']
+  ];
+
+  function artworkKey(category, value) {
+    const options = eventArtwork[category];
+    return options.find(([key]) => key === value)?.[0] ?? options[0][0];
+  }
+
+  function eventImage(category, image, mobile = false) {
+    const name = artworkKey(category, image);
+    return `${mobile ? 'mobile/' : ''}${eventCategories[category][1]}/${name}.webp`;
+  }
 
   function normalizeCustomEvents(source) {
     if (!Array.isArray(source)) return [];
@@ -42,7 +65,7 @@ window.FSGFarmSetup = (() => {
       const action = cleanText(item.action, 300);
       if (!title || !description || !action) return [];
       ids.add(item.id);
-      return [{id: item.id, category: item.category, title, description, action, enabled: item.enabled !== false}];
+      return [{id: item.id, category: item.category, title, description, action, image: artworkKey(item.category, item.image), enabled: item.enabled !== false}];
     });
   }
 
@@ -55,6 +78,7 @@ window.FSGFarmSetup = (() => {
     }));
     return {
       customEvents: normalizeCustomEvents(source?.customEvents),
+      eventPool: eventPools.find(([key]) => key === source?.eventPool)?.[0] ?? 'mixed',
       cropsOwned: choices(source?.cropsOwned, cropNames),
       animalsOwned: choices(source?.animalsOwned, animalNames),
       dealershipPacks: choices(source?.dealershipPacks, dealershipPacks),
@@ -73,5 +97,5 @@ window.FSGFarmSetup = (() => {
 
   const load = () => normalize(read(key) ?? read(legacyKey));
   const save = setup => localStorage.setItem(key, JSON.stringify(normalize(setup)));
-  return { eventCategories, eventImage, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
+  return { eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
 })();

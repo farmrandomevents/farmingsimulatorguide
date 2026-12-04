@@ -11,9 +11,9 @@
   <link rel="stylesheet" href="pilot.css?v=4">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="../random-events/events/dealership.js?v=machinery-models" defer></script>
-  <script src="../random-events/farm-setup.js?v=custom-events-1" defer></script>
+  <script src="../random-events/farm-setup.js?v=custom-events-2" defer></script>
   <script src="../random-events/saved-farms.js?v=farm-pictures-1" defer></script>
-  <script src="farm-settings.js?v=farm-pictures-1" defer></script>
+  <script src="farm-settings.js?v=custom-events-2" defer></script>
   <script src="pilot.js?v=dashboard-4" defer></script>
   <link rel="stylesheet" href="farm-settings.css?v=4">
 
@@ -25,7 +25,7 @@ main p a[href]:visited {
   text-underline-offset: 0.15em;
 }
 </style>
-  <link rel="stylesheet" href="dashboard.css?v=14">
+  <link rel="stylesheet" href="dashboard.css?v=15">
 
   <style>
     html, body, .farm-header {
@@ -218,6 +218,7 @@ main p a[href]:visited {
         <details class="farm-picture-settings"><summary>Choose farm picture</summary>
           <fieldset class="farm-picture-picker" id="edit-farm-pictures"><legend>Farm picture</legend></fieldset>
         </details>
+        <button id="open-custom-events" type="button" aria-controls="custom-events" aria-expanded="false">Custom Events<span>Write your own farm events and choose their images.</span></button>
         <div id="setup-tabs" class="setup-tabs" aria-label="Farm setup sections"></div>
         <div id="farm-choices"></div>
         <fieldset class="farm-choices" id="tractor-options" hidden>
@@ -233,6 +234,7 @@ main p a[href]:visited {
         <section id="custom-events" class="custom-events" hidden aria-labelledby="custom-events-heading">
           <h3 id="custom-events-heading">Custom Events</h3>
           <p>Write events for this farm. Enabled events can appear when you generate Farm Events in their category.</p>
+          <label>Events to generate <select name="eventPool" id="custom-event-pool"></select></label>
           <button type="button" id="create-custom-event">Create an event</button>
           <p id="custom-events-empty">You haven’t created any events yet.</p>
           <ul id="custom-event-list"></ul>
@@ -248,7 +250,10 @@ main p a[href]:visited {
       <h2 id="custom-event-editor-heading">Create an event</h2>
       <label>Event title <input name="title" required maxlength="80" autofocus></label>
       <label>Category <select name="category" required></select></label>
-      <img id="custom-event-preview" alt="" hidden>
+      <fieldset id="custom-event-artwork" hidden>
+        <legend>Event image</legend>
+        <div id="custom-event-gallery"></div>
+      </fieldset>
       <label>What happened? <textarea name="description" required maxlength="500" rows="3"></textarea></label>
       <label>What should the player do? <textarea name="action" required maxlength="300" rows="2"></textarea></label>
       <p id="custom-event-editor-status" role="status"></p>

@@ -265,7 +265,7 @@ for(let pct=0;pct<=100;pct+=5){const btn=document.createElement('button');btn.ty
 function syncCalcPercentButtons(){Array.from(calcPercentOptions.children).forEach(btn=>btn.setAttribute('aria-pressed',String(parseInt(btn.textContent,10)===Number($('calcPercent').value))))}
 ['calcPrice','calcPercent','calcKind'].forEach(id=>$(id).addEventListener('input',updateCalculator));$('calcToggle').addEventListener('click',()=>{const body=$('calcBody');body.hidden=!body.hidden;$('calcToggle').setAttribute('aria-expanded',String(!body.hidden));$('calcToggle').textContent=(body.hidden?'▸':'▾')+' Percentage & Payment Farm Calculator (optional tool)';});updateCalculator();
 function persist(){
- const {customEvents, ...progress}=state;
+ const {customEvents, eventPool, ...progress}=state;
  if(window.FSGCloudFarm){window.FSGCloudFarm.save(progress);return;}
  try{localStorage.setItem(KEY,JSON.stringify(progress))}catch(e){}
 }
@@ -538,7 +538,7 @@ function machineryModelVariant(event){
 function instantiate(e){
  if(e.custom)return {
   id:`event-${Date.now()}-${++state.sequence}`,eventId:e.id,title:e.custom.title,category:e.c,
-  description:e.custom.description,customAction:e.custom.action,eventType:'action',completed:false,
+  description:e.custom.description,customAction:e.custom.action,customImage:e.custom.image,eventType:'action',completed:false,
   remaining:0,total:0,created:state.calendar?{...state.calendar}:null,finished:null
  };
  e=machineryModelVariant(tractorEventVariant(e));const crop=e.c===1?cropEventDescription(e):null;const dur=isPendingOffer(e)?null:durationFor(e);const amount=e.amounts?randomFrom(e.amounts):null;const animal=e.id==='weather-2026-20'?randomFrom(state.animalsOwned):null;const variant=e.weatherAddition?weatherVariant(e):null;const species=e.c===3?animalEventSpecies(e):null;const claim=e.id==='weather-2026-29'?availableInsuranceClaim():null;const description=crop?crop.description:(e.c===3?animalEventDescription(e,species):(claim?(claim.large?'Following a further inspection of the recent weather damage, your insurer has identified additional damage and approved a higher settlement than originally anticipated.':'Your insurer has completed its assessment of the recent weather damage and approved a partial settlement towards the repair costs.')+'\n\nGOOD NEWS: Your farm has received £'+claim.amount.toLocaleString('en-GB')+'.':(variant?.description||e.template))).replace('{animal}',animal?animal.toLowerCase():'livestock');if(claim)claim.claimed=true;return {id:`event-${Date.now()}-${++state.sequence}`,eventId:e.id,machineryModel:e.machineryModel,machineryActionMigrated:e.namedTractor||e.machineryActionMigrated||undefined,title:claim?'Insurance Claim Successful':variant?.title||e.t,category:e.c,photo:e.p,animalSpecies:e.requiresMultipleAnimalTypes?null:(species||variant?.animalSpecies||animal||null),description:naturalDurationSentence(description.replace('{duration}',dur?.label||'').replace('{amount}',amount===null?'':amount.toLocaleString('en-GB'))),duration:crop?crop.duration:dur,eventType:e.eventType||null,pendingOffer:isPendingOffer(e),completed:false,remaining:(crop?crop.duration:dur)?.total||0,total:(crop?crop.duration:dur)?.total||0,created:state.calendar?{...state.calendar}:null,finished:null,restrictedProducts:variant?.restrictedProducts||[],requiredProduct:variant?.requiredProduct||null};}
@@ -553,7 +553,15 @@ const cropCalendar={
  'Corn':{s:[3,4],h:[9,10]},'Sorghum':{s:[3,4],h:[7,8]},
  'Sunflowers':{s:[2,3],h:[9,10]},'Potatoes':{s:[2,3],h:[7,8]},
  'Sugar Beet':{s:[2,3],h:[9,10]},'Cotton':{s:[1,2],h:[9,10]},
- 'Rice':{s:[3,4],h:[7,8]},'Long Grain Rice':{s:[3,4],h:[7,8]}
+ 'Rice':{s:[3,4],h:[7,8]},'Long Grain Rice':{s:[3,4],h:[7,8]},
+ 'Grapes':{s:[2,3,4],h:[8,9]},
+ 'Olives':{s:[2,3,4],h:[9]},
+ 'Sugarcane':{s:[2,3],h:[9,10]},
+ 'Poplar':{s:[2,3,4,5,6,7],h:[0,1,2,3,4,5,6,7,8,9,10,11]},
+ 'Grass':{s:[2,3,4,5,6,7,8,9,10],h:[0,1,2,3,4,5,6,7,8,9,10,11]},
+ 'Onions':{s:[2,3],h:[7,8]},
+ 'Coffee':{s:[8,9,10],h:[4,5,6,7]},
+ 'Bananas':{s:[0,1,2,3,4,5,6,7,8,9,10,11],h:[0,1,2,3,4,5,6,7,8,9,10,11]}
 };
 function monthsBetween(start,end){const a=[];for(let m=start;;m=(m+1)%12){a.push(m);if(m===end||a.length>=12)break;}return a;}
 function cropStageMatches(crop,stage,month){
@@ -610,10 +618,11 @@ function matchesOwnedMachinery(event){
  return !state.filterMachinery || !event.requiresMachinery || state.machineryOwned.includes(event.requiresMachinery);
 }
 function eligible(){
- const custom=state.customEvents
+ const custom=state.eventPool==='built-in'?[]:state.customEvents
   .filter(event=>event.enabled&&state.selected.includes(event.category)&&
    (!state.tracking||!state.active.some(active=>!active.completed&&active.eventId===event.id)))
   .map(event=>({id:event.id,c:event.category,custom:event}));
+ if(state.eventPool==='custom')return custom;
  return [...events.filter(e=>matchesOwnedMachinery(e)&&(!e.recallSize||state.tractorsOwned.some(tractor=>tractor.size===e.recallSize))&&!weatherCoolingDown(e)&&(!e.seasonMonths||!state.calendar||e.seasonMonths.includes(state.calendar.month))&&(!e.requiresStrawCompatibleAnimals||state.animalsOwned.some(a=>['Cattle','Pigs','Horses'].includes(a)))&&state.selected.includes(e.c)&&(e.c!==1||state.cropsOwned.length>0)&&(e.c!==3||state.animalsOwned.length>0)&&(!e.requiresAnimals||state.animalsOwned.length>=e.requiresAnimals)&&(!e.requiresMultipleAnimalTypes||state.animalsOwned.filter(a=>(e.animals||[]).includes(a)).length>=2)&&(!e.followUp||(e.id==='weather-2026-28'?previousWeatherEvent('weather-2026-03'):!!availableInsuranceClaim()))&&(!e.animals||e.animals.some(a=>state.animalsOwned.includes(a==='Cows'?'Cattle':a)))&&cropEventEligible(e)&&(!state.tracking||!state.active.some(a=>!a.completed&&a.eventId===e.id))),...custom];
 }
 function chooseUnique(pool,used){const a=pool.filter(e=>!used.includes(e.id));return a.length?randomFrom(a):null}
@@ -667,6 +676,7 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
  }[v.eventId];
  const portrait=Boolean(allowPortrait&&phone&&customPortrait);
  photo.classList.toggle('event-portrait',portrait);
+ photo.classList.toggle('custom-event-art',Boolean(v.customAction));
  photo.alt=v.title+' farming scene';
  if(portrait){
   photo.onerror=()=>showEvent(v,false);
@@ -675,8 +685,8 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
   return;
  }
  if(v.customAction){
-  photo.onerror=null;
-  photo.src='images/'+FSGFarmSetup.eventImage(v.category);
+  photo.onerror=phone?()=>{photo.onerror=null;photo.src='images/'+FSGFarmSetup.eventImage(v.category,v.customImage);}:null;
+  photo.src='images/'+FSGFarmSetup.eventImage(v.category,v.customImage,phone);
   renderBannerCompletion();
   return;
  }
@@ -1059,7 +1069,14 @@ function generate(){
  }
  const count=state.minEvents+Math.floor(Math.random()*(state.maxEvents-state.minEvents+1));
   if(count===0){state.current=null;state.periodEvents=[];if(scheduled)state.periodKey=period;if(state.tracking&&state.calendar)state.monthGenerated[monthKey()]=true;persist();renderTracker();renderSchedule();syncCleanLayout();$('status').textContent='A quiet period on the farm — no random events this time.';return true;}
- const pool=eligible();const seen=state.tracking&&state.calendar?(state.monthSeen[`${state.calendar.year||0}-${state.calendar.month}`]||[]):[];
+ const pool=eligible();
+ if(state.eventPool==='custom'&&!pool.length){
+  $('status').textContent=state.customEvents.some(event=>event.enabled)
+   ? 'No custom events are available. Select their categories or complete outstanding actions.'
+   : 'Create or enable a custom event in My Farm, or choose a different event pool.';
+  return;
+ }
+ const seen=state.tracking&&state.calendar?(state.monthSeen[`${state.calendar.year||0}-${state.calendar.month}`]||[]):[];
  // Monthly uniqueness applies within the current month, including events already generated.
  // An existing batch is never extended by another click in the same scheduled period.
  const chosen=[];

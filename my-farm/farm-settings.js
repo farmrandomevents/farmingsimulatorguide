@@ -54,71 +54,61 @@
   const customDialog = element('custom-event-dialog');
   const customEditor = element('custom-event-editor');
   const customCategory = customEditor.elements.category;
-  const customPreview = element('custom-event-preview');
+  const artworkPicker = element('custom-event-artwork');
+  const gallery = element('custom-event-gallery');
+  const customEntry = element('open-custom-events');
+  const eventPool = element('custom-event-pool');
+  for (const [value, label] of setup.eventPools) eventPool.add(new Option(label, value));
+  eventPool.onchange = markDirty;
+  customEntry.onclick = () => {
+    const open = customPanel.hidden;
+    showSetupSection(open ? 'customEvents' : null);
+    if (open) customPanel.scrollIntoView({block: 'nearest'});
+  };
   const customStatus = element('custom-event-editor-status');
   const createEvent = element('create-custom-event');
   const artwork = {
     cropsOwned: '../random-events/images/contracts-neighbours/wheat-contract.webp',
     animalsOwned: '../random-events/images/animals/sheep.webp',
-    machineryOwned: '../random-events/images/machinery/machinery-yard.webp',
-    customEvents: '../random-events/images/weather/fallen-tree.webp'
+    machineryOwned: '../random-events/images/machinery/machinery-yard.webp'
   };
-  const pictures = [
-    ['home', 'Home Farm', '../assets/contact-farmyard.webp'],
-    ['oakwood', 'Oakwood Farm', 'pictures/oakwood.webp'],
-    ['american', 'American Farm', 'pictures/american.webp'],
-    ['hill', 'Hill Farm', 'pictures/hill.webp'],
-    ['arable', 'Arable Farm', 'pictures/arable.webp']
-  ];
-  const defaultPicture = name => /^oakwood(?: farm)?$/i.test(name?.trim() ?? '') ? 'oakwood' : 'home';
-  const pictureFor = (id, name) => pictures.find(([key]) => key === id) ??
-    pictures.find(([key]) => key === defaultPicture(name));
-  const setupBanner = form.querySelector('.farm-setup-title');
-  const editPictures = element('edit-farm-pictures');
-
-  function applyPicture(target, id, name) {
-    target.style.setProperty('--farm-picture', `url("${pictureFor(id, name)[2]}")`);
-  }
-
-  for (const panel of [element('new-farm-pictures'), editPictures]) {
-    const gallery = document.createElement('div');
-    gallery.className = 'farm-picture-gallery';
-    for (const [id, title, path] of pictures) {
-      const label = document.createElement('label');
-      const input = document.createElement('input');
-      input.type = 'radio';
-      input.name = 'farmPicture';
-      input.value = id;
-      input.defaultChecked = id === 'home';
-      const photo = document.createElement('img');
-      photo.src = path;
-      photo.alt = '';
-      photo.loading = 'lazy';
-      const caption = document.createElement('span');
-      caption.append(photo, title);
-      label.append(input, caption);
-      gallery.append(label);
-    }
-    panel.append(gallery);
-  }
-
-  editPictures.addEventListener('change', event => {
-    applyPicture(setupBanner, event.target.value);
-    markDirty();
-  });
-
   let customEvents = [];
   let editingEvent = null;
   let editorOpener = null;
 
   customCategory.add(new Option('Choose a category', ''));
   setup.eventCategories.forEach(([name], index) => customCategory.add(new Option(name, index)));
-  customCategory.onchange = () => {
-    customPreview.hidden = customCategory.value === '';
-    if (!customPreview.hidden) {
-      customPreview.src = '../random-events/images/' + setup.eventImage(Number(customCategory.value));
+  function showArtwork(selected) {
+    gallery.replaceChildren();
+    artworkPicker.hidden = customCategory.value === '';
+    if (artworkPicker.hidden) return;
+    const category = Number(customCategory.value);
+    const options = setup.eventArtwork[category];
+    const selectedKey = options.some(([key]) => key === selected) ? selected : options[0][0];
+    const imageRoot = '../random-events/images/';
+    for (const [key, name] of options) {
+      const label = document.createElement('label');
+      const radio = document.createElement('input');
+      radio.type = 'radio';
+      radio.name = 'image';
+      radio.value = key;
+      radio.checked = key === selectedKey;
+      const caption = document.createElement('span');
+      caption.textContent = name;
+      const picture = document.createElement('picture');
+      const mobile = document.createElement('source');
+      mobile.media = '(max-width: 650px)';
+      mobile.srcset = imageRoot + setup.eventImage(category, key, true);
+      const image = document.createElement('img');
+      image.src = imageRoot + setup.eventImage(category, key);
+      image.alt = '';
+      image.loading = 'lazy';
+      picture.append(mobile, image);
+      label.append(radio, caption, picture);
+      gallery.append(label);
     }
-  };
+  }
+  customCategory.onchange = () => showArtwork();
 
   function openEventEditor(event, opener) {
     editingEvent = event;
@@ -130,7 +120,7 @@
     if (event) {
       for (const key of ['title', 'description', 'action', 'category']) customEditor.elements[key].value = event[key];
     }
-    customCategory.onchange();
+    showArtwork(event?.image);
     customDialog.showModal();
   }
 
@@ -148,6 +138,7 @@
       title: data.get('title'),
       description: data.get('description'),
       action: data.get('action'),
+      image: data.get('image'),
       enabled: editingEvent?.enabled ?? true
     };
     const [updated] = setup.normalize({customEvents: [draft]}).customEvents;
@@ -202,6 +193,7 @@
   }
 
   function showSetupSection(selected) {
+    customEntry.setAttribute('aria-expanded', String(selected === 'customEvents'));
     for (const button of tabs.children) {
       button.setAttribute('aria-pressed', String(button.dataset.section === selected));
     }
@@ -318,11 +310,11 @@
       addSetupTab(key, key === 'dealershipPacks' ? 'Dealerships' : title, fieldset);
     }
     addSetupTab('tractors', 'Tractors', tractorOptions);
-    addSetupTab('customEvents', 'Custom Events', customPanel);
+    customPanel.dataset.section = 'customEvents';
     for (const card of [...tabs.children].sort((a, b) => Number(!artwork[a.dataset.section]) - Number(!artwork[b.dataset.section]))) {
       tabs.append(card);
     }
-    showSetupSection(null);
+    showSetupSection(params.get('section') === 'custom-events' ? 'customEvents' : null);
   }
 
   for (const [select, placeholder, values] of [
@@ -471,7 +463,7 @@
       editFarmName();
       return;
     }
-    const updated = { farmPicture: pictureFor(data.get('farmPicture'), name)[0], customEvents, tractorsOwned: tractors, filterMachinery: data.get('machineryFilter') === 'owned' };
+    const updated = { customEvents, eventPool: eventPool.value, tractorsOwned: tractors, filterMachinery: data.get('machineryFilter') === 'owned' };
     for (const [key] of groups) updated[key] = data.getAll(key);
     updated.machineryModels = Object.fromEntries(updated.machineryOwned.map(name => [
       name, data.get('machineryModel-' + name)
@@ -507,6 +499,7 @@
     activeFarm = farm;
     dirty = false;
     savedSetup = farm ? setup.normalize(farm.setup) : setup.load();
+    eventPool.value = savedSetup.eventPool;
     customEvents = savedSetup.customEvents.map(event => ({...event}));
     renderCustomEvents();
     tractors = savedSetup.tractorsOwned.map(tractor => ({...tractor}));
@@ -520,10 +513,6 @@
     updateAddButton();
     setupHeading.value = farm?.name ?? '';
     showFarmName(farm?.name);
-    const [picture] = pictureFor(farm?.setup?.farmPicture, farm?.name);
-    form.elements.farmPicture.value = picture;
-    applyPicture(setupBanner, picture);
-    editPictures.closest('details').open = false;
   }
 
   function showCreate(show) {
@@ -535,7 +524,7 @@
     const local = setup.loadLocalProgress();
     const localSetup = setup.load();
     element('import-farm-option').hidden = !Object.keys(local).length &&
-      !Object.values(localSetup).some(items => items.length);
+      !Object.values(localSetup).some(items => Array.isArray(items) && items.length) && localSetup.eventPool === 'mixed';
   }
 
   element('new-farm-button').onclick = () => {
@@ -564,7 +553,6 @@
       copyFarm.add(new Option(item.name, item.id));
       const card = document.createElement('article');
       card.className = 'farm-card';
-      applyPicture(card, item.picture, item.name);
       const name = document.createElement('h3');
       name.textContent = farmTitle(item.name);
       const play = document.createElement('button');
@@ -575,29 +563,18 @@
       edit.type = 'button';
       edit.className = 'edit-farm-setup';
       edit.textContent = 'Edit Setup';
-      const custom = document.createElement('button');
-      custom.type = 'button';
-      custom.className = 'edit-farm-setup';
-      custom.textContent = 'Custom Events';
-      custom.setAttribute('aria-label', 'Custom Events for ' + farmTitle(item.name));
-      async function open({playNow = false, section = null} = {}) {
+      async function open(playNow) {
         picker.value = item.id;
         await chooseFarm();
         if (activeFarm?.id !== item.id) return;
         if (playNow && activeFarm.setup_version > 0) location.assign(gameUrl(item.id));
         else {
           if (playNow) status.textContent = 'Review your setup and choose Save & Play Farm Events.';
-          if (section === 'customEvents') {
-            showSetupSection(section);
-            createEvent.focus();
-          } else {
-            farmTitleHeading.focus();
-          }
+          farmTitleHeading.focus();
         }
       }
-      play.onclick = () => open({playNow: true});
-      edit.onclick = () => open();
-      custom.onclick = () => open({section: 'customEvents'});
+      play.onclick = () => open(true);
+      edit.onclick = () => open(false);
       const deleteButton = document.createElement('button');
       deleteButton.type = 'button';
       deleteButton.className = 'delete-farm';
@@ -607,7 +584,7 @@
       const deleteRow = document.createElement('div');
       deleteRow.className = 'farm-card-delete-row';
       deleteRow.append(deleteButton);
-      card.append(name, play, edit, custom, deleteRow);
+      card.append(name, play, edit, deleteRow);
       cards.append(card);
     }
     picker.value = preferred ?? '';
@@ -648,10 +625,7 @@
       if (account !== owner) return;
       const farm = await farms.create(window.FSGAccount, {
         name,
-        setup: {
-          ...(source?.setup ?? (importSave ? setup.load() : {})),
-          farmPicture: pictureFor(create.elements.farmPicture.value, name)[0]
-        },
+        setup: source?.setup ?? (importSave ? setup.load() : {}),
         progress: importSave ? setup.loadLocalProgress() : {}
       });
       if (account !== owner) return;

@@ -199,3 +199,11 @@
   .mobile-event-checklist .action-done { flex: 0 0 auto; min-height: 44px; }
   #mobileCompleteAll { margin: 8px 12px 12px; }
 }
+
+@media (max-width: 760px) {
+  main.wrap.mobile-ready #event > #photo.custom-event-art {
+    object-fit: contain;
+    object-position: center top;
+  }
+  .mobile-game-bar .custom-events-link { color: #ffd78b; font-weight: 700; }
+}
