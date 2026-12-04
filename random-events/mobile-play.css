@@ -222,14 +222,15 @@
 
 .saved-farm-play #categorySettings { display: none; }
 .saved-farm-play #calendarEdit { display: none; }
-.mobile-game-bar .farm-settings-link { display: none; }
+.mobile-game-bar .farm-settings-link, .mobile-farm-details { display: none; }
 @media (max-width: 760px) and (pointer: coarse) {
   .saved-farm-play .mobile-game-bar .farm-settings-link {
-    display: inline-block;
-    color: #ffd78b;
-    font-weight: 700;
-    padding-block: .3rem;
+    display: inline-flex;
+    flex: 0 0 auto;
+    text-align: center;
+    max-width: 45%;
   }
+  .mobile-farm-details { display: flex; justify-content: center; margin: .75rem 0; }
   .saved-farm-play .event-intro .event-farm-link { display: none; }
   .mobile-ready.tools-open.saved-farm-play #categorySettings { display: none; }
 }

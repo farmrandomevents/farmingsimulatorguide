@@ -67,7 +67,7 @@ if(mobileTools){
  mobileTools.onclick=()=>{
   const open=$('farmEventsGame').classList.toggle('tools-open');
   mobileTools.setAttribute('aria-expanded',String(open));
-  mobileTools.textContent=open?'Hide tools':'Farm tools';
+  mobileTools.textContent=open?'Hide Dashboard':'Farm Dashboard';
  };
  mobilePlay.addEventListener('change',()=>{
   if(state.current)showEvent(state.current);
