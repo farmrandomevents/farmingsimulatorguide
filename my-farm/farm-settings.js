@@ -33,7 +33,7 @@
   const groups = [
     ['cropsOwned', 'Crops', setup.cropNames],
     ['animalsOwned', 'Livestock', setup.animalNames],
-    ['dealershipPacks', 'Installed DLC for dealership offers', setup.dealershipPacks],
+    ['dealershipPacks', 'Installed DLC', setup.dealershipPacks],
     ['machineryOwned', 'Machinery', setup.machineryNames]
   ];
   const picker = element('saved-farm-picker');
@@ -320,7 +320,7 @@
         fieldset.append(all.label, options);
       }
       choices.append(fieldset);
-      addSetupTab(key, key === 'dealershipPacks' ? 'Dealerships' : title, fieldset);
+      addSetupTab(key, key === 'dealershipPacks' ? 'Farm Profile' : title, fieldset);
     }
     addSetupTab('tractors', 'Tractors', tractorOptions);
     customPanel.dataset.section = 'customEvents';

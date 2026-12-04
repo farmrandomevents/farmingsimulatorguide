@@ -2,11 +2,25 @@ window.FSGFarmSetup = (() => {
   'use strict';
   const key = 'fsg-random-events-farm-setup-v1';
   const legacyKey = 'fsg-first-events-test-v1';
-  const dealershipOffers=(window.FSG_EVENT_CATEGORIES[7]||[]).find(event=>event.brandOffers)?.brandOffers||[];
   const tractorBrands=['Case IH','CLAAS','Fendt','John Deere','Kubota','Massey Ferguson','New Holland','Valtra','Ford','Mercedes-Benz'];
   const machineryNames=['Harvester','Seeder','Planter','Baler','Sprayer','Mower','Trailer'];
   const tractorSizes=['Small','Medium','Large'];
-  const dealershipPacks=[...new Set(dealershipOffers.map(offer=>offer.pack).filter(Boolean))];
+  const dealershipPacks = [
+    'NEXAT Pack',
+    'Plains & Prairies Pack',
+    'Mercedes-Benz Trucks Pack',
+    'Highlands Fishing Expansion',
+    'Vredo Pack',
+    'SKY Agriculture Pack',
+    'Beans & Alpacas Expansion',
+    "Pumps n' Hoses Pack",
+    'Emergency Pack',
+    'Straw Harvest Pack',
+    'Precision Farming 3.0',
+    'MacDon Pack',
+    'JCB - WFT',
+    'New Holland CR11 Gold Edition'
+  ];
   const animalNames=['Cattle','Sheep','Pigs','Chickens','Goats','Horses','Water Buffalo','Bees','Alpacas'];
   const cropNames=['Wheat', 'Barley', 'Oats', 'Canola', 'Soybeans', 'Corn', 'Sorghum', 'Sunflowers', 'Potatoes', 'Sugar Beet', 'Cotton', 'Rice', 'Long Grain Rice', 'Grapes', 'Olives', 'Sugarcane', 'Poplar', 'Grass', 'Onions', 'Coffee', 'Bananas'];
 
