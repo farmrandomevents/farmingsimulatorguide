@@ -664,7 +664,7 @@ function matchesOwnedMachinery(event){
 }
 function eligible(){
  const custom=state.eventPool==='built-in'?[]:state.customEvents
-  .filter(event=>event.enabled&&state.selected.includes(event.category)&&
+  .filter(event=>event.enabled&&(state.eventPool==='custom'||state.selected.includes(event.category))&&
    (!state.tracking||!state.active.some(active=>!active.completed&&active.eventId===event.id)))
   .map(event=>({id:event.id,c:event.category,custom:event}));
  if(state.eventPool==='custom')return custom;
@@ -1124,7 +1124,7 @@ function generate(){
  const pool=eligible();
  if(state.eventPool==='custom'&&!pool.length){
   reportNoEvents(state.customEvents.some(event=>event.enabled)
-   ? 'No custom events are available. Check the selected categories in Farm tools.'
+   ? 'Your enabled custom events already have actions waiting to be completed.'
    : 'There are no enabled custom events. Create or enable one in My Farm.');
   return;
  }

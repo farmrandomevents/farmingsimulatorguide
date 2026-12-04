@@ -57,9 +57,15 @@
   const artworkPicker = element('custom-event-artwork');
   const gallery = element('custom-event-gallery');
   const customEntry = element('open-custom-events');
-  const eventPool = element('custom-event-pool');
-  for (const [value, label] of setup.eventPools) eventPool.add(new Option(label, value));
-  eventPool.onchange = markDirty;
+  const mixEvents = element('mix-custom-events');
+  const customOnly = element('only-custom-events');
+  for (const [option, other] of [[mixEvents, customOnly], [customOnly, mixEvents]]) {
+    option.onchange = () => {
+      if (option.checked) other.checked = false;
+      markDirty();
+    };
+  }
+  const artworkSummary = element('custom-event-image-summary');
   customEntry.onclick = () => {
     const open = customPanel.hidden;
     showSetupSection(open ? 'customEvents' : null);
@@ -80,11 +86,13 @@
   setup.eventCategories.forEach(([name], index) => customCategory.add(new Option(name, index)));
   function showArtwork(selected) {
     gallery.replaceChildren();
+    artworkPicker.open = false;
     artworkPicker.hidden = customCategory.value === '';
     if (artworkPicker.hidden) return;
     const category = Number(customCategory.value);
     const options = setup.eventArtwork[category];
     const selectedKey = options.some(([key]) => key === selected) ? selected : options[0][0];
+    artworkSummary.textContent = 'Event image — ' + options.find(([key]) => key === selectedKey)[1];
     const imageRoot = '../random-events/images/';
     for (const [key, name] of options) {
       const label = document.createElement('label');
@@ -93,6 +101,11 @@
       radio.name = 'image';
       radio.value = key;
       radio.checked = key === selectedKey;
+      radio.onclick = () => {
+        artworkSummary.textContent = 'Event image — ' + name;
+        artworkPicker.open = false;
+        artworkSummary.focus();
+      };
       const caption = document.createElement('span');
       caption.textContent = name;
       const picture = document.createElement('picture');
@@ -463,7 +476,7 @@
       editFarmName();
       return;
     }
-    const updated = { customEvents, eventPool: eventPool.value, tractorsOwned: tractors, filterMachinery: data.get('machineryFilter') === 'owned' };
+    const updated = { customEvents, eventPool: customOnly.checked ? 'custom' : mixEvents.checked ? 'mixed' : 'built-in', tractorsOwned: tractors, filterMachinery: data.get('machineryFilter') === 'owned' };
     for (const [key] of groups) updated[key] = data.getAll(key);
     updated.machineryModels = Object.fromEntries(updated.machineryOwned.map(name => [
       name, data.get('machineryModel-' + name)
@@ -499,7 +512,8 @@
     activeFarm = farm;
     dirty = false;
     savedSetup = farm ? setup.normalize(farm.setup) : setup.load();
-    eventPool.value = savedSetup.eventPool;
+    mixEvents.checked = savedSetup.eventPool === 'mixed';
+    customOnly.checked = savedSetup.eventPool === 'custom';
     customEvents = savedSetup.customEvents.map(event => ({...event}));
     renderCustomEvents();
     tractors = savedSetup.tractorsOwned.map(tractor => ({...tractor}));

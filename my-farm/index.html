@@ -13,7 +13,7 @@
   <script src="../random-events/events/dealership.js?v=machinery-models" defer></script>
   <script src="../random-events/farm-setup.js?v=custom-events-2" defer></script>
   <script src="../random-events/saved-farms.js?v=farm-pictures-1" defer></script>
-  <script src="farm-settings.js?v=custom-events-2" defer></script>
+  <script src="farm-settings.js?v=custom-events-3" defer></script>
   <script src="pilot.js?v=dashboard-4" defer></script>
   <link rel="stylesheet" href="farm-settings.css?v=4">
 
@@ -25,7 +25,7 @@ main p a[href]:visited {
   text-underline-offset: 0.15em;
 }
 </style>
-  <link rel="stylesheet" href="dashboard.css?v=15">
+  <link rel="stylesheet" href="dashboard.css?v=16">
 
   <style>
     html, body, .farm-header {
@@ -234,7 +234,12 @@ main p a[href]:visited {
         <section id="custom-events" class="custom-events" hidden aria-labelledby="custom-events-heading">
           <h3 id="custom-events-heading">Custom Events</h3>
           <p>Write events for this farm. Enabled events can appear when you generate Farm Events in their category.</p>
-          <label>Events to generate <select name="eventPool" id="custom-event-pool"></select></label>
+          <fieldset class="custom-event-pool">
+            <legend>Use my custom events</legend>
+            <label><input type="checkbox" id="mix-custom-events"> Include my custom events alongside standard events</label>
+            <label><input type="checkbox" id="only-custom-events"> Use only my custom events</label>
+          </fieldset>
+          <p>Changes apply to the next batch you generate.</p>
           <button type="button" id="create-custom-event">Create an event</button>
           <p id="custom-events-empty">You haven’t created any events yet.</p>
           <ul id="custom-event-list"></ul>
@@ -250,10 +255,10 @@ main p a[href]:visited {
       <h2 id="custom-event-editor-heading">Create an event</h2>
       <label>Event title <input name="title" required maxlength="80" autofocus></label>
       <label>Category <select name="category" required></select></label>
-      <fieldset id="custom-event-artwork" hidden>
-        <legend>Event image</legend>
-        <div id="custom-event-gallery"></div>
-      </fieldset>
+      <details id="custom-event-artwork" hidden>
+        <summary id="custom-event-image-summary">Choose event image</summary>
+        <div id="custom-event-gallery" role="group" aria-label="Event images"></div>
+      </details>
       <label>What happened? <textarea name="description" required maxlength="500" rows="3"></textarea></label>
       <label>What should the player do? <textarea name="action" required maxlength="300" rows="2"></textarea></label>
       <p id="custom-event-editor-status" role="status"></p>
