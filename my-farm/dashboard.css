@@ -116,7 +116,7 @@ body > main { width: auto; max-width: 64rem; }
     var(--farm-picture, url("../assets/contact-farmyard.webp")) center 56% / cover #123d2d;
 }
 #random-events-farm .farm-setup-title .delete-farm { background: #102e23; }
-#setup-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+#setup-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 #setup-tabs button { min-width: 0; white-space: normal; }
 #setup-tabs .illustrated-setup-card {
   overflow: hidden;
@@ -212,4 +212,57 @@ body:has(#random-events-farm:not([hidden]) #existing-farms:not([hidden])) {
 @media (max-width: 650px) {
   #custom-event-gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   #custom-event-gallery img { height: 7rem; }
+}
+
+
+#custom-events .custom-event-pool {
+  justify-items: center;
+  gap: .25rem;
+}
+#custom-events .custom-event-switch {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .7rem;
+  min-height: 44px;
+  max-width: 100%;
+  cursor: pointer;
+}
+#custom-events .custom-event-pool .custom-event-switch {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  width: min(100%, 24rem);
+}
+#farm-settings-form .custom-event-switch input[type="checkbox"] {
+  appearance: none;
+  position: relative;
+  width: 3rem;
+  height: 1.65rem;
+  min-height: 0;
+  flex: 0 0 3rem;
+  padding: 0;
+  margin: 0;
+  border-radius: 2rem;
+  border: 1px solid #bb9b59;
+  background: #0a271d;
+  color: #fff1d0;
+  cursor: pointer;
+}
+#farm-settings-form .custom-event-switch input[type="checkbox"]::before {
+  content: "";
+  position: absolute;
+  inset: .19rem auto auto .19rem;
+  width: 1.13rem;
+  height: 1.13rem;
+  border-radius: 50%;
+  background: currentColor;
+  transition: transform .16s ease;
+}
+#farm-settings-form .custom-event-switch input:checked {
+  background: #edc773;
+  color: #15372a;
+}
+#farm-settings-form .custom-event-switch input:checked::before { transform: translateX(1.35rem); }
+@media (prefers-reduced-motion: reduce) {
+  #farm-settings-form .custom-event-switch input::before { transition: none; }
 }

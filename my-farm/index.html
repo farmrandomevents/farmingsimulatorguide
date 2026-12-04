@@ -13,7 +13,7 @@
   <script src="../random-events/events/dealership.js?v=machinery-models" defer></script>
   <script src="../random-events/farm-setup.js?v=dlc-catalogue-1" defer></script>
   <script src="../random-events/saved-farms.js?v=farm-pictures-1" defer></script>
-  <script src="farm-settings.js?v=dlc-catalogue-1" defer></script>
+  <script src="farm-settings.js?v=custom-switches-1" defer></script>
   <script src="pilot.js?v=dashboard-4" defer></script>
   <link rel="stylesheet" href="farm-settings.css?v=4">
 
@@ -25,7 +25,7 @@ main p a[href]:visited {
   text-underline-offset: 0.15em;
 }
 </style>
-  <link rel="stylesheet" href="dashboard.css?v=17">
+  <link rel="stylesheet" href="dashboard.css?v=18">
 
   <style>
     html, body, .farm-header {
@@ -236,8 +236,8 @@ main p a[href]:visited {
           <p>Write events for this farm. Enabled events can appear when you generate Farm Events in their category.</p>
           <fieldset class="custom-event-pool">
             <legend>Use my custom events</legend>
-            <label><input type="checkbox" id="mix-custom-events"> Include my custom events alongside standard events</label>
-            <label><input type="checkbox" id="only-custom-events"> Use only my custom events</label>
+            <label class="custom-event-switch"><input type="checkbox" role="switch" id="mix-custom-events"> Include my custom events alongside standard events</label>
+            <label class="custom-event-switch"><input type="checkbox" role="switch" id="only-custom-events"> Use only my custom events</label>
           </fieldset>
           <p>Changes apply to the next batch you generate.</p>
           <button type="button" id="create-custom-event">Create an event</button>

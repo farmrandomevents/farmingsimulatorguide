@@ -76,7 +76,9 @@
   const artwork = {
     cropsOwned: '../random-events/images/contracts-neighbours/wheat-contract.webp',
     animalsOwned: '../random-events/images/animals/sheep.webp',
-    machineryOwned: '../random-events/images/machinery/machinery-yard.webp'
+    machineryOwned: '../random-events/images/machinery/machinery-yard.webp',
+    tractors: '../random-events/images/dealership/tractor-demo.webp',
+    dealershipPacks: '../random-events/images/dealership/tractor-lineup.webp'
   };
   let customEvents = [];
   let editingEvent = null;
@@ -176,6 +178,8 @@
       const category = document.createElement('p');
       category.textContent = setup.eventCategories[event.category][0];
       const {label, input} = checkbox('Enabled');
+      label.classList.add('custom-event-switch');
+      input.setAttribute('role', 'switch');
       input.checked = event.enabled;
       input.setAttribute('aria-label', 'Enable ' + event.title);
       input.onchange = () => {
@@ -320,9 +324,10 @@
         fieldset.append(all.label, options);
       }
       choices.append(fieldset);
-      addSetupTab(key, key === 'dealershipPacks' ? 'Farm Profile' : title, fieldset);
+      addSetupTab(key, key === 'dealershipPacks' ? 'Farm Profile & DLC' : title, fieldset);
     }
     addSetupTab('tractors', 'Tractors', tractorOptions);
+    tabs.append(tabs.querySelector('[data-section="dealershipPacks"]'));
     customPanel.dataset.section = 'customEvents';
     for (const card of [...tabs.children].sort((a, b) => Number(!artwork[a.dataset.section]) - Number(!artwork[b.dataset.section]))) {
       tabs.append(card);
