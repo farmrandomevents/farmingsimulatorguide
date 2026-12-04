@@ -60,6 +60,90 @@
   const calendarPanel = element('farm-calendar-settings');
   const eventPanel = element('farm-event-settings');
   const picturePanel = element('farm-picture-settings');
+  const settingsFields = form.elements;
+  const narrowSettings = matchMedia('(max-width: 760px)');
+  let activeSection = null;
+  for (const [index, month] of setup.months.entries()) settingsFields.calendarMonth.add(new Option(month, index));
+  for (const [key, label] of setup.frequencies) settingsFields.frequency.add(new Option(label, key));
+  for (let count = 0; count <= 10; count++) {
+    settingsFields.minEvents.add(new Option(count, count));
+    settingsFields.maxEvents.add(new Option(count, count));
+  }
+  const categoryPanel = element('farm-event-categories');
+  const allCategories = checkbox('Select all / deselect all');
+  categoryPanel.append(allCategories.label);
+  const categoryOptions = document.createElement('div');
+  categoryOptions.className = 'farm-options';
+  categoryPanel.append(categoryOptions);
+  const categoryInputs = setup.eventCategories.map(([name], index) => {
+    const {label, input} = checkbox(name);
+    input.value = index;
+    input.name = 'eventCategory';
+    categoryOptions.append(label);
+    return input;
+  });
+  function syncCategorySelection() {
+    const checked = categoryInputs.filter(input => input.checked).length;
+    allCategories.input.checked = checked === categoryInputs.length;
+    allCategories.input.indeterminate = checked > 0 && checked < categoryInputs.length;
+  }
+  allCategories.input.onchange = () => {
+    for (const input of categoryInputs) input.checked = allCategories.input.checked;
+    syncCategorySelection();
+  };
+  categoryOptions.addEventListener('change', syncCategorySelection);
+  function syncDay() {
+    const max = Number(settingsFields.daysPerMonth.value) || 1;
+    settingsFields.calendarDay.max = max;
+    if (Number(settingsFields.calendarDay.value) > max) settingsFields.calendarDay.value = max;
+  }
+  settingsFields.daysPerMonth.onchange = syncDay;
+  for (const key of ['minEvents','maxEvents']) settingsFields[key].onchange = () => {
+    if (Number(settingsFields.minEvents.value) > Number(settingsFields.maxEvents.value)) {
+      settingsFields[key === 'minEvents' ? 'maxEvents' : 'minEvents'].value = settingsFields[key].value;
+    }
+  };
+  form.addEventListener('change', event => {
+    if (event.target.closest('#farm-calendar-settings,#farm-event-settings,#farm-section-dealershipPacks')) markDirty();
+  });
+  function showPlaySettings(progress) {
+    const prefs = setup.readPlaySettings(progress);
+    settingsFields.tracking.checked = prefs.tracking;
+    settingsFields.calendarMonth.value = prefs.calendar.month;
+    settingsFields.calendarDay.value = prefs.calendar.day;
+    settingsFields.daysPerMonth.value = prefs.calendar.daysPerMonth;
+    syncDay();
+    for (const field of ['frequency','minEvents','maxEvents','areaUnit','currency']) settingsFields[field].value = prefs[field];
+    for (const input of categoryInputs) input.checked = prefs.selected.includes(Number(input.value));
+    syncCategorySelection();
+  }
+  const mixEvents = element('mix-custom-events');
+  const customOnly = element('only-custom-events');
+  for (const [option, other] of [[mixEvents, customOnly], [customOnly, mixEvents]]) {
+    option.onchange = () => {
+      if (option.checked) other.checked = false;
+      markDirty();
+    };
+  }
+  const artworkSummary = element('custom-event-image-summary');
+  settingsBack.onclick = () => {
+    const tile = tabs.querySelector('[aria-pressed="true"]');
+    showSetupSection(null);
+    tile?.focus();
+  };
+  narrowSettings.addEventListener('change', () => showSetupSection(activeSection));
+  const customStatus = element('custom-event-editor-status');
+  const createEvent = element('create-custom-event');
+  const artwork = {
+    cropsOwned: '../random-events/images/contracts-neighbours/wheat-contract.webp',
+    animalsOwned: '../random-events/images/animals/category-3.webp',
+    machineryOwned: '../random-events/images/machinery/machinery-yard.webp',
+    tractors: '../random-events/images/machinery/category-2.webp',
+    dealershipPacks: '../random-events/images/dealership/tractor-lineup.webp',
+    calendar: '../random-events/images/weather/early-frost.webp',
+    eventSettings: '../random-events/images/weather/heavy-rain.webp',
+    customEvents: '../random-events/images/community/farm-open-day.webp'
+  };
   const pictures = [
     ['home', 'Home Farm', '../assets/contact-farmyard.webp'],
     ['oakwood', 'Oakwood Farm', 'pictures/oakwood.webp'],
@@ -104,79 +188,6 @@
     markDirty();
   });
 
-  const settingsFields = form.elements;
-  const narrowSettings = matchMedia('(max-width: 760px)');
-  let activeSection = null;
-  for (const [index, month] of setup.months.entries()) settingsFields.calendarMonth.add(new Option(month, index));
-  for (const [key, label] of setup.frequencies) settingsFields.frequency.add(new Option(label, key));
-  for (let count = 0; count <= 10; count++) {
-    settingsFields.minEvents.add(new Option(count, count));
-    settingsFields.maxEvents.add(new Option(count, count));
-  }
-  const categoryInputs = setup.eventCategories.map(([name], index) => {
-    const {label, input} = checkbox(name);
-    input.value = index;
-    input.name = 'eventCategory';
-    element('farm-event-categories').append(label);
-    return input;
-  });
-  for (const [id, checked] of [['select-all-event-categories', true], ['deselect-all-event-categories', false]]) {
-    element(id).onclick = () => {
-      for (const input of categoryInputs) input.checked = checked;
-      markDirty();
-    };
-  }
-  function syncDay() {
-    const max = Number(settingsFields.daysPerMonth.value) || 1;
-    settingsFields.calendarDay.max = max;
-    if (Number(settingsFields.calendarDay.value) > max) settingsFields.calendarDay.value = max;
-  }
-  settingsFields.daysPerMonth.onchange = syncDay;
-  for (const key of ['minEvents','maxEvents']) settingsFields[key].onchange = () => {
-    if (Number(settingsFields.minEvents.value) > Number(settingsFields.maxEvents.value)) {
-      settingsFields[key === 'minEvents' ? 'maxEvents' : 'minEvents'].value = settingsFields[key].value;
-    }
-  };
-  form.addEventListener('change', event => {
-    if (event.target.closest('#farm-calendar-settings,#farm-event-settings,#farm-section-dealershipPacks')) markDirty();
-  });
-  function showPlaySettings(progress) {
-    const prefs = setup.readPlaySettings(progress);
-    settingsFields.tracking.checked = prefs.tracking;
-    settingsFields.calendarMonth.value = prefs.calendar.month;
-    settingsFields.calendarDay.value = prefs.calendar.day;
-    settingsFields.daysPerMonth.value = prefs.calendar.daysPerMonth;
-    syncDay();
-    for (const field of ['frequency','minEvents','maxEvents','areaUnit','currency']) settingsFields[field].value = prefs[field];
-    for (const input of categoryInputs) input.checked = prefs.selected.includes(Number(input.value));
-  }
-  const mixEvents = element('mix-custom-events');
-  const customOnly = element('only-custom-events');
-  for (const [option, other] of [[mixEvents, customOnly], [customOnly, mixEvents]]) {
-    option.onchange = () => {
-      if (option.checked) other.checked = false;
-      markDirty();
-    };
-  }
-  const artworkSummary = element('custom-event-image-summary');
-  settingsBack.onclick = () => {
-    const tile = tabs.querySelector('[aria-pressed="true"]');
-    showSetupSection(null);
-    tile?.focus();
-  };
-  narrowSettings.addEventListener('change', () => showSetupSection(activeSection));
-  const customStatus = element('custom-event-editor-status');
-  const createEvent = element('create-custom-event');
-  const artwork = {
-    cropsOwned: '../random-events/images/contracts-neighbours/wheat-contract.webp',
-    animalsOwned: '../random-events/images/animals/category-3.webp',
-    machineryOwned: '../random-events/images/machinery/machinery-yard.webp',
-    tractors: '../random-events/images/machinery/category-2.webp',
-    dealershipPacks: '../random-events/images/dealership/tractor-lineup.webp',
-    calendar: '../random-events/images/weather/early-frost.webp',
-    eventSettings: '../random-events/images/weather/heavy-rain.webp',
-    customEvents: '../random-events/images/community/farm-open-day.webp'
-  };
   let customEvents = [];
   let editingEvent = null;
   let editorOpener = null;
@@ -312,7 +323,7 @@
     activeSection = selected;
     tabs.hidden = narrowSettings.matches && selected !== null;
     settingsBack.hidden = !tabs.hidden;
-    picturePanel.hidden = element('farm-profile-actions').hidden = selected !== 'dealershipPacks';
+    picturePanel.hidden = selected !== 'dealershipPacks';
     for (const button of tabs.children) {
       button.setAttribute('aria-pressed', String(button.dataset.section === selected));
     }
@@ -678,7 +689,7 @@
     setupHeading.value = farm?.name ?? '';
     showFarmName(farm?.name);
     const [picture] = pictureFor(farm?.setup?.farmPicture, farm?.name);
-    settingsFields.farmPicture.value = picture;
+    form.elements.farmPicture.value = picture;
     applyPicture(setupBanner, picture);
     picturePanel.open = false;
   }
@@ -721,6 +732,7 @@
       copyFarm.add(new Option(item.name, item.id));
       const card = document.createElement('article');
       card.className = 'farm-card';
+      applyPicture(card, item.picture, item.name);
       const name = document.createElement('h3');
       name.textContent = farmTitle(item.name);
       const play = document.createElement('button');
@@ -745,7 +757,13 @@
       edit.onclick = () => open(false);
       const actions = document.createElement('div');
       actions.className = 'farm-card-actions';
-      actions.append(play, edit);
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.className = 'delete-farm';
+      remove.textContent = 'Delete Farm';
+      remove.setAttribute('aria-label', 'Delete Farm: ' + farmTitle(item.name));
+      remove.onclick = () => deleteFarm(item);
+      actions.append(play, edit, remove);
       card.append(name, actions);
       cards.append(card);
     }
@@ -856,8 +874,6 @@
       if (account === owner && !savedFarmsSection.hidden) element('your-farms-heading').focus();
     }
   }
-
-  element('delete-current-farm').onclick = () => deleteFarm(activeFarm);
 
   element('back-to-farms').onclick = () => {
     if (leaveSetup()) openEvents();

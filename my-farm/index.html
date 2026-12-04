@@ -12,8 +12,8 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="../random-events/events/dealership.js?v=machinery-models" defer></script>
   <script src="../random-events/farm-setup.js?v=unified-settings-1" defer></script>
-  <script src="../random-events/saved-farms.js?v=unified-settings-1" defer></script>
-  <script src="farm-settings.js?v=farm-picture-picker-1" defer></script>
+  <script src="../random-events/saved-farms.js?v=restore-farm-pictures-1" defer></script>
+  <script src="farm-settings.js?v=farm-card-actions-1" defer></script>
   <script src="pilot.js?v=dashboard-4" defer></script>
   <link rel="stylesheet" href="farm-settings.css?v=4">
 
@@ -25,7 +25,7 @@ main p a[href]:visited {
   text-underline-offset: 0.15em;
 }
 </style>
-  <link rel="stylesheet" href="dashboard.css?v=21">
+  <link rel="stylesheet" href="dashboard.css?v=22">
 
   <style>
     html, body, .farm-header {
@@ -236,10 +236,6 @@ main p a[href]:visited {
           <label>Maximum events <select name="maxEvents"></select></label>
           <fieldset id="farm-event-categories">
             <legend>Event categories</legend>
-            <div class="farm-category-actions">
-              <button type="button" id="select-all-event-categories">Select all</button>
-              <button type="button" id="deselect-all-event-categories">Deselect all</button>
-            </div>
           </fieldset>
         </fieldset>
         <fieldset class="farm-choices" id="tractor-options" hidden>
@@ -265,9 +261,6 @@ main p a[href]:visited {
           <p id="custom-events-empty">You haven’t created any events yet.</p>
           <ul id="custom-event-list"></ul>
         </section>
-        <div id="farm-profile-actions" hidden>
-          <button class="delete-farm" id="delete-current-farm" type="button">Delete Farm</button>
-        </div>
         <button>Save Changes</button>
         <button id="save-and-return" value="return">Save &amp; Play Farm Events</button>
       </form>
