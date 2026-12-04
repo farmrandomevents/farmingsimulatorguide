@@ -92,6 +92,7 @@ body > main { width: auto; max-width: 64rem; }
 .tractor-row-details label { max-width: 22rem; margin-top: .45rem; }
 
 #farm-title { flex: 1 1 16rem; margin: 0; min-width: 0; }
+#farm-title:focus { outline: none; }
 #rename-farm {
   background: transparent;
   border: 0;
