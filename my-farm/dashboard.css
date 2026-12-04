@@ -115,7 +115,7 @@ body > main { width: auto; max-width: 64rem; }
   background: linear-gradient(0deg, #061911f2, #06191136 85%),
     var(--farm-picture, url("../assets/contact-farmyard.webp")) center 56% / cover #123d2d;
 }
-#random-events-farm .farm-setup-title .delete-farm { background: #102e23; }
+
 #setup-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 52rem; }
 #setup-tabs[hidden] { display: none; }
 #setup-tabs button { min-width: 0; white-space: normal; }
@@ -267,3 +267,18 @@ body:has(#random-events-farm:not([hidden]) #existing-farms:not([hidden])) {
 @media (prefers-reduced-motion: reduce) {
   #farm-settings-form .custom-event-switch input::before { transition: none; }
 }
+
+body:has(#random-events-farm:not([hidden]) #farm-settings-form:not([hidden])) .my-farm-banner {
+  display: none;
+}
+#farm-settings-form:not([hidden]) { margin-top: 0; }
+.farm-setup-title { margin-top: 0; }
+#farm-settings-navigation, .farm-category-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  margin: .85rem 0;
+}
+.farm-category-actions button { min-height: 44px; }
+#farm-profile-actions:not([hidden]) { margin: .75rem 0; }
+#random-events-farm #delete-current-farm { background: #102e23; }

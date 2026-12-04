@@ -13,7 +13,7 @@
   <script src="../random-events/events/dealership.js?v=machinery-models" defer></script>
   <script src="../random-events/farm-setup.js?v=unified-settings-1" defer></script>
   <script src="../random-events/saved-farms.js?v=unified-settings-1" defer></script>
-  <script src="farm-settings.js?v=unified-settings-1" defer></script>
+  <script src="farm-settings.js?v=unified-settings-2" defer></script>
   <script src="pilot.js?v=dashboard-4" defer></script>
   <link rel="stylesheet" href="farm-settings.css?v=4">
 
@@ -25,7 +25,7 @@ main p a[href]:visited {
   text-underline-offset: 0.15em;
 }
 </style>
-  <link rel="stylesheet" href="dashboard.css?v=19">
+  <link rel="stylesheet" href="dashboard.css?v=20">
 
   <style>
     html, body, .farm-header {
@@ -204,7 +204,6 @@ main p a[href]:visited {
 
 
       <form id="farm-settings-form" hidden>
-        <button type="button" id="back-to-farms">Back to Your Farms</button>
         <div class="farm-setup-title">
           <h2 id="farm-title" tabindex="-1"><button id="rename-farm" type="button"></button></h2>
           <div id="farm-name-editor" hidden>
@@ -213,8 +212,10 @@ main p a[href]:visited {
             </label>
             <button id="finish-rename" type="button">Done</button>
           </div>
-          <button class="delete-farm" id="delete-current-farm" type="button">Delete Farm</button>
         </div>
+        <nav id="farm-settings-navigation" aria-label="Farm navigation">
+          <button type="button" id="back-to-farms">Back to Your Farms</button>
+        </nav>
         <details class="farm-picture-settings" id="farm-picture-settings" hidden><summary>Choose farm picture</summary>
           <fieldset class="farm-picture-picker" id="edit-farm-pictures"><legend>Farm picture</legend></fieldset>
         </details>
@@ -233,7 +234,13 @@ main p a[href]:visited {
           <label>How often events are generated <select name="frequency"></select></label>
           <label>Minimum events <select name="minEvents"></select></label>
           <label>Maximum events <select name="maxEvents"></select></label>
-          <fieldset id="farm-event-categories"><legend>Event categories</legend></fieldset>
+          <fieldset id="farm-event-categories">
+            <legend>Event categories</legend>
+            <div class="farm-category-actions">
+              <button type="button" id="select-all-event-categories">Select all</button>
+              <button type="button" id="deselect-all-event-categories">Deselect all</button>
+            </div>
+          </fieldset>
         </fieldset>
         <fieldset class="farm-choices" id="tractor-options" hidden>
           <legend>Tractors</legend>
@@ -258,6 +265,9 @@ main p a[href]:visited {
           <p id="custom-events-empty">You haven’t created any events yet.</p>
           <ul id="custom-event-list"></ul>
         </section>
+        <div id="farm-profile-actions" hidden>
+          <button class="delete-farm" id="delete-current-farm" type="button">Delete Farm</button>
+        </div>
         <button>Save Changes</button>
         <button id="save-and-return" value="return">Save &amp; Play Farm Events</button>
       </form>

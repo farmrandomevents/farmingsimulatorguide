@@ -76,6 +76,12 @@
     element('farm-event-categories').append(label);
     return input;
   });
+  for (const [id, checked] of [['select-all-event-categories', true], ['deselect-all-event-categories', false]]) {
+    element(id).onclick = () => {
+      for (const input of categoryInputs) input.checked = checked;
+      markDirty();
+    };
+  }
   function syncDay() {
     const max = Number(settingsFields.daysPerMonth.value) || 1;
     settingsFields.calendarDay.max = max;
@@ -262,7 +268,7 @@
     activeSection = selected;
     tabs.hidden = narrowSettings.matches && selected !== null;
     settingsBack.hidden = !tabs.hidden;
-    picturePanel.hidden = selected !== 'dealershipPacks';
+    picturePanel.hidden = element('farm-profile-actions').hidden = selected !== 'dealershipPacks';
     for (const button of tabs.children) {
       button.setAttribute('aria-pressed', String(button.dataset.section === selected));
     }
@@ -617,6 +623,9 @@
     showPlaySettings(farm?.progress ?? {});
     renderTractors();
     form.hidden = !farm;
+    const allActivities = element('back-to-activities');
+    if (farm) element('farm-settings-navigation').append(allActivities);
+    else savedFarmsSection.prepend(allActivities);
     element('your-farms-heading').hidden = !!farm;
     existing.hidden = !!farm || creating || !hasFarms;
     element('tractor-entry').open = false;
