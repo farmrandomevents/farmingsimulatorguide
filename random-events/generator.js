@@ -18,6 +18,51 @@ function farmDialog(message,{title='Please Confirm',confirm=false,confirmLabel='
 const $=id=>document.getElementById(id);
 const mobilePlay=window.matchMedia('(max-width: 760px) and (pointer: coarse)');
 const mobileTools=$('mobileTools');
+const calendarPrompt=$('calendarNextStep');
+const calendarPromptText=$('calendarNextStepText');
+const calendarPromptButton=$('calendarNextStepButton');
+let calendarPromptType=null;
+let calendarPromptMessage='';
+
+function nextDateLabel(){
+ const c=state.calendar;
+ return c.day<c.daysPerMonth?`Advance to Day ${c.day+1}`:`Advance to ${months[(c.month+1)%12]}`;
+}
+function renderCalendarPrompt(){
+ if(!calendarPrompt)return;
+ calendarPrompt.hidden=!calendarPromptType||!state.tracking||!state.calendar;
+ if(calendarPrompt.hidden)return;
+ const pending=requiredFarmActions().length;
+ const showActions=calendarPromptType==='pending'&&pending>0;
+ calendarPromptText.textContent=showActions
+  ? `Complete ${pending} pending event action${pending===1?'':'s'} before moving the date on.`
+  : calendarPromptType==='pending'?'All required actions are complete. You can move the date on.':calendarPromptMessage;
+ calendarPromptButton.textContent=showActions?'View required actions':nextDateLabel();
+ calendarPromptButton.onclick=showActions?viewCalendarActions:()=>{
+  advance();
+  if(calendarPrompt.hidden)$('generate').focus();
+ };
+}
+function showCalendarPrompt(type,message='',moveFocus=true){
+ calendarPromptType=type;
+ calendarPromptMessage=message;
+ renderCalendarPrompt();
+ if(moveFocus&&!calendarPrompt.hidden)calendarPromptButton.focus();
+}
+function viewCalendarActions(){
+ const mobilePending=$('mobilePending');
+ if(mobilePlay.matches&&mobilePending&&!mobilePending.hidden){
+  mobilePending.open=true;
+  $('mobilePendingLabel').focus();
+  return;
+ }
+ ongoingOpen=true;
+ dashboardOpen='actions';
+ renderFarmDashboard();
+ syncCleanLayout();
+ const action=$('farmEventDashboard').querySelector('.fsg-dash-row .fsg-dash-done');
+ action?.focus();
+}
 if(mobileTools){
  mobileTools.onclick=()=>{
   const open=$('farmEventsGame').classList.toggle('tools-open');
@@ -838,6 +883,7 @@ function renderBannerCompletion(){
  }:null;
  renderMobileProgress();
  renderMobileChecklist();
+ renderCalendarPrompt();
  box.hidden=!(canComplete||completed||inProgress||hasAction);
  box.classList.toggle('is-completed',completed);
  box.classList.toggle('is-in-progress',inProgress);
@@ -991,7 +1037,7 @@ function advanceMobileCard(){
   persist();
   focusMobileEvent();
  }else {
-  $('generate').focus();
+  (calendarPrompt&&!calendarPrompt.hidden?calendarPromptButton:$('generate')).focus();
  }
 }
 function shiftEvent(direction){
@@ -1060,6 +1106,12 @@ function compatibleWithBatch(e,chosen){
   !chosen.some(x=>(e.weatherAddition==='dealer'&&x.weatherAddition==='dealer')||(e.weatherAddition==='livestock'&&x.weatherAddition==='livestock')||((e.weatherAddition==='dealer'&&x.weatherAddition==='livestock')||(e.weatherAddition==='livestock'&&x.weatherAddition==='dealer'))) &&
   (!e.conflictGroup||!chosen.some(x=>x.conflictGroup===e.conflictGroup));
 }
+function reportNoEvents(message){
+ if(state.tracking&&state.calendar){
+  $('status').textContent='';
+  showCalendarPrompt('no-events',message+' You can continue to the next date.');
+ }else $('status').textContent=message;
+}
 function generate(){
  const scheduled=state.tracking&&state.calendar&&state.frequency!=='manual';
  if(scheduled&&!dueForPeriod()){$('status').textContent='No events due this month. Advance your farm calendar.';return;}
@@ -1068,12 +1120,12 @@ function generate(){
    $('status').textContent='All events for this scheduled period have already been generated. Use the arrows to view them.';return;
  }
  const count=state.minEvents+Math.floor(Math.random()*(state.maxEvents-state.minEvents+1));
-  if(count===0){state.current=null;state.periodEvents=[];if(scheduled)state.periodKey=period;if(state.tracking&&state.calendar)state.monthGenerated[monthKey()]=true;persist();renderTracker();renderSchedule();syncCleanLayout();$('status').textContent='A quiet period on the farm — no random events this time.';return true;}
+  if(count===0){calendarPromptType=null;state.current=null;state.periodEvents=[];if(scheduled)state.periodKey=period;if(state.tracking&&state.calendar)state.monthGenerated[monthKey()]=true;persist();renderTracker();renderSchedule();syncCleanLayout();$('status').textContent='A quiet period on the farm — no random events this time.';return true;}
  const pool=eligible();
  if(state.eventPool==='custom'&&!pool.length){
-  $('status').textContent=state.customEvents.some(event=>event.enabled)
-   ? 'No custom events are available. Select their categories or complete outstanding actions.'
-   : 'Create or enable a custom event in My Farm, or choose a different event pool.';
+  reportNoEvents(state.customEvents.some(event=>event.enabled)
+   ? 'No custom events are available. Check the selected categories in Farm tools.'
+   : 'There are no enabled custom events. Create or enable one in My Farm.');
   return;
  }
  const seen=state.tracking&&state.calendar?(state.monthSeen[`${state.calendar.year||0}-${state.calendar.month}`]||[]):[];
@@ -1094,7 +1146,8 @@ function generate(){
    if(!next)break;
    chosen.push(next);
  }
- if(!chosen.length){$('status').textContent='No unused eligible events remain this month. Advance the calendar or select more categories.';return;}
+ if(!chosen.length){reportNoEvents('No new events match this farm and the selected categories.');return;}
+ calendarPromptType=null;
  state.periodEvents=chosen.map(e=>{markSeen(e);recordWeatherIncident(e);if(!state.tracking||!state.calendar)state.used.push(e.id);const v=instantiate(e);autoTrack(v);return v});
  if(scheduled)state.periodKey=period;
  if(state.tracking&&state.calendar)state.monthGenerated[monthKey()]=true;
@@ -1117,7 +1170,29 @@ $('daysMinus').onclick=()=>{$('daysPerMonth').value=String(Math.max(1,Number($('
 $('daysPlus').onclick=()=>{$('daysPerMonth').value=String(Math.min(28,Number($('daysPerMonth').value)+1));refreshDays()};
 function openSettings(){const c=state.calendar||{month:2,day:1,daysPerMonth:3};$('startMonth').value=String(c.month);$('daysPerMonth').value=String(c.daysPerMonth);refreshDays();$('startDay').value=String(c.day);$('calendarSettings').hidden=false}
 $('calendarEdit').onclick=openSettings;$('calendarCancel').onclick=()=>{if(state.calendar)$('calendarSettings').hidden=true};
-$('calendarSave').onclick=()=>{const prev=state.calendar;const next={month:Number($('startMonth').value),day:Number($('startDay').value),daysPerMonth:Number($('daysPerMonth').value),year:prev?.year||0};/* Changing settings must not silently advance the year. */next.day=Math.max(1,Math.min(next.day,next.daysPerMonth));state.calendar=next;if(prev&&(prev.month!==next.month||prev.year!==next.year))state.scheduleAnchor=next.year*12+next.month;if(state.scheduleAnchor===null)state.scheduleAnchor=next.year*12+next.month;$('calendarSettings').hidden=true;if(!prev||prev.month!==next.month||prev.year!==next.year){state.periodEvents=[];state.current=null;}persist();renderTracker();renderSchedule();syncCleanLayout()};
+$('calendarSave').onclick=()=>{
+ const prev=state.calendar;
+ const next={month:Number($('startMonth').value),day:Number($('startDay').value),daysPerMonth:Number($('daysPerMonth').value),year:prev?.year||0};
+ next.day=Math.max(1,Math.min(next.day,next.daysPerMonth));
+ const sameDate=prev&&prev.month===next.month&&prev.day===next.day;
+ state.calendar=next;
+ calendarPromptType=null;
+ if(!prev||prev.month!==next.month){
+  state.scheduleAnchor=next.year*12+next.month;
+  state.periodEvents=[];
+  state.current=null;
+ }else if(!sameDate&&state.frequency==='daily'){
+  state.periodEvents=[];
+  state.current=null;
+ }
+ if(state.scheduleAnchor===null)state.scheduleAnchor=next.year*12+next.month;
+ $('calendarSettings').hidden=true;
+ $('status').textContent='';
+ persist();renderTracker();renderSchedule();syncCleanLayout();
+ if(!sameDate||!monthAlreadyGenerated())return;
+ if(requiredFarmActions().length)showCalendarPrompt('pending','',false);
+ else showCalendarPrompt('saved','Calendar saved. This period’s Farm Update has already been generated. You can move the date on.',false);
+};
 function renderTracker(){const running=state.active.filter(x=>!x.completed&&!x.actionRequired).sort((a,b)=>String(b.id).localeCompare(String(a.id)));$('activeCount').textContent=running.length;$('activeSummary').textContent=running.length+' active';const c=state.calendar;$('calendarDate').textContent=c?`${months[c.month]}, Year ${(c.year||0)+1} — Day ${c.day} of ${c.daysPerMonth}`:'Set up your calendar';$('calendarInfo').textContent=c?`${c.daysPerMonth} day${c.daysPerMonth===1?'':'s'} per month · Progress saved in this browser.`:'Choose your current month and days per month to begin.';$('advanceDay').disabled=!c;if(!c&&state.tracking)$('calendarSettings').hidden=false;
 const root=$('activeList');root.replaceChildren();if(running.length){const rh=document.createElement('h3');rh.className='action-heading';rh.textContent='Events Still in Progress';root.append(rh)}if(!running.length){const p=document.createElement('p');p.textContent='No ongoing events. Generate an event to add it automatically.';root.append(p)}
 running.forEach(item=>{const card=document.createElement('div');card.className='track-card';const top=document.createElement('div');top.className='track-top';const h=document.createElement('h3');h.textContent=item.title;const span=document.createElement('span');span.textContent=item.duration?.unit==='months'?`${item.duration.amount} month${item.duration.amount===1?'':'s'}`:displayDuration(item.duration?.amount||0);top.append(h,span);const desc=document.createElement('p');desc.textContent=displayEventDescription(item);const bar=document.createElement('div');bar.className='progress';const fill=document.createElement('div');fill.className='progress-fill';fill.style.width=item.total?100*(item.total-item.remaining)/item.total+'%':'100%';bar.append(fill);const bottom=document.createElement('div');bottom.className='track-bottom';const rem=document.createElement('small');rem.textContent=displayDuration(item.remaining)+' remaining';bottom.append(rem);if(item.earlyChoice){const btn=document.createElement('button');btn.className='action-done';btn.textContent='✓ I completed the alternative';btn.onclick=()=>completeAction(item);card.append(top,desc,bar,bottom,btn)}else card.append(top,desc,bar,bottom);root.append(card)});
@@ -1146,23 +1221,20 @@ function advance(){if(!state.tracking||!state.calendar)return;const c=state.cale
 // Only immediate mandatory actions block the calendar. Saved offers can be applied at any later date.
 const pending=requiredFarmActions();
 if(pending.length){
-  const msg=`Complete ${pending.length} pending event action${pending.length===1?'':'s'} before advancing the calendar.`;
-  $('status').textContent=msg;
-  const notice=$('scheduleStatus');if(notice)notice.textContent=msg;
-  if(!pending.some(item=>state.current&&eventKey(item)===eventKey(state.current)))showEvent(pending[0]);
-  ongoingOpen=true;
-  dashboardOpen='actions';
-  renderFarmDashboard();
-  syncCleanLayout();
+  $('status').textContent='';
+  showCalendarPrompt('pending');
   return;
 }
+calendarPromptType=null;
+$('status').textContent='';
+renderCalendarPrompt();
 const newMonth=c.day>=c.daysPerMonth;
 if(newMonth){c.day=1;c.month=(c.month+1)%12;if(c.month===0)c.year=(c.year||0)+1}else c.day++;
 if(newMonth||state.frequency==='daily'){state.periodEvents=[];state.periodKey=null;state.current=null;}state.active.forEach(x=>{if(!x.completed&&!x.actionRequired&&x.remaining>0){x.remaining=Math.max(0,x.remaining-1);if(x.remaining===0){x.completed=true;x.finished={...c};queuePossibleInsuranceClaim(x);}}});
 const drawDue=(state.frequency==='manual'?newMonth:dueForPeriod())&&!monthAlreadyGenerated();
 if(drawDue&&generate())return;
 persist();renderTracker();renderSchedule();syncCleanLayout();
-if(!drawDue&&!state.current)$('status').textContent='No new events are due today.';
+if(!drawDue)$('status').textContent=`Date advanced to ${dateLabel(c)}.`;
 }
 $('advanceDay').onclick=advance;
 $('activeToggle').onclick=()=>{toggleOngoing()};
@@ -1171,7 +1243,7 @@ $('enableTracking').onchange=updateTracking;
 function periodId(){const c=state.calendar;if(!c||state.frequency==='manual')return null;if(state.frequency==='daily')return `${c.year||0}-${c.month}-${c.day}`;const every=Number(state.frequency);const abs=(c.year||0)*12+c.month;return Math.floor((abs-(state.scheduleAnchor??abs))/every)}
 function dueForPeriod(){if(!state.calendar||state.frequency==='manual')return false;if(state.frequency==='daily')return true;const c=state.calendar;const every=Number(state.frequency);const abs=(c.year||0)*12+c.month;return (abs-(state.scheduleAnchor??abs))%every===0}
 function renderSchedule(){const manual=state.frequency==='manual';$('countField').hidden=false;$('scheduleBox').hidden=true;$('frequency').value=state.frequency;$('minEvents').value=String(state.minEvents);$('maxEvents').value=String(state.maxEvents);if(manual)return;const c=state.calendar;const status=$('scheduleStatus');const btn=$('revealDue');if(!state.tracking||!c){status.textContent='Enable Farm Calendar & Event Tracking and set your in-game date to schedule events.';btn.disabled=true;return}const period=periodId();btn.textContent=state.frequency==='daily'?`${months[c.month]} Farm Update — Day ${c.day}`:`${months[c.month]} Farm Update`;if(!dueForPeriod()){const abs=(c.year||0)*12+c.month;const anchor=state.scheduleAnchor??abs;const next=abs+(Number(state.frequency)-((abs-anchor)%Number(state.frequency)));status.textContent=`Next scheduled events will be due in ${months[next%12]}, Year ${Math.floor(next/12)+1}.`;btn.disabled=true;return}if(state.periodKey!==`${state.frequency}:${period}`){state.periodKey=`${state.frequency}:${period}`;persist()}btn.disabled=state.periodEvents.length>0;status.textContent=state.periodEvents.length?`${state.periodEvents.length} different events generated for ${months[c.month]}${state.frequency==='daily'?' Day '+c.day:''}. Select their photographs above to view each event.`:`Events are due for ${months[c.month]}${state.frequency==='daily'?' Day '+c.day:''}. Generate them when you're ready.`;}
-$('frequency').onchange=()=>{state.frequency=$('frequency').value;if(state.calendar)state.scheduleAnchor=(state.calendar.year||0)*12+state.calendar.month;state.periodKey=null;state.periodEvents=[];state.current=null;persist();renderThumbnails();renderSchedule();syncCleanLayout()};
+$('frequency').onchange=()=>{calendarPromptType=null;state.frequency=$('frequency').value;if(state.calendar)state.scheduleAnchor=(state.calendar.year||0)*12+state.calendar.month;state.periodKey=null;state.periodEvents=[];state.current=null;persist();renderThumbnails();renderSchedule();syncCleanLayout()};
 function updateEventRange(changed){let min=Number($('minEvents').value),max=Number($('maxEvents').value);if(min>max){if(changed==='min')max=min;else min=max;}state.minEvents=min;state.maxEvents=max;state.count=min===max?String(min):'random';persist();renderSchedule();syncCleanLayout();}
 $('minEvents').onchange=()=>updateEventRange('min');
 $('maxEvents').onchange=()=>updateEventRange('max');
@@ -1184,10 +1256,7 @@ function updateGoldLabel(){
  const c=state.calendar, month=months[c.month];
  let label;
  if(!monthAlreadyGenerated()&&(state.frequency==='manual'||dueForPeriod()))label=state.frequency==='daily'?`${month} Farm Update — Day ${c.day}`:`${month} Farm Update`;
- else if(c.day<c.daysPerMonth)label=`Advance to Day ${c.day+1}`;
- // Completed actions are required; timed events may continue.
-
- else label=`Advance to ${months[(c.month+1)%12]}`;
+ else label=nextDateLabel();
  b.textContent='⟳  '+label.toUpperCase();sticky.textContent='⟳ '+label;
  b.disabled=false;sticky.disabled=false;
 }
@@ -1223,7 +1292,17 @@ $('ongoingTop').onclick=toggleOngoing;
 
 function showSetup(){setupOpen=true;$('farmSetup').hidden=false;$('closeSetup').hidden=!state.calendar;openSettings();$('calendarSettings').hidden=!$('enableTracking').checked;syncCleanLayout();$('farmSetup').scrollIntoView({behavior:'smooth',block:'start'})}
 $('farmSettingsMenu').onclick=e=>{e.preventDefault();showSetup()};
-$('finishSetup').onclick=()=>{state.tracking=$('enableTracking').checked;if(state.tracking){$('calendarSave').click();}else{state.periodEvents=[];state.current=null;state.used=[];persist();renderTracker();renderSchedule();}setupOpen=false;syncCleanLayout();$('event').scrollIntoView({behavior:'smooth',block:'center'})};
+$('finishSetup').onclick=()=>{
+ state.tracking=$('enableTracking').checked;
+ if(state.tracking)$('calendarSave').click();
+ else{
+  calendarPromptType=null;
+  state.periodEvents=[];state.current=null;state.used=[];
+  persist();renderTracker();renderSchedule();
+ }
+ setupOpen=false;syncCleanLayout();
+ (calendarPrompt&&!calendarPrompt.hidden?calendarPromptButton:$('generate')).focus();
+};
 $('closeSetup').onclick=()=>{setupOpen=false;syncCleanLayout()};
 
 // Reload without the saved state so the new farm uses the defaults.
