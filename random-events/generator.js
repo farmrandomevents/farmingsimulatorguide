@@ -74,7 +74,14 @@ if(mobileTools){
   else renderBannerCompletion();
  });
 }
+const dedicatedEventImages={
+ 'weather-2026-23':'weather/agricultural-supply-disruption.webp',
+ 'book-04-097':'supplies-storage/damaged-silage-wrap.webp',
+ 'book-07-217':'dealership/implement-demonstration.webp',
+ 'book-07-232':'dealership/vintage-tractor-draw.webp',
+};
 const mobileEventImages=new Set([
+ ...Object.values(dedicatedEventImages),
  "animals/alpacas.webp",
  "animals/bees.webp",
  "animals/category-3.webp",
@@ -864,7 +871,8 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
  }else{
   bannerPath=folder+slug+'.webp';
  }
- const paths=[...new Set([bannerPath,secondaryPath,fallback,phone?'images/rain-tractor.webp':null].filter(Boolean))];
+ const dedicatedImage=dedicatedEventImages[v.eventId];
+ const paths=[...new Set([dedicatedImage&&'images/'+dedicatedImage,bannerPath,secondaryPath,fallback,phone?'images/rain-tractor.webp':null].filter(Boolean))];
  const sources=paths.flatMap(path=>{
   const relative=path.slice('images/'.length);
   return phone&&mobileEventImages.has(relative)?['images/mobile/'+relative+(relative.startsWith('animals/')?'?v=animal-match-1':'?v=5'),path]:[path];
