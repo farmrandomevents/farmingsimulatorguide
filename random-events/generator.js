@@ -542,6 +542,21 @@ function animalBannerSpecies(event){
  const matches=Object.keys(animalBannerTerms).filter(species=>animalBannerTerms[species].test(wording));
  return matches.length===1?matches[0]:null;
 }
+function mobileAnimalBannerSpecies(event){
+ const definition=events.find(item=>item.id===event.eventId);
+ if(definition?.requiresMultipleAnimalTypes)return null;
+ if(event.category!==3)return animalBannerSpecies(event);
+ if(definition?.animals?.length===1)return definition.animals[0];
+
+ const description=String(event.description||'');
+ const action=description.split(/(?:ACTION REQUIRED|OPTIONAL OPPORTUNITY|OPPORTUNITY):/i).at(-1);
+ const wording=action.replace(/\bbuffalo (calf|calves)\b/gi,'buffalo');
+ const matches=Object.keys(animalBannerTerms).filter(species=>animalBannerTerms[species].test(wording));
+ if(matches.length===1)return matches[0];
+ if(FSGFarmSetup.animalNames.includes(event.animalSpecies))return event.animalSpecies;
+ const {animalSpecies, ...legacyEvent}=event;
+ return animalBannerSpecies(legacyEvent);
+}
 function tractorModelName(tractor){
  if(!tractor.model)return '';
  return tractor.model.toLowerCase().startsWith(tractor.brand.toLowerCase()+' ')
@@ -811,9 +826,11 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
   'crops-2026-27':'01-crops-fields-universal.webp',
   'crops-2026-28':'06-harvesting-grain-trailer.webp'
  };
- const bannerSpecies=animalBannerSpecies(v);
+ const bannerSpecies=phone?mobileAnimalBannerSpecies(v):animalBannerSpecies(v);
  if(FSGFarmSetup.animalNames.includes(bannerSpecies)){
   bannerPath='images/animals/'+bannerSpecies.toLowerCase().replaceAll(' ','-')+'.webp';
+ }else if(phone&&v.category===3&&definition?.requiresMultipleAnimalTypes){
+  bannerPath='images/animals/category-3.webp';
  }else if(v.eventId==='book-06-200'){
   bannerPath='images/contracts-neighbours/wheat-contract.webp';
  }else if(v.eventId==='book-02-057'){
@@ -850,7 +867,7 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
  const paths=[...new Set([bannerPath,secondaryPath,fallback,phone?'images/rain-tractor.webp':null].filter(Boolean))];
  const sources=paths.flatMap(path=>{
   const relative=path.slice('images/'.length);
-  return phone&&mobileEventImages.has(relative)?['images/mobile/'+relative+'?v=5',path]:[path];
+  return phone&&mobileEventImages.has(relative)?['images/mobile/'+relative+(relative.startsWith('animals/')?'?v=animal-match-1':'?v=5'),path]:[path];
  });
  function loadNextPhoto(){
   const next=sources.shift();
