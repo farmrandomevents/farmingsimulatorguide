@@ -159,6 +159,8 @@ const mobileEventImages=new Set([
  "community.webp",
  "contracts-neighbours/category-6.webp",
  "contracts-neighbours/crop-delivery.webp",
+ "contracts-neighbours/slurry-collection.webp",
+ "contracts-neighbours/manure-collection.webp",
  "contracts-neighbours/event-6.webp",
  "contracts-neighbours/merchant-haulage.webp",
  "contracts-neighbours/neighbour-bales.webp",
@@ -718,7 +720,7 @@ function drawCats(){
    const b=document.createElement('button');b.className='category';b.type='button';
    b.setAttribute('aria-pressed',String(state.selected.includes(i)));
    b.innerHTML=`<span class="tick">✓</span><img src="images/${categorySlugs[i]}/cat-${i}.webp" alt=""><span class="name">${c}</span>`;
-   b.onclick=()=>{if(state.selected.includes(i)){state.selected=state.selected.filter(x=>x!==i)}else state.selected.push(i);persist();drawCats();renderSchedule()};
+   b.onclick=()=>{if(state.selected.includes(i)){state.selected=state.selected.filter(x=>x!==i)}else state.selected.push(i);persist();drawCats();renderSchedule();syncCleanLayout()};
    wrap.append(b);
    $('categories').append(wrap);
  });
@@ -732,7 +734,7 @@ function renderEventNeighbour(v,phone){
  img.src=FSGFarmSetup.neighbourPicture(live||n,phone);img.alt='';
  name.textContent=n.name;caption.append(name);
  // Keep the important details visible even while the compact card is collapsed.
- const neighbourDetails=v.category===9?[['Organiser',n.farmer]]:[['Farmer',n.farmer],['Farm location',n.location],['Delivery point',n.deliveryPoint||'Main farmyard']];
+ const neighbourDetails=v.category===9?[['Organiser',n.farmer]]:[['Farmer',n.farmer],['Farm location',n.location],(/^neighbour-2026-(surplus-straw|hay-surplus|grain-surplus|slurry|manure)$/.test(v.eventId||'')?['Collection point',n.deliveryPoint||'Main farmyard']:['Delivery point',n.deliveryPoint||'Main farmyard'])];
  for(const [label,value] of neighbourDetails){
   if(!value)continue;
   const line=document.createElement('small');line.textContent=label+': '+value;caption.append(line);
@@ -1219,7 +1221,7 @@ $('generate').onclick=()=>{
  if(mobileTools&&mobilePlay.matches&&state.current&&state.current!==previous)focusMobileEvent();
 };$('sticky').onclick=()=>{mainGoldAction();$('event').scrollIntoView({behavior:'smooth',block:'center'})};
 $('hideCats').onclick=()=>{state.categoriesOpen=!state.categoriesOpen;persist();drawCats()};
-$('all').onclick=()=>{state.selected=state.selected.length===cats.length?[]:cats.map((_,i)=>i);persist();drawCats();renderSchedule()};
+$('all').onclick=()=>{state.selected=state.selected.length===cats.length?[]:cats.map((_,i)=>i);persist();drawCats();renderSchedule();syncCleanLayout()};
 function fillSelect(id,opts){const el=$(id);el.replaceChildren();opts.forEach(([v,t])=>{const o=document.createElement('option');o.value=v;o.textContent=t;el.append(o)})}
 fillSelect('startMonth',months.map((m,i)=>[i,m]));
 function refreshDays(){const n=Number($('daysPerMonth').value)||3;$('daysPerMonthValue').textContent=String(n);const old=Number($('startDay').value)||1;fillSelect('startDay',Array.from({length:n},(_,i)=>[i+1,'Day '+(i+1)]));$('startDay').value=String(Math.min(n,old))}
@@ -1331,6 +1333,7 @@ function mainGoldAction(){
 }
 let setupOpen=false,ongoingOpen=true;
 function syncCleanLayout(){
+ FSGSupplyAgreements.render(state,FSGFarmSetup,$('supplyAgreements'),persist,money);
  const hasFarm=!!state.calendar&&state.tracking;
  $('calendarSettings').hidden=!state.tracking||!setupOpen;
  $('farmSetup').hidden=!setupOpen;
