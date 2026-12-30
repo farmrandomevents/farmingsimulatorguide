@@ -732,7 +732,8 @@ function renderEventNeighbour(v,phone){
  img.src=FSGFarmSetup.neighbourPicture(live||n,phone);img.alt='';
  name.textContent=n.name;caption.append(name);
  // Keep the important details visible even while the compact card is collapsed.
- for(const [label,value] of [['Farmer',n.farmer],['Farm location',n.location],['Delivery point',n.deliveryPoint||'Main farmyard']]){
+ const neighbourDetails=v.category===9?[['Organiser',n.farmer]]:[['Farmer',n.farmer],['Farm location',n.location],['Delivery point',n.deliveryPoint||'Main farmyard']];
+ for(const [label,value] of neighbourDetails){
   if(!value)continue;
   const line=document.createElement('small');line.textContent=label+': '+value;caption.append(line);
  }

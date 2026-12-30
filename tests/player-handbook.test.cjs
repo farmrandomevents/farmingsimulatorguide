@@ -31,5 +31,5 @@ test('handbook is discoverable from all entry points and core game controls rema
 });
 test('existing payment-guide anchor remains compatible and update cache is versioned',()=>{
  assert.match(read('farm-events-access.html'),/id="payment-guide"/);
- assert.match(read('random-events/service-worker.js'),/v61-neighbour-profiles/);
+ assert.match(read('random-events/service-worker.js'),/v62-community-rewrite/);
 });
