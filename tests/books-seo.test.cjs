@@ -37,3 +37,15 @@ test('shared guide conversion component adds one books link and does not touch n
  run('/guides/wheat.html',article);assert.equal(article.children.length,1);
  const other=new Node('main');run('/my-farm/',other);assert.equal(other.children.length,0);
 });
+
+
+test('actual cropped book covers are clickable, with no oversized tractor banner',()=>{
+ const s=read('books.html');
+ assert.doesNotMatch(s,/book-hero-art|assets\/books\.webp/);
+ const cards=[...s.matchAll(/<a class="cover-link" href="([^"]+)"[^>]*><img src="([^"]+)"/g)];
+ assert.deepEqual(cards.map(m=>m[1]),['https://www.amazon.co.uk/dp/B0HV8QXCWQ','https://www.amazon.co.uk/dp/B0HVVHCY6D','https://www.amazon.co.uk/dp/B0GXDY8VL8']);
+ assert.equal(cards[0][2],cards[1][2]);assert.notEqual(cards[0][2],cards[2][2]);
+ for(const [,url,img] of cards){const bytes=fs.readFileSync(path.join(root,img));assert.equal(bytes.toString('ascii',8,12),'WEBP');assert.ok(bytes.length>10000);}
+ assert.match(s,/book-catalogue\.css\?v=1/);assert.match(read('book-catalogue.css'),/@media\(max-width:700px\)/);
+ assert.match(s,/id="ultimate-gameplay-guide"/);assert.match(s,/id="realistic-roleplaying-guide"/);
+});
