@@ -82,6 +82,7 @@ const dedicatedEventImages={
 };
 const mobileEventImages=new Set([
  ...Object.values(dedicatedEventImages),
+ ...FSGSupplyAgreements.catalogue.map(a=>a.art),
  "animals/alpacas.webp",
  "animals/bees.webp",
  "animals/category-3.webp",
@@ -616,6 +617,7 @@ function machineryModelVariant(event){
  return {...event,template,machineryModel:model,machineryActionMigrated:true};
 }
 function instantiate(e){
+ if(e.id===FSGSupplyAgreements.eventId)return FSGSupplyAgreements.eventCard(FSGSupplyAgreements.offer(state,FSGFarmSetup),state.calendar);
  if(e.custom)return {
   id:`event-${Date.now()}-${++state.sequence}`,eventId:e.id,title:e.custom.title,category:e.c,
   description:e.custom.description,customAction:e.custom.action,customImage:e.custom.image,eventType:'action',completed:false,
@@ -895,7 +897,7 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
  }else{
   bannerPath=folder+slug+'.webp';
  }
- const dedicatedImage=definition?.neighbourArtwork||dedicatedEventImages[v.eventId];
+ const dedicatedImage=v.supplyArtwork||definition?.neighbourArtwork||dedicatedEventImages[v.eventId];
  const paths=[...new Set([dedicatedImage&&'images/'+dedicatedImage,bannerPath,secondaryPath,fallback,phone?'images/rain-tractor.webp':null].filter(Boolean))];
  const sources=paths.flatMap(path=>{
   const relative=path.slice('images/'.length);
@@ -917,10 +919,28 @@ function completeAction(event){
 }
 function renderBannerCompletion(){
  const completeButton=$('bannerComplete');
+ const declineButton=$('bannerDecline');
+ declineButton.hidden=true;declineButton.onclick=null;
  const box=$('eventAction');
  const heading=$('eventActionHeading');
  const hint=$('eventActionHint');
  const item=findTracked(state.current);
+ if(state.current?.supplyOfferId){
+  const id=state.current.supplyOfferId,status=FSGSupplyAgreements.status(state,id),pending=status==='pending';
+  box.hidden=false;box.classList.toggle('is-completed',status==='accepted');box.classList.toggle('is-in-progress',false);
+  heading.textContent=status==='accepted'?'✓ AGREEMENT ACCEPTED':pending?'SUPPLY AGREEMENT':'OFFER CLOSED';
+  hint.textContent=status==='accepted'?'Farm Dashboard → In Progress':'';
+  completeButton.hidden=!pending;completeButton.textContent='Accept agreement';
+  declineButton.hidden=!pending;
+  const decide=accept=>{
+   if(!(accept?FSGSupplyAgreements.accept(state,id):FSGSupplyAgreements.decline(state,id)))return;
+   if(accept){ongoingOpen=true;state.ongoingOpen=true;dashboardOpen='ongoing';}
+   persist();renderTracker();
+  };
+  completeButton.onclick=pending?()=>decide(true):null;
+  declineButton.onclick=pending?()=>decide(false):null;
+  renderMobileProgress();renderMobileChecklist();renderCalendarPrompt();return;
+ }
  const phone=!!mobileTools&&mobilePlay.matches;
  const manualCard=phone&&state.current&&!item&&!state.tracking&&state.current.eventType!=='info';
  const completed=(!!item?.completed&&item.eventType!=='info')||!!(manualCard&&state.current.completed);
@@ -965,7 +985,7 @@ function displayEventDescription(item){
  const rawDescription=item.eventId?.startsWith('dealer-recall-')
   ? item.description.replace('issued a fictional recall','issued a recall')
   : item.description;
- const description=item.category===6?FSGFarmSetup.conciseNeighbourText(rawDescription,!item.completed):rawDescription;
+ const description=FSGFarmSetup.conciseEventText(item.category===6?FSGFarmSetup.conciseNeighbourText(rawDescription,!item.completed):rawDescription);
  const duration=item.duration;
  if(!duration)return currencyText(formatAreaText(naturalDurationSentence(description)));
  const label=(duration.label==='until 12pm (half a day)'?'until midday':duration.label)|| (duration.unit==='months'?`${duration.amount} month${duration.amount===1?'':'s'}`:displayDuration(duration.amount));
@@ -973,7 +993,11 @@ function displayEventDescription(item){
 }
 function browsableEvents(){
  const eventsById=new Map();
- for(const event of [...state.periodEvents,...requiredFarmActions(),state.current]){
+ const offer=FSGSupplyAgreements.pending(state);
+ const pendingCard=offer&&FSGSupplyAgreements.eventCard(offer,state.calendar);
+ const list=[...state.periodEvents,...requiredFarmActions(),state.current];
+ if(pendingCard&&!list.some(e=>e?.supplyOfferId===offer.id))list.push(pendingCard);
+ for(const event of list){
   if(event&&!eventsById.has(eventKey(event)))eventsById.set(eventKey(event),event);
  }
  return [...eventsById.values()];
@@ -1024,9 +1048,9 @@ function renderMobileChecklist(){
  const focusInsidePending=pending.contains(focused);
 
  pending.hidden=!actions.length;
- $('mobileOngoing').hidden=!ongoing.length;
+ $('mobileOngoing').hidden=!ongoing.length&&!FSGSupplyAgreements.visibleProgress(state).length;
  $('mobilePendingLabel').textContent='Actions to complete ('+actions.length+')';
- $('mobileOngoingLabel').textContent='In progress ('+ongoing.length+')';
+ $('mobileOngoingLabel').textContent='In progress ('+(ongoing.length+agreementCount())+')';
 
  const actionRows=actions.map(item=>{
   const row=document.createElement('div');
@@ -1063,6 +1087,7 @@ function renderMobileChecklist(){
   row.append(title,remaining);
   return row;
  }));
+ FSGSupplyAgreements.renderProgress(state,$('mobileOngoingItems'),saveAgreementProgress,money);
  const all=$('mobileCompleteAll');
  all.hidden=actions.length<2;
  all.onclick=()=>{
@@ -1081,6 +1106,7 @@ function renderMobileChecklist(){
  }
 }
 function isMobileEventHandled(event){
+ if(event.supplyOfferId)return FSGSupplyAgreements.status(state,event.supplyOfferId)!=='pending';
  if(event.eventType==='info')return true;
  const item=findTracked(event);
  return item?item.completed||(!item.actionRequired&&!item.earlyChoice):event.completed;
@@ -1131,7 +1157,7 @@ $('eventPrev').onclick=()=>shiftEvent(-1);$('eventNext').onclick=()=>shiftEvent(
  photo.addEventListener('touchcancel',()=>{trackingSwipe=false;},{passive:true});
 }
 
-function autoTrack(v){if(!state.tracking||!state.calendar)return;const copy={...v,created:v.created||{...state.calendar}};
+function autoTrack(v){if(v.supplyOfferId)return;if(!state.tracking||!state.calendar)return;const copy={...v,created:v.created||{...state.calendar}};
 // Immediate events have no ongoing duration and go straight into history.
 if(copy.eventType==='info'){copy.actionRequired=false;copy.completed=true;copy.finished=state.calendar?{...state.calendar}:null;}else if(!copy.total || requiresActionBeforeWaiting(copy)){copy.actionRequired=true;copy.completed=false;}
 if(copy.pendingOffer){copy.actionRequired=true;copy.completed=false;}
@@ -1179,6 +1205,7 @@ function generate(){
  if(state.tracking&&state.calendar&&state.monthGenerated[monthKey()]){
    $('status').textContent='All events for this scheduled period have already been generated. Use the arrows to view them.';return;
  }
+ if(FSGSupplyAgreements.sync(state))persist();
  const count=state.minEvents+Math.floor(Math.random()*(state.maxEvents-state.minEvents+1));
   if(count===0){calendarPromptType=null;state.current=null;state.periodEvents=[];if(scheduled)state.periodKey=period;if(state.tracking&&state.calendar)state.monthGenerated[monthKey()]=true;persist();renderTracker();renderSchedule();syncCleanLayout();$('status').textContent='A quiet period on the farm — no random events this time.';return true;}
  const pool=eligible();
@@ -1192,7 +1219,13 @@ function generate(){
  // Monthly uniqueness applies within the current month, including events already generated.
  // An existing batch is never extended by another click in the same scheduled period.
  const chosen=[];
- for(let i=0;i<count;i++){
+ // A regular supply request is an ordinary Contracts & Neighbours random event.
+ // Give it a visible but not dominant chance per draw; never create it on page render.
+ if(FSGSupplyAgreements.canOffer(state,FSGFarmSetup)&&!seen.includes(FSGSupplyAgreements.eventId)&&
+    (FSGSupplyAgreements.pending(state)||Math.random()<(state.selected.length===1?.5:.3))){
+   chosen.push({id:FSGSupplyAgreements.eventId,c:6});
+ }
+ for(let i=chosen.length;i<count;i++){
    const hasNamedDealerEvent=chosen.some(e=>e.recallSize||e.brandOffers);
    const candidates=pool.filter(e=>
      (!(e.recallSize||e.brandOffers)||!hasNamedDealerEvent)&&
@@ -1253,9 +1286,12 @@ $('calendarSave').onclick=()=>{
  if(requiredFarmActions().length)showCalendarPrompt('pending','',false);
  else showCalendarPrompt('saved','Calendar saved. This period’s Farm Update has already been generated. You can move the date on.',false);
 };
-function renderTracker(){const running=state.active.filter(x=>!x.completed&&!x.actionRequired).sort((a,b)=>String(b.id).localeCompare(String(a.id)));$('activeCount').textContent=running.length;$('activeSummary').textContent=running.length+' active';const c=state.calendar;$('calendarDate').textContent=c?`${months[c.month]}, Year ${(c.year||0)+1} — Day ${c.day} of ${c.daysPerMonth}`:'Set up your calendar';$('calendarInfo').textContent=c?`${c.daysPerMonth} day${c.daysPerMonth===1?'':'s'} per month · Progress saved in this browser.`:'Choose your current month and days per month to begin.';$('advanceDay').disabled=!c;if(!c&&state.tracking)$('calendarSettings').hidden=false;
-const root=$('activeList');root.replaceChildren();if(running.length){const rh=document.createElement('h3');rh.className='action-heading';rh.textContent='Events Still in Progress';root.append(rh)}if(!running.length){const p=document.createElement('p');p.textContent='No ongoing events. Generate an event to add it automatically.';root.append(p)}
+function agreementCount(){return FSGSupplyAgreements.active(state.supplyAgreements||{records:[]}).length;}
+function saveAgreementProgress(){persist();renderTracker();}
+function renderTracker(){if(FSGSupplyAgreements.sync(state))persist();const running=state.active.filter(x=>!x.completed&&!x.actionRequired).sort((a,b)=>String(b.id).localeCompare(String(a.id)));$('activeCount').textContent=running.length+agreementCount();$('activeSummary').textContent=(running.length+agreementCount())+' active';const c=state.calendar;$('calendarDate').textContent=c?`${months[c.month]}, Year ${(c.year||0)+1} — Day ${c.day} of ${c.daysPerMonth}`:'Set up your calendar';$('calendarInfo').textContent=c?`${c.daysPerMonth} day${c.daysPerMonth===1?'':'s'} per month · Progress saved in this browser.`:'Choose your current month and days per month to begin.';$('advanceDay').disabled=!c;if(!c&&state.tracking)$('calendarSettings').hidden=false;
+const root=$('activeList');root.replaceChildren();if(running.length){const rh=document.createElement('h3');rh.className='action-heading';rh.textContent='Events Still in Progress';root.append(rh)}if(!running.length&&!FSGSupplyAgreements.visibleProgress(state).length){const p=document.createElement('p');p.textContent='No ongoing events. Generate an event to add it automatically.';root.append(p)}
 running.forEach(item=>{const card=document.createElement('div');card.className='track-card';const top=document.createElement('div');top.className='track-top';const h=document.createElement('h3');h.textContent=item.title;const span=document.createElement('span');span.textContent=item.duration?.unit==='months'?`${item.duration.amount} month${item.duration.amount===1?'':'s'}`:displayDuration(item.duration?.amount||0);top.append(h,span);const desc=document.createElement('p');desc.textContent=displayEventDescription(item);const bar=document.createElement('div');bar.className='progress';const fill=document.createElement('div');fill.className='progress-fill';fill.style.width=item.total?100*(item.total-item.remaining)/item.total+'%':'100%';bar.append(fill);const bottom=document.createElement('div');bottom.className='track-bottom';const rem=document.createElement('small');rem.textContent=displayDuration(item.remaining)+' remaining';bottom.append(rem);if(item.earlyChoice){const btn=document.createElement('button');btn.className='action-done';btn.textContent='✓ I completed the alternative';btn.onclick=()=>completeAction(item);card.append(top,desc,bar,bottom,btn)}else card.append(top,desc,bar,bottom);root.append(card)});
+FSGSupplyAgreements.renderProgress(state,root,saveAgreementProgress,money);
 const actionRoot=$('requiredActions');actionRoot.replaceChildren();
 const actions=state.active.filter(x=>x.actionRequired&&!x.completed);
 if(actions.length){
@@ -1272,7 +1308,7 @@ if(actions.length){
 }
 actions.forEach(item=>{const card=document.createElement('div');card.className='track-card required-card';const title=document.createElement('strong');title.textContent=item.title;const desc=document.createElement('p');desc.textContent=displayEventDescription(item);const button=document.createElement('button');button.type='button';button.textContent=item.pendingOffer?'✓ Apply Offer When Used':'✓ Mark as Completed';button.className='action-done';button.onclick=()=>completeAction(item);const copy=document.createElement('div');copy.className='required-copy';copy.append(title,desc);card.append(copy,button);actionRoot.append(card)});
  renderHistory();renderFarmDashboard();renderBannerCompletion();if(typeof syncCleanLayout==='function')syncCleanLayout();}
-function renderHistory(){const root=$('historyList');root.replaceChildren();$('historyPanel').hidden=!state.tracking;const completed=state.active.filter(e=>e.completed);if(!completed.length){const p=document.createElement('p');p.className='small-event-note';p.textContent='Completed events will appear here automatically.';root.append(p);return}
+function renderHistory(){const root=$('historyList');root.replaceChildren();$('historyPanel').hidden=!state.tracking;FSGSupplyAgreements.renderProgress(state,root,saveAgreementProgress,money,true);const completed=state.active.filter(e=>e.completed);if(!completed.length){const p=document.createElement('p');p.className='small-event-note';p.textContent='Completed events will appear here automatically.';root.append(p);return}
 const years=[...new Set(completed.map(e=>e.created?.year||0))].sort((a,b)=>b-a);years.forEach(y=>{const yd=document.createElement('details');yd.className='history-year';yd.open=y===years[0];const ys=document.createElement('summary');ys.textContent=`Year ${y+1}`;yd.append(ys);for(let m=0;m<12;m++){const list=completed.filter(e=>(e.created?.year||0)===y&&(e.created?.month||0)===m);if(!list.length)continue;const md=document.createElement('details');md.className='history-month';md.open=y===years[0];const ms=document.createElement('summary');ms.textContent=`${months[m]} (${list.length})`;md.append(ms);list.forEach(e=>{const r=document.createElement('div');r.className='history-row';const name=document.createElement('strong');name.textContent=e.title;const info=document.createElement('small');info.textContent=`${displayEventDescription(e)} · Finished: ${dateLabel(e.finished)}`;r.append(name,info);md.append(r)});yd.append(md)}root.append(yd)})}
 function requiredFarmActions(){
  return state.active.filter(item=>item.actionRequired&&!item.completed&&!item.pendingOffer);
@@ -1333,7 +1369,7 @@ function mainGoldAction(){
 }
 let setupOpen=false,ongoingOpen=true;
 function syncCleanLayout(){
- FSGSupplyAgreements.render(state,FSGFarmSetup,$('supplyAgreements'),persist,money);
+ if(FSGSupplyAgreements.sync(state))persist();
  const hasFarm=!!state.calendar&&state.tracking;
  $('calendarSettings').hidden=!state.tracking||!setupOpen;
  $('farmSetup').hidden=!setupOpen;
@@ -1343,7 +1379,7 @@ function syncCleanLayout(){
  $('ongoingMount').hidden=!ongoingOpen;
  $('ongoingTop').setAttribute('aria-expanded',String(ongoingOpen));
  $('ongoingShow').textContent=ongoingOpen?'Hide ▴':'Show ▾';
- const running=state.active.filter(e=>!e.completed&&!e.actionRequired).length;const required=requiredFarmActions().length;
+ const running=state.active.filter(e=>!e.completed&&!e.actionRequired).length+agreementCount();const required=requiredFarmActions().length;
  $('ongoingCount').textContent=`${running} Ongoing · ${required} Action${required===1?'':'s'} Required`;
  if(hasFarm){const c=state.calendar;const nextMonth=months[(c.month+1)%12];$('farmDateTop').textContent=`${months[c.month]} — Year ${(c.year||0)+1} · Day ${c.day} of ${c.daysPerMonth}`;$('advanceTop').textContent=c.day>=c.daysPerMonth?`Advance to ${nextMonth}`:`Advance to Day ${c.day+1}`;}
  $('historyDetails').hidden=!hasFarm;
@@ -1494,7 +1530,7 @@ function renderFarmDashboard(){
  const actions=outstanding;
  const offers=state.active.filter(x=>x.pendingOffer && (!x.completed || isFinishedToday(x)));
  const running=state.active.filter(x=>!x.completed&&!x.actionRequired);
- const counts={actions:outstanding.length,ongoing:running.length,offers:offers.length};
+ const counts={actions:outstanding.length,ongoing:running.length+agreementCount(),offers:offers.length};
  dashboard.replaceChildren();
  const heading=document.createElement('h2');heading.className='fsg-dash-heading';heading.textContent='Farm Event Dashboard';dashboard.append(heading);
  const grid=document.createElement('div');grid.className='fsg-dash-grid';
@@ -1516,7 +1552,8 @@ function renderFarmDashboard(){
  if(!dashboardOpen)return;
  const content=document.createElement('div');content.className='fsg-dash-content';dashboard.append(content);
  const items=dashboardOpen==='actions'?actions:dashboardOpen==='offers'?offers:running;
- if(!items.length){const p=document.createElement('p');p.className='fsg-dash-empty';p.textContent=dashboardOpen==='actions'?'No actions required.':dashboardOpen==='offers'?'No saved offers.':'No events in progress.';content.append(p);return;}
+ if(dashboardOpen==='ongoing')FSGSupplyAgreements.renderProgress(state,content,saveAgreementProgress,money);
+ if(!items.length&&!content.children.length){const p=document.createElement('p');p.className='fsg-dash-empty';p.textContent=dashboardOpen==='actions'?'No actions required.':dashboardOpen==='offers'?'No saved offers.':'No events in progress.';content.append(p);return;}
  items.forEach(item=>{
   const card=document.createElement('div');card.className='fsg-dash-row';if(item.completed)card.classList.add('is-completed');
   const title=document.createElement('strong');title.textContent=item.title;card.append(title);
