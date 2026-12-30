@@ -1,4 +1,4 @@
-const CACHE='fsg-random-events-v58-neighbour-tiles';
+const CACHE='fsg-random-events-v59-player-handbook';
 const SHELL=['./','./index.html','./homepage-style.css','./presentation.css?v=7','./random-events-style.css','./farm-setup.js?v=my-neighbours-3','./generator.js?v=my-neighbours-3','./saved-farms.js?v=unified-settings-1','./farm-events-start.js?v=my-neighbours-3','./mobile-play.css?v=15','../assets/box-events.webp','./images/rain-tractor.webp','./images/mobile/rain-tractor.webp?v=5','./images/machinery/puncture-portrait.webp','./manifest.webmanifest',
 './images/animals/cat-3.webp', './images/challenges/cat-8.webp', './images/community/cat-9.webp', './images/contracts-neighbours/cat-6.webp', './images/crops-fields/cat-1.webp', './images/dealership/cat-7.webp', './images/finance/cat-5.webp', './images/machinery/cat-2.webp', './images/supplies-storage/cat-4.webp', './images/weather/cat-0.webp',
 './icons/icon-192.png','./icons/icon-512.png',
