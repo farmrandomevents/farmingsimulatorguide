@@ -94,62 +94,128 @@ window.FSGFarmSetup = (() => {
     });
   }
 
-  const neighbourTypes = [['arable','Arable'],['dairy','Dairy / cattle'],['sheep','Sheep'],['pigs','Pigs'],['mixed','Mixed'],['other','Other']];
+  const neighbourTypes = [['arable','Arable'],['dairy','Dairy / cattle'],['sheep','Sheep'],['pigs','Pigs'],['chickens','Chickens'],['horses','Horses'],['goats','Goats'],['mixed','Mixed'],['other','Other / custom']];
+  const neighbourGoods = ['Wheat','Barley','Oats','Maize','Sorghum','Hay','Straw','Silage','Grass','Pig feed','TMR','Seed','Fertiliser','Liquid fertiliser','Lime','Herbicide','Slurry','Manure','Milk','Wool','Eggs','Pigs','Sheep','Cattle'];
+  const defaults = {
+    arable:[['Wheat','Barley','Oats','Maize','Sorghum','Straw'],['Seed','Fertiliser','Liquid fertiliser','Lime','Herbicide']],
+    dairy:[['Milk','Slurry','Manure','Hay','Silage'],['Hay','Silage','Straw','Grass','TMR','Maize','Fertiliser','Liquid fertiliser','Lime']],
+    sheep:[['Wool','Sheep','Hay','Grass'],['Hay','Grass','Fertiliser','Liquid fertiliser','Lime']],
+    pigs:[['Pigs','Manure','Slurry'],['Pig feed','Straw','Maize','Wheat','Barley']],
+    chickens:[['Eggs'],['Wheat','Barley','Sorghum']],
+    horses:[[],['Oats','Hay','Straw']],
+    goats:[['Milk','Hay','Grass'],['Hay','Grass']],
+    mixed:[['Wheat','Barley','Oats','Maize','Straw','Hay','Silage','Slurry','Manure'],['Hay','Silage','Straw','Grass','Pig feed','TMR','Wheat','Barley','Maize','Seed','Fertiliser','Liquid fertiliser','Lime','Herbicide']],
+    other:[[],[]]
+  };
+  function neighbourDefaults(type) {const d=defaults[type]||defaults.other;return {produce:[...d[0]],requires:[...d[1]]};}
+  // Existing paired image files; mobile and desktop use the same subject with different art.
+  const neighbourPictures = [['arable','Grain farm'],['dairy','Dairy farm'],['sheep','Sheep farm'],['pigs','Pig farm'],['chickens','Poultry farm'],['horses','Horse farm'],['goats','Goat farm'],['mixed','Mixed farm'],['other','Traditional farmyard']];
+  const maxNeighbourPhoto = 100000, maxNeighbourPhotos = 500000;
+  function validNeighbourPhoto(value) {return typeof value==='string'&&value.length<=maxNeighbourPhoto&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value);}
+  function neighbourPicture(item,mobile=false) {
+    const key=item?.picture||item?.type;
+    const selected=(neighbourPictures.find(p=>p[0]===key)||neighbourPictures.find(p=>p[0]===item?.type)||neighbourPictures[7])[0];
+    const custom=mobile?item?.mobilePhoto:item?.desktopPhoto;
+    return validNeighbourPhoto(custom)?custom:'../my-farm/neighbour-pictures/'+(mobile?'mobile/':'desktop/')+(selected==='other'?'mixed':selected)+'.webp';
+  }
   function normalizeNeighbours(source) {
-    const seen = new Set();
+    const seen = new Set();let photoTotal=0;
     return (Array.isArray(source) ? source : []).flatMap(item => {
       const clean = (value, max) => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f{}]/g, ' ').trim().slice(0,max) : '';
       const name = clean(item?.name, 60), deliveryPoint = clean(item?.deliveryPoint, 100);
       if (!name || !deliveryPoint || seen.has(name.toLowerCase()) || !neighbourTypes.some(([key]) => key === item?.type)) return [];
       seen.add(name.toLowerCase());
-      return [{name, type:item.type, farmer:clean(item.farmer,60), location:clean(item.location,100), deliveryPoint}];
+      const d=neighbourDefaults(item.type);
+      const n={name,type:item.type,farmer:clean(item.farmer,60),location:clean(item.location,100),deliveryPoint,
+        produce:Array.isArray(item.produce)?choices(item.produce,neighbourGoods):d.produce,
+        requires:Array.isArray(item.requires)?choices(item.requires,neighbourGoods):d.requires,
+        picture:neighbourPictures.some(p=>p[0]===item.picture)?item.picture:item.type};
+      for(const key of ['desktopPhoto','mobilePhoto'])if(validNeighbourPhoto(item[key])&&photoTotal+item[key].length<=maxNeighbourPhotos){n[key]=item[key];photoTotal+=item[key].length;}
+      return [n];
     }).slice(0,50);
   }
-  // These explicit mappings only retarget genuinely neighbour-specific contracts.
-  // Merchant, mill and processor sales retain their original destination.
-  const livestockTypes = ['dairy','sheep','mixed'];
-  const cropTypes = ['arable','mixed'];
-  const fieldTypes = ['arable','dairy','sheep','mixed'];
-  const neighbourRules = {
-    192:livestockTypes,193:['dairy','pigs','mixed'],194:livestockTypes,196:livestockTypes,
-    203:['dairy','pigs','mixed'],208:cropTypes,209:fieldTypes,210:fieldTypes,
-    211:cropTypes,212:['pigs','mixed'],213:fieldTypes,214:cropTypes,215:fieldTypes
-  };
+  // Explicit goods and direction; a customised selection is authoritative, even if empty.
+  const contractNeeds={192:'Hay',193:'Straw',194:'Silage',196:['Hay','Straw','Silage','Grass'],203:'Maize',208:'Seed',209:'Fertiliser',210:'Liquid fertiliser',211:'Herbicide',212:'Pig feed',213:'Lime',214:'Seed',215:'Fertiliser'};
+  const communityIds=new Set(['book-09-264','book-09-266','book-09-270','book-09-271','book-09-276','book-09-279','book-09-280','book-09-281','book-09-282','book-09-285','book-09-286']);
   function neighbourRule(event) {
-    return event?.c === 6 ? neighbourRules[Number(/^book-06-(\d+)$/.exec(event.id)?.[1])] : undefined;
+    if(event?.custom)return null;
+    if(event?.neighbourNeed)return {need:event.neighbourNeed};
+    if(event?.neighbourProduce)return {produce:event.neighbourProduce};
+    if(event?.neighbourAny)return {any:true};
+    if(event?.c===6){
+      const need=contractNeeds[Number(/^book-06-(\d+)$/.exec(event.id)?.[1])];
+      return need?{need}:null;
+    }
+    if(event?.id==='book-04-100')return {produce:'Hay'};
+    // A neighbour helps with repairs or community organisation, but no goods are implied.
+    if(event?.id==='book-04-098'||communityIds.has(event?.id))return {any:true};
+    return null;
   }
   function suitableNeighbours(event, source) {
-    const rule = neighbourRule(event);
-    return rule ? normalizeNeighbours(source?.neighbours).filter(n => rule.includes(n.type)) : [];
+    const rule=neighbourRule(event);
+    if(!rule)return [];
+    return normalizeNeighbours(source?.neighbours).filter(n=>rule.any||
+      (rule.need?[rule.need].flat().some(g=>n.requires.includes(g)):[rule.produce].flat().some(g=>n.produce.includes(g))));
   }
   function neighbourEventEligible(event, source) {
-    return source?.neighbourMode !== 'realistic' || !neighbourRule(event) || suitableNeighbours(event, source).length > 0;
+    return source?.neighbourMode !== 'realistic' || !neighbourRule(event) || suitableNeighbours(event, source).length > 0 || (communityIds.has(event?.id)||event?.id==='book-04-098');
+  }
+  // Old saved cards retain their exact stored text. Strip only the boilerplate
+  // that the previous release appended, when rendering that existing text.
+  function conciseNeighbourText(value, currentContract=false) {
+    return String(value).replace(/ Keep the normal in-game sale proceeds for your own goods\. Do not add the sale value manually a second time\. If you purchased goods specially for the job, deduct that cost when checking whether the delivery is worthwhile\./g,'')
+      .replace(/ Keep the in-game sale proceeds; do not also add a haulage fee\. If you bought these goods, recover only any purchase-cost shortfall not covered by the sale\. If the delivery generates no sale payment, recover any purchase cost and take a (£[\d,]+|£\{amount\}) haulage fee instead\./g,currentContract?' Receive a $1 haulage bonus.':' Haulage fee: $1 if the delivery is unpaid.')
+      .replace(/ Keep the in-game sale proceeds instead of adding a haulage fee\.[^.]*\.[^.]*\./g,'');
   }
   function neighbourEventVariant(event, source, pick = items => items[Math.floor(Math.random()*items.length)]) {
-    if (event?.c !== 6 || event.custom) return event;
-    const id = Number(/^book-06-(\d+)$/.exec(event.id)?.[1]);
-    if (id < 192 || id > 215 || !Number.isFinite(id)) return event;
-    const named = source?.neighbourMode === 'realistic' && neighbourRule(event);
-    const options = named ? suitableNeighbours(event,source) : [];
-    if (named && !options.length) return event; // Ineligible; generator filters it before selection.
-    const n = options.length ? pick(options) : null;
-    const target = n ? n.name + (n.farmer ? ' (farmer: '+n.farmer+')' : '') : 'a neighbouring farm';
-    const point = n ? n.deliveryPoint + (n.location ? ' — '+n.location : '') : 'a suitable local sell point';
-    let [story, action] = event.template.split('\n\nOPPORTUNITY: ');
-    if (!action) return event;
-    if (id >= 208) {
-      const goods = /^Collect (.*?) from the merchant/.exec(action)?.[1];
-      if (!goods) return event;
-      if(n) story = 'The agricultural merchant needs a delivery of '+goods+' to '+target+'.';
-      action = 'Collect '+goods+' from the merchant and deliver to '+target+' at '+point+'. Keep the in-game sale proceeds; do not also add a haulage fee. If you bought these goods, recover only any purchase-cost shortfall not covered by the sale. If the delivery generates no sale payment, recover any purchase cost and take a £{amount} haulage fee instead.';
-    } else {
-      if(n) {
-        story = target+' has requested this delivery. Take the load to '+point+'.';
-        action = action.replace(/^Sell /,'Deliver ').replace(/ at a sell point that accepts them/,'').replace(/ and record a £\{amount\} delivery bonus\.$/,()=>' to '+point+' and record a £{amount} delivery bonus.');
+    if(event?.custom)return event;
+    const rule=neighbourRule(event), named=source?.neighbourMode==='realistic'&&rule;
+    const options=named?suitableNeighbours(event,source):[];
+    if(named&&!options.length)return event;
+    const n=options.length?pick(options):null;
+    const farm=n?n.name:'a neighbouring farm', subject=n?(n.farmer?n.farmer+' at '+n.name:n.name):'A neighbouring farmer';
+    const point=n?n.deliveryPoint+(n.location?' — '+n.location:''):'a suitable local collection or sell point';
+    const dest=n?farm+' ('+point+')':'a suitable delivery point';
+    const substitute=text=>text.replace(/\{(farm|farmer|point|destination)\}/g,(_,k)=>({farm,farmer:subject,point,destination:dest})[k]);
+    if(event.neighbourNeed||event.neighbourProduce||event.neighbourAny)return {...event,template:substitute(event.template)};
+    if(event.c===6){
+      const id=Number(/^book-06-(\d+)$/.exec(event.id)?.[1]);
+      if(!Number.isFinite(id)||id<192||id>215)return event;
+      let [story,action]=event.template.split('\n\nOPPORTUNITY: ');
+      if(!action)return event;
+      if(id>=208){
+        const goods=/^(?:Collect|Buy) (.*?) from the merchant/.exec(action)?.[1];if(!goods)return event;
+        if(n)story=subject+' is waiting for '+goods+'. The merchant has asked you to make the delivery.';
+        else if(id===212)story='A neighbouring pig farm is waiting for feed. The merchant needs someone to make the delivery.';
+        action='Buy '+goods+' from the merchant and deliver to '+dest+'. Receive a £{amount} haulage bonus.';
+      }else if(n){
+        const stories={192:subject+' has run short of hay after a delivery fell through.',193:subject+' needs fresh bedding before the next muck-out.',194:subject+' is running low on silage and needs a few bales to tide the herd over.',196:subject+' is short of bales and only needs a small top-up.',203:subject+' has room for an extra load of maize.'};
+        story=stories[id]||story;
+        action=action.replace(/^Sell /,'Deliver ').replace(/ at a sell point that accepts them/,'').replace(/ and record a £\{amount\} delivery bonus\.$/,()=>' to '+dest+' and receive a £{amount} delivery bonus.');
+        if(id===196){const goods=pick(['Hay','Straw','Silage','Grass'].filter(g=>n.requires.includes(g)));action=action.replace('bales of your choice',goods.toLowerCase()+' bales');}
       }
-      action += ' Keep the normal in-game sale proceeds for your own goods. Do not add the sale value manually a second time. If you purchased goods specially for the job, deduct that cost when checking whether the delivery is worthwhile.';
+      return {...event,template:story+'\n\nOPPORTUNITY: '+conciseNeighbourText(action)};
     }
-    return {...event, template:story+'\n\nOPPORTUNITY: '+action};
+    if(n&&rule){
+      let [story,action]=event.template.split('\n\n');
+      if(event.id==='book-04-098')story='A damaged roof panel has let water into the feed store. '+subject+' has offered to help you cover the exposed stock.';
+      else if(event.id==='book-04-100')story='A broken trailer has held up your hay delivery. '+subject+' has offered to bring over two bales from their own stack.';
+      else if(communityIds.has(event.id))story=({
+        'book-09-264':subject+' is helping organise the August village fête and needs a grass field for stalls and parking.',
+        'book-09-266':subject+' is collecting donations to repair the village hall roof.',
+        'book-09-270':subject+' is helping the parish raise funds to repair a well-used footpath.',
+        'book-09-271':subject+' has offered to help the parish keep the village lanes passable and asks if you can spare a tractor.',
+        'book-09-276':subject+' is helping organise the harvest supper, with donated grain being sold to raise funds.',
+        'book-09-279':subject+' is collecting raffle prizes for the village fête and has asked for a farm produce voucher.',
+        'book-09-280':subject+' has invited you to the annual tractor rally on the village green.',
+        'book-09-281':subject+' is organising a sponsored tractor run through nearby villages.',
+        'book-09-282':subject+' is helping arrange the village show and would like you to bring a tractor.',
+        'book-09-285':subject+' is helping repair the community hall and has asked to borrow a tractor.',
+        'book-09-286':subject+' is organising the Christmas tractor parade and has asked you to join.'
+      })[event.id]||story;
+      return {...event,template:story+(action?'\n\n'+action:'')};
+    }
+    return event;
   }
 
   function normalize(source) {
@@ -231,6 +297,6 @@ window.FSGFarmSetup = (() => {
 
   const load = () => normalize(read(key) ?? read(legacyKey));
   const save = setup => localStorage.setItem(key, JSON.stringify(normalize(setup)));
-  return { neighbourTypes, normalizeNeighbours, suitableNeighbours, neighbourEventEligible, neighbourEventVariant, months, frequencies, readPlaySettings, updatePlaySettings, eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
+  return { neighbourTypes, neighbourGoods, neighbourDefaults, neighbourPictures, neighbourPicture, validNeighbourPhoto, maxNeighbourPhoto, maxNeighbourPhotos, conciseNeighbourText, normalizeNeighbours, suitableNeighbours, neighbourEventEligible, neighbourEventVariant, months, frequencies, readPlaySettings, updatePlaySettings, eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
 })();
 

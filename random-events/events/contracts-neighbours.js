@@ -261,7 +261,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "book-06-208",
     "c": 6,
     "t": "Seed Delivery",
-    "template": "The merchant has four seed pallets ready, but its usual driver is tied up.\n\nOPPORTUNITY: Collect four seed pallets from the merchant and deliver to the neighbouring farm. Keep the in-game sale proceeds instead of adding a haulage fee. If you purchased the goods, recover only any unrecovered purchase cost. If the delivery generates no sale payment, recover any purchase cost and record a £{amount} haulage fee instead.",
+    "template": "The merchant has four seed pallets ready, but its usual driver is tied up.\n\nOPPORTUNITY: Buy four seed pallets from the merchant and deliver to a suitable delivery point. Receive a £{amount} haulage bonus.",
     "p": "merchant-haulage",
     "eventType": "action",
     "amounts": [
@@ -276,7 +276,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "book-06-209",
     "c": 6,
     "t": "Fertiliser Delivery",
-    "template": "A neighbour is waiting for fertiliser and the merchant needs someone to do the local run.\n\nOPPORTUNITY: Collect four solid fertiliser pallets from the merchant and deliver to the neighbouring farm. Keep the in-game sale proceeds instead of adding a haulage fee. If you purchased the goods, recover only any unrecovered purchase cost. If the delivery generates no sale payment, recover any purchase cost and record a £{amount} haulage fee instead.",
+    "template": "A neighbour is waiting for fertiliser and the merchant needs someone to do the local run.\n\nOPPORTUNITY: Buy four solid fertiliser pallets from the merchant and deliver to a suitable delivery point. Receive a £{amount} haulage bonus.",
     "p": "merchant-haulage",
     "eventType": "action",
     "amounts": [
@@ -291,7 +291,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "book-06-210",
     "c": 6,
     "t": "Liquid Fertiliser Delivery",
-    "template": "The merchant has a local liquid fertiliser order ready to go.\n\nOPPORTUNITY: Collect four liquid fertiliser pallets from the merchant and deliver to the neighbouring farm. Keep the in-game sale proceeds instead of adding a haulage fee. If you purchased the goods, recover only any unrecovered purchase cost. If the delivery generates no sale payment, recover any purchase cost and record a £{amount} haulage fee instead.",
+    "template": "The merchant has a local liquid fertiliser order ready to go.\n\nOPPORTUNITY: Buy four liquid fertiliser pallets from the merchant and deliver to a suitable delivery point. Receive a £{amount} haulage bonus.",
     "p": "merchant-haulage",
     "eventType": "action",
     "amounts": [
@@ -306,7 +306,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "book-06-211",
     "c": 6,
     "t": "Herbicide Delivery",
-    "template": "The merchant’s driver is covering another route and needs help with an herbicide order.\n\nOPPORTUNITY: Collect four herbicide pallets from the merchant and deliver to the neighbouring farm. Keep the in-game sale proceeds instead of adding a haulage fee. If you purchased the goods, recover only any unrecovered purchase cost. If the delivery generates no sale payment, recover any purchase cost and record a £{amount} haulage fee instead.",
+    "template": "The merchant’s driver is covering another route and needs help with an herbicide order.\n\nOPPORTUNITY: Buy four herbicide pallets from the merchant and deliver to a suitable delivery point. Receive a £{amount} haulage bonus.",
     "p": "merchant-haulage",
     "eventType": "action",
     "amounts": [
@@ -321,7 +321,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "book-06-212",
     "c": 6,
     "t": "Pig Feed Delivery",
-    "template": "A pig farm has placed a top-up order and the merchant needs someone to deliver it.\n\nOPPORTUNITY: Collect four pig feed pallets from the merchant and deliver to the neighbouring farm. Keep the in-game sale proceeds instead of adding a haulage fee. If you purchased the goods, recover only any unrecovered purchase cost. If the delivery generates no sale payment, recover any purchase cost and record a £{amount} haulage fee instead.",
+    "template": "A neighbouring pig farm has placed a top-up order and the merchant needs someone to deliver it.\n\nOPPORTUNITY: Buy four pig feed pallets from the merchant and deliver to a suitable delivery point. Receive a £{amount} haulage bonus.",
     "p": "merchant-haulage",
     "eventType": "action",
     "amounts": [
@@ -336,7 +336,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "book-06-213",
     "c": 6,
     "t": "Lime Delivery",
-    "template": "A neighbour has booked a spreading contractor and the lime needs bringing over from the depot.\n\nOPPORTUNITY: Collect one trailer load of lime from the merchant and deliver to the neighbouring farm. Keep the in-game sale proceeds instead of adding a haulage fee. If you purchased the goods, recover only any unrecovered purchase cost. If the delivery generates no sale payment, recover any purchase cost and record a £{amount} haulage fee instead.",
+    "template": "A neighbour has booked a spreading contractor and the lime needs bringing over from the depot.\n\nOPPORTUNITY: Buy one trailer load of lime from the merchant and deliver to a suitable delivery point. Receive a £{amount} haulage bonus.",
     "p": "merchant-haulage",
     "eventType": "action",
     "amounts": [
@@ -351,7 +351,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "book-06-214",
     "c": 6,
     "t": "Large Seed Order",
-    "template": "Several neighbouring farms have combined their seed order into one delivery.\n\nOPPORTUNITY: Collect eight seed pallets from the merchant and deliver to the neighbouring farm. Keep the in-game sale proceeds instead of adding a haulage fee. If you purchased the goods, recover only any unrecovered purchase cost. If the delivery generates no sale payment, recover any purchase cost and record a £{amount} haulage fee instead.",
+    "template": "A neighbouring farm has placed a large seed order and the merchant needs someone to deliver it.\n\nOPPORTUNITY: Buy eight seed pallets from the merchant and deliver to a suitable delivery point. Receive a £{amount} haulage bonus.",
     "p": "merchant-haulage",
     "eventType": "action",
     "amounts": [
@@ -367,7 +367,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "book-06-215",
     "c": 6,
     "t": "Large Fertiliser Order",
-    "template": "The merchant needs a large fertiliser order moved before the next load comes in.\n\nOPPORTUNITY: Collect eight solid fertiliser pallets from the merchant and deliver to the neighbouring farm. Keep the in-game sale proceeds instead of adding a haulage fee. If you purchased the goods, recover only any unrecovered purchase cost. If the delivery generates no sale payment, recover any purchase cost and record a £{amount} haulage fee instead.",
+    "template": "The merchant needs a large fertiliser order moved before the next load comes in.\n\nOPPORTUNITY: Buy eight solid fertiliser pallets from the merchant and deliver to a suitable delivery point. Receive a £{amount} haulage bonus.",
     "p": "merchant-haulage",
     "eventType": "action",
     "amounts": [
@@ -377,6 +377,180 @@ window.FSG_EVENT_CATEGORIES[6] = [
       1000,
       1100,
       1200
+    ]
+  },
+  {
+    "id": "neighbour-2026-surplus-straw",
+    "c": 6,
+    "t": "Surplus Straw",
+    "template": "{farmer} has finished baling and has six spare straw bales available at a reduced price.\n\nOPPORTUNITY: Arrange to buy six straw bales from {farm}. Collect them from {point}.",
+    "p": "neighbour-bales",
+    "neighbourArtwork": "contracts-neighbours/neighbour-bales.webp",
+    "eventType": "action",
+    "neighbourProduce": "Straw"
+  },
+  {
+    "id": "neighbour-2026-hay-surplus",
+    "c": 6,
+    "t": "Surplus Hay",
+    "template": "{farmer} has a good cut of hay and a few bales left over.\n\nOPPORTUNITY: Arrange to buy four hay bales from {farm}. Collect from {point}.",
+    "p": "feed-bale-store",
+    "neighbourArtwork": "supplies-storage/feed-bale-store.webp",
+    "eventType": "action",
+    "neighbourProduce": "Hay"
+  },
+  {
+    "id": "neighbour-2026-grain-surplus",
+    "c": 6,
+    "t": "Surplus Barley",
+    "template": "{farmer} needs room in the grain store before the next load arrives.\n\nOPPORTUNITY: Arrange to buy 5,000 litres of barley from {farm}. Collect from {point}.",
+    "p": "crop-delivery",
+    "neighbourArtwork": "contracts-neighbours/crop-delivery.webp",
+    "eventType": "action",
+    "neighbourProduce": "Barley"
+  },
+  {
+    "id": "neighbour-2026-slurry",
+    "c": 6,
+    "t": "Slurry Tank Full",
+    "template": "{farmer} needs space in the slurry tank and has offered you a free load.\n\nOPPORTUNITY: Collect 10,000 litres of slurry from {point}, if your map supports the transfer.",
+    "p": "machinery-yard",
+    "neighbourArtwork": "machinery/machinery-yard.webp",
+    "eventType": "action",
+    "neighbourProduce": "Slurry"
+  },
+  {
+    "id": "neighbour-2026-manure",
+    "c": 6,
+    "t": "Manure Available",
+    "template": "{farmer} is clearing the yard and has manure available for your fields.\n\nOPPORTUNITY: Collect a trailer load of manure from {point} if available.",
+    "p": "machinery-yard",
+    "neighbourArtwork": "machinery/machinery-yard.webp",
+    "eventType": "action",
+    "neighbourProduce": "Manure"
+  },
+  {
+    "id": "neighbour-2026-pig-feed",
+    "c": 6,
+    "t": "Pig Feed Shortage",
+    "template": "{farmer} is running low on pig feed before the weekend.\n\nOPPORTUNITY: Deliver four pallets of pig feed to {destination}. Delivery bonus £{amount}.",
+    "p": "pigs",
+    "neighbourArtwork": "animals/pigs.webp",
+    "eventType": "action",
+    "neighbourNeed": "Pig feed",
+    "amounts": [
+      200,
+      300,
+      400
+    ]
+  },
+  {
+    "id": "neighbour-2026-poultry-feed",
+    "c": 6,
+    "t": "Feed Grain Shortage",
+    "template": "{farmer} needs another load of wheat for the stores.\n\nOPPORTUNITY: Deliver 5,000 litres of wheat to {destination}. Delivery bonus £{amount}.",
+    "p": "chickens",
+    "neighbourArtwork": "animals/chickens.webp",
+    "eventType": "action",
+    "neighbourNeed": "Wheat",
+    "amounts": [
+      200,
+      300,
+      400
+    ]
+  },
+  {
+    "id": "neighbour-2026-winter-feed",
+    "c": 6,
+    "t": "Winter Feed Supplies",
+    "template": "{farmer} is building up the winter feed stack and would like some extra silage.\n\nOPPORTUNITY: Deliver eight silage bales to {destination}. Delivery bonus £{amount}.",
+    "p": "feed-bale-store",
+    "neighbourArtwork": "supplies-storage/feed-bale-store.webp",
+    "eventType": "action",
+    "neighbourNeed": "Silage",
+    "amounts": [
+      400,
+      500,
+      600
+    ],
+    "seasonMonths": [
+      8,
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "id": "neighbour-2026-horse-feed",
+    "c": 6,
+    "t": "Oats Wanted",
+    "template": "{farmer} needs oats to top up the feed store.\n\nOPPORTUNITY: Deliver 2,000 litres of oats to {destination}. Delivery bonus £{amount}.",
+    "p": "horses",
+    "neighbourArtwork": "animals/horses.webp",
+    "eventType": "action",
+    "neighbourNeed": "Oats",
+    "amounts": [
+      150,
+      200,
+      250
+    ]
+  },
+  {
+    "id": "neighbour-2026-dairy-ration",
+    "c": 6,
+    "t": "Dairy Ration Shortage",
+    "template": "{farmer} is short of mixed ration following a delayed delivery.\n\nOPPORTUNITY: Deliver a load of TMR to {destination}. Delivery bonus £{amount}.",
+    "p": "cattle",
+    "neighbourArtwork": "animals/cattle.webp",
+    "eventType": "action",
+    "neighbourNeed": "TMR",
+    "amounts": [
+      300,
+      400,
+      500
+    ]
+  },
+  {
+    "id": "neighbour-2026-harvest-help",
+    "c": 6,
+    "t": "Neighbour Needs a Hand",
+    "template": "{farmer} has a tractor out of action during harvest and could use a hand.\n\nOPPORTUNITY: Take a tractor and trailer to {point}. Complete a suitable transport contract nearby and receive £{amount} for helping.",
+    "p": "machinery-yard",
+    "neighbourArtwork": "machinery/machinery-yard.webp",
+    "eventType": "action",
+    "neighbourAny": true,
+    "amounts": [
+      250,
+      350,
+      450
+    ],
+    "seasonMonths": [
+      5,
+      6,
+      7,
+      8,
+      9
+    ]
+  },
+  {
+    "id": "neighbour-2026-spring-seed",
+    "c": 6,
+    "t": "Spring Sowing",
+    "template": "{farmer} is preparing for spring sowing and needs seed before the next dry spell.\n\nOPPORTUNITY: Buy two seed pallets from the merchant and deliver to {destination}. Receive a £{amount} haulage bonus.",
+    "p": "merchant-haulage",
+    "neighbourArtwork": "contracts-neighbours/merchant-haulage.webp",
+    "eventType": "action",
+    "neighbourNeed": "Seed",
+    "amounts": [
+      200,
+      300,
+      400
+    ],
+    "seasonMonths": [
+      1,
+      2,
+      3,
+      4
     ]
   }
 ];

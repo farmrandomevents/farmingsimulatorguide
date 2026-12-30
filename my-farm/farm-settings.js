@@ -54,7 +54,21 @@
   const neighbourMode = element('neighbour-mode');
   const neighbourList = element('neighbour-list');
   const addNeighbour = element('add-neighbour');
-  let neighbourDraft = [];
+  let neighbourDraft = [], pendingNeighbourPhotos=0;
+  const neighbourMobile=matchMedia('(max-width: 760px) and (pointer: coarse)');
+  neighbourMobile.addEventListener('change',()=>renderNeighbours());
+  async function compressNeighbourPhoto(file) {
+    if(!file||!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>15*1024*1024)throw new Error('Choose a JPG, PNG or WebP image under 15 MB.');
+    const url=URL.createObjectURL(file);
+    try{
+      const img=new Image();img.src=url;await img.decode();
+      const canvas=document.createElement('canvas'),scale=Math.min(1,640/Math.max(img.width,img.height));
+      canvas.width=Math.max(1,Math.round(img.width*scale));canvas.height=Math.max(1,Math.round(img.height*scale));
+      const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      for(const quality of [.8,.65,.5,.35,.2]){const value=canvas.toDataURL('image/jpeg',quality);if(setup.validNeighbourPhoto(value))return value;}
+      throw new Error('This picture is too large. Try a smaller screenshot.');
+    }finally{URL.revokeObjectURL(url);}
+  }
   function syncNeighbourMode() {
     element('neighbour-mode-note').textContent = neighbourMode.value === 'realistic'
       ? 'Only compatible named neighbours receive neighbour-specific jobs. Other merchant and buyer contracts remain available.'
@@ -67,8 +81,9 @@
       const row = document.createElement('fieldset');
       row.className = 'neighbour-fields';
       const heading = document.createElement('legend');
-      heading.textContent = 'Neighbour '+(index+1);
+      heading.textContent = item.name || 'New neighbouring farm';
       row.append(heading);
+      const picture=document.createElement('img');picture.className='neighbour-picture';picture.alt='';picture.src=setup.neighbourPicture(item,neighbourMobile.matches);row.append(picture);
       function control(key, title, max) {
         const label = document.createElement('label');
         label.textContent = title;
@@ -77,7 +92,8 @@
           for (const [value, text] of setup.neighbourTypes) input.add(new Option(text,value));
         } else {input.type = 'text';input.maxLength = max;}
         input.value = item[key] || '';
-        input.addEventListener('input', () => {item[key] = input.value;markDirty();});
+        input.addEventListener('input', () => {item[key] = input.value;if(key==='name')heading.textContent=input.value||'New neighbouring farm';markDirty();});
+        if(key==='type')input.addEventListener('change',()=>{const d=setup.neighbourDefaults(item.type);item.produce=d.produce;item.requires=d.requires;item.picture=item.type;renderNeighbours();markDirty();});
         label.append(input);row.append(label);
       }
       control('name','Farm name',60);
@@ -85,6 +101,32 @@
       control('type','Farm type');
       control('location','Location / field (optional)',100);
       control('deliveryPoint','Designated delivery point',100);
+      const artworkDetails=document.createElement('details'),artSummary=document.createElement('summary');artSummary.textContent='Farm picture';artworkDetails.append(artSummary);
+      const artLabel=document.createElement('label'),artSelect=document.createElement('select');artLabel.textContent='Default picture';
+      for(const [key,label] of setup.neighbourPictures)artSelect.add(new Option(label,key));
+      artSelect.value=item.picture||item.type;artSelect.onchange=()=>{item.picture=artSelect.value;picture.src=setup.neighbourPicture(item,neighbourMobile.matches);markDirty();};artLabel.append(artSelect);artworkDetails.append(artLabel);
+      for(const [key,label] of [['desktopPhoto','PC screenshot'],['mobilePhoto','Mobile photograph']]){
+        const fileLabel=document.createElement('label'),file=document.createElement('input'),message=document.createElement('p'),clear=document.createElement('button');
+        fileLabel.textContent=label+' (optional)';file.type='file';file.accept='image/jpeg,image/png,image/webp';message.setAttribute('role','status');
+        clear.type='button';clear.textContent='Use default '+label.toLowerCase();clear.hidden=!item[key];clear.onclick=()=>{delete item[key];clear.hidden=true;picture.src=setup.neighbourPicture(item,neighbourMobile.matches);markDirty();};
+        file.onchange=async()=>{if(!file.files[0])return;pendingNeighbourPhotos++;file.disabled=true;message.textContent='Preparing image…';try{
+          const image=await compressNeighbourPhoto(file.files[0]);if(!neighbourDraft.includes(item))return;
+          const bytes=neighbourDraft.reduce((sum,n)=>sum+(n.desktopPhoto?.length||0)+(n.mobilePhoto?.length||0),0)-(item[key]?.length||0)+image.length;
+          if(bytes>setup.maxNeighbourPhotos)throw new Error('Picture allowance for this save is full. Remove an earlier custom picture first.');
+          item[key]=image;clear.hidden=false;picture.src=setup.neighbourPicture(item,neighbourMobile.matches);message.textContent='Picture ready — save changes to keep it.';markDirty();
+        }catch(error){message.textContent=error.message;}finally{file.value='';file.disabled=false;pendingNeighbourPhotos--;}};
+        fileLabel.append(file);artworkDetails.append(fileLabel,clear,message);
+      }
+      row.append(artworkDetails);
+      const goodsDetails=document.createElement('details'),goodsSummary=document.createElement('summary');
+      goodsSummary.textContent='Produce & requirements';goodsDetails.append(goodsSummary);
+      for(const [key,title] of [['produce','Produces / offers'],['requires','Needs / buys']]){
+        const field=document.createElement('fieldset'),legend=document.createElement('legend'),options=document.createElement('div');
+        legend.textContent=title;options.className='neighbour-goods';field.append(legend,options);
+        for(const good of setup.neighbourGoods){const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=(item[key]||[]).includes(good);check.onchange=()=>{item[key]=check.checked?[...(item[key]||[]),good]:(item[key]||[]).filter(v=>v!==good);markDirty();};label.append(check,document.createTextNode(good));options.append(label);}
+        goodsDetails.append(field);
+      }
+      const reset=document.createElement('button');reset.type='button';reset.textContent='Restore produce defaults';reset.onclick=()=>{Object.assign(item,setup.neighbourDefaults(item.type));renderNeighbours();markDirty();};goodsDetails.append(reset);row.append(goodsDetails);
       const remove = document.createElement('button');
       remove.type = 'button'; remove.textContent = 'Remove neighbour';
       remove.onclick = () => {neighbourDraft.splice(index,1);renderNeighbours();markDirty();addNeighbour.focus();};
@@ -94,13 +136,13 @@
   }
   addNeighbour.onclick = () => {
     if (neighbourDraft.length >= 50) return;
-    neighbourDraft.push({name:'',farmer:'',type:'mixed',location:'',deliveryPoint:''});
+    neighbourDraft.push({name:'',farmer:'',type:'mixed',location:'',deliveryPoint:'',picture:'mixed',...setup.neighbourDefaults('mixed')});
     renderNeighbours();markDirty();
     neighbourList.lastElementChild.querySelector('input').focus();
   };
   function loadNeighbours(source) {
     neighbourMode.value = source.neighbourMode || 'casual';
-    neighbourDraft = source.neighbours.map(n => ({...n}));
+    neighbourDraft = source.neighbours.map(n => ({...n,produce:[...n.produce],requires:[...n.requires]}));
     syncNeighbourMode();renderNeighbours();
   }
 
@@ -394,7 +436,7 @@
     caption.textContent = title;
     if (artwork[key]) {
       const picture = document.createElement('img');
-      picture.src = artwork[key];
+      picture.src = key==='neighbours' ? setup.neighbourPicture({type:'mixed'},neighbourMobile.matches) : artwork[key];
       picture.alt = '';
       picture.loading = 'lazy';
       button.classList.add('illustrated-setup-card');
@@ -523,7 +565,7 @@
     for (const key of ['cropsOwned','animalsOwned','tractors','machineryOwned','calendar','eventSettings','neighbours','customEvents','dealershipPacks']) {
       tabs.append(tabs.querySelector('[data-section="' + key + '"]'));
     }
-    showSetupSection(params.get('section') === 'custom-events' ? 'customEvents' : null);
+    showSetupSection(params.get('section') === 'custom-events' ? 'customEvents' : params.get('section') === 'neighbours' ? 'neighbours' : null);
   }
 
   for (const [select, placeholder, values] of [
@@ -673,6 +715,7 @@
       editFarmName();
       return;
     }
+    if(pendingNeighbourPhotos){status.textContent='Wait for picture uploads to finish before saving.';return;}
     const neighbours = setup.normalizeNeighbours(neighbourDraft);
     if (neighbours.length !== neighbourDraft.length) {
       showSetupSection('neighbours');

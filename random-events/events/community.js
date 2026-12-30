@@ -240,3 +240,5 @@ window.FSG_EVENT_CATEGORIES[9] = [
     "eventType": "action"
   }
 ];
+
+window.FSG_EVENT_CATEGORIES[9].push({id:'neighbour-2026-community',c:9,t:'Village Harvest Supper',template:'{farmer} is helping organise the village harvest supper and has asked local farmers for a contribution.\n\nOPPORTUNITY: Deliver a small load of stored grain to a suitable sell point and donate the proceeds.',p:'harvest-supper',neighbourArtwork:'community/harvest-supper.webp',neighbourAny:true,eventType:'action',seasonMonths:[7,8,9]});

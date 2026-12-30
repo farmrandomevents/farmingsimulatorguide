@@ -317,7 +317,7 @@ for(let pct=0;pct<=100;pct+=5){const btn=document.createElement('button');btn.ty
 function syncCalcPercentButtons(){Array.from(calcPercentOptions.children).forEach(btn=>btn.setAttribute('aria-pressed',String(parseInt(btn.textContent,10)===Number($('calcPercent').value))))}
 ['calcPrice','calcPercent','calcKind'].forEach(id=>$(id).addEventListener('input',updateCalculator));$('calcToggle').addEventListener('click',()=>{const body=$('calcBody');body.hidden=!body.hidden;$('calcToggle').setAttribute('aria-expanded',String(!body.hidden));$('calcToggle').textContent=(body.hidden?'▸':'▾')+' Percentage & Payment Farm Calculator (optional tool)';});updateCalculator();
 function persist(){
- const {customEvents, eventPool, ...progress}=state;
+ const {customEvents, eventPool, neighbours, neighbourMode, ...progress}=state;
  if(window.FSGCloudFarm){window.FSGCloudFarm.save(progress);return;}
  try{localStorage.setItem(KEY,JSON.stringify(progress))}catch(e){}
 }
@@ -872,7 +872,7 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
  }else{
   bannerPath=folder+slug+'.webp';
  }
- const dedicatedImage=dedicatedEventImages[v.eventId];
+ const dedicatedImage=definition?.neighbourArtwork||dedicatedEventImages[v.eventId];
  const paths=[...new Set([dedicatedImage&&'images/'+dedicatedImage,bannerPath,secondaryPath,fallback,phone?'images/rain-tractor.webp':null].filter(Boolean))];
  const sources=paths.flatMap(path=>{
   const relative=path.slice('images/'.length);
@@ -939,9 +939,10 @@ function formatAreaText(str){
 function displayEventDescription(item){
  if(!item)return '';
  if(item.customAction)return item.description+'\n\nACTION REQUIRED: '+item.customAction;
- const description=item.eventId?.startsWith('dealer-recall-')
+ const rawDescription=item.eventId?.startsWith('dealer-recall-')
   ? item.description.replace('issued a fictional recall','issued a recall')
   : item.description;
+ const description=item.category===6?FSGFarmSetup.conciseNeighbourText(rawDescription,!item.completed):rawDescription;
  const duration=item.duration;
  if(!duration)return currencyText(formatAreaText(naturalDurationSentence(description)));
  const label=(duration.label==='until 12pm (half a day)'?'until midday':duration.label)|| (duration.unit==='months'?`${duration.amount} month${duration.amount===1?'':'s'}`:displayDuration(duration.amount));
