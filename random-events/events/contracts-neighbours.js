@@ -83,7 +83,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "book-06-198",
     "c": 6,
     "t": "Surplus Crop",
-    "template": "A local buyer has offered to take a small load of surplus crop.\n\nOPPORTUNITY: Sell 5,000L of any stored crop and record a £{amount} delivery bonus.",
+    "template": "A local buyer has offered to take a small load of surplus crop.\n\nOPPORTUNITY: Sell 5,000L of any stored crop at a compatible selling point and record a £{amount} delivery bonus.",
     "p": "crop-delivery",
     "eventType": "action",
     "amounts": [
@@ -97,7 +97,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "book-06-199",
     "c": 6,
     "t": "Large Crop Request",
-    "template": "A merchant has a gap in the collection schedule and can take an extra trailer load.\n\nOPPORTUNITY: Sell 10,000L of any stored crop and record a £{amount} delivery bonus.",
+    "template": "A merchant has a gap in the collection schedule and can take an extra trailer load.\n\nOPPORTUNITY: Sell 10,000L of any stored crop at a compatible selling point and record a £{amount} delivery bonus.",
     "p": "crop-delivery",
     "eventType": "action",
     "amounts": [
@@ -111,7 +111,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "book-06-200",
     "c": 6,
     "t": "Wheat Contract",
-    "template": "The mill is bringing forward its next wheat intake.\n\nOPPORTUNITY: Sell 10,000L of wheat and record a £{amount} delivery bonus.",
+    "template": "The mill is bringing forward its next wheat intake.\n\nOPPORTUNITY: Sell 10,000L of wheat at a compatible selling point and record a £{amount} delivery bonus.",
     "p": "crop-delivery",
     "eventType": "action",
     "amounts": [
@@ -129,7 +129,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "book-06-201",
     "c": 6,
     "t": "Barley Contract",
-    "template": "A feed merchant needs another load of barley to finish this week’s order.\n\nOPPORTUNITY: Sell 12,000L of barley and record a £{amount} delivery bonus.",
+    "template": "A feed merchant needs another load of barley to finish this week’s order.\n\nOPPORTUNITY: Sell 12,000L of barley at a compatible selling point and record a £{amount} delivery bonus.",
     "p": "crop-delivery",
     "eventType": "action",
     "amounts": [
@@ -148,7 +148,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "book-06-202",
     "c": 6,
     "t": "Oats Contract",
-    "template": "A local buyer has opened an extra intake slot for oats.\n\nOPPORTUNITY: Sell 8,000L of oats and record a £{amount} delivery bonus.",
+    "template": "A local buyer has opened an extra intake slot for oats.\n\nOPPORTUNITY: Sell 8,000L of oats at a compatible selling point and record a £{amount} delivery bonus.",
     "p": "crop-delivery",
     "eventType": "action",
     "amounts": [
@@ -185,7 +185,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "book-06-204",
     "c": 6,
     "t": "Canola Contract",
-    "template": "The oilseed merchant has added a canola collection to this week’s schedule.\n\nOPPORTUNITY: Sell 10,000L of canola and record a £{amount} delivery bonus.",
+    "template": "The oilseed merchant has added a canola collection to this week’s schedule.\n\nOPPORTUNITY: Sell 10,000L of canola at a compatible selling point and record a £{amount} delivery bonus.",
     "p": "crop-delivery",
     "eventType": "action",
     "amounts": [
@@ -203,7 +203,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "book-06-205",
     "c": 6,
     "t": "Sunflowers Contract",
-    "template": "An oilseed buyer is taking another load of sunflowers before closing a shipment.\n\nOPPORTUNITY: Sell 10,000L of sunflowers and record a £{amount} delivery bonus.",
+    "template": "An oilseed buyer is taking another load of sunflowers before closing a shipment.\n\nOPPORTUNITY: Sell 10,000L of sunflowers at a compatible selling point and record a £{amount} delivery bonus.",
     "p": "crop-delivery",
     "eventType": "action",
     "amounts": [
@@ -221,7 +221,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "book-06-206",
     "c": 6,
     "t": "Potatoes Contract",
-    "template": "The produce merchant needs extra potatoes to fill its next dispatch.\n\nOPPORTUNITY: Sell 20,000L of potatoes and record a £{amount} delivery bonus.",
+    "template": "The produce merchant needs extra potatoes to fill its next dispatch.\n\nOPPORTUNITY: Sell 20,000L of potatoes at a compatible selling point and record a £{amount} delivery bonus.",
     "p": "crop-delivery",
     "eventType": "action",
     "amounts": [
@@ -241,7 +241,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "book-06-207",
     "c": 6,
     "t": "Sugar Beet Contract",
-    "template": "The beet processor has opened another intake slot.\n\nOPPORTUNITY: Sell 20,000L of sugar beet and record a £{amount} delivery bonus.",
+    "template": "The beet processor has opened another intake slot.\n\nOPPORTUNITY: Sell 20,000L of sugar beet at a compatible selling point and record a £{amount} delivery bonus.",
     "p": "crop-delivery",
     "eventType": "action",
     "amounts": [
@@ -336,7 +336,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "book-06-213",
     "c": 6,
     "t": "Lime Delivery",
-    "template": "A neighbour has booked a spreading contractor and the lime needs bringing over from the depot.\n\nOPPORTUNITY: Buy one trailer load of lime from the merchant and deliver to a suitable delivery point. Receive a £{amount} haulage bonus.",
+    "template": "A neighbour has booked a spreading contractor and the lime needs bringing over from the depot.\n\nOPPORTUNITY: Buy 5,000 litres of lime from the merchant and deliver to a suitable delivery point. Receive a £{amount} haulage bonus.",
     "p": "merchant-haulage",
     "eventType": "action",
     "amounts": [
@@ -383,7 +383,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "neighbour-2026-surplus-straw",
     "c": 6,
     "t": "Surplus Straw",
-    "template": "{farmer} has finished baling and has six spare straw bales available at a reduced price.\n\nOPPORTUNITY: Arrange to buy six straw bales from {farm}. Collect them from {point}.",
+    "template": "{farmer} has finished baling and has six spare straw bales for sale.\n\nOPPORTUNITY: Buy six straw bales at the installed buying facility’s discounted rate and collect them from {destination}.",
     "p": "neighbour-bales",
     "neighbourArtwork": "contracts-neighbours/neighbour-bales.webp",
     "eventType": "action",
@@ -393,7 +393,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "neighbour-2026-hay-surplus",
     "c": 6,
     "t": "Surplus Hay",
-    "template": "{farmer} has a good cut of hay and a few bales left over.\n\nOPPORTUNITY: Arrange to buy four hay bales from {farm}. Collect from {point}.",
+    "template": "{farmer} has a good cut of hay and four spare bales.\n\nOPPORTUNITY: Buy four hay bales at the installed buying facility’s discounted rate and collect them from {destination}.",
     "p": "feed-bale-store",
     "neighbourArtwork": "supplies-storage/feed-bale-store.webp",
     "eventType": "action",
@@ -403,7 +403,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "neighbour-2026-grain-surplus",
     "c": 6,
     "t": "Surplus Barley",
-    "template": "{farmer} needs room in the grain store before the next load arrives.\n\nOPPORTUNITY: Arrange to buy 5,000 litres of barley from {farm}. Collect from {point}.",
+    "template": "{farmer} needs room in the grain store before the next load arrives.\n\nOPPORTUNITY: Buy 5,000 litres of barley at the installed buying silo’s discounted rate and collect from {destination}.",
     "p": "crop-delivery",
     "neighbourArtwork": "contracts-neighbours/crop-delivery.webp",
     "eventType": "action",
@@ -413,9 +413,9 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "neighbour-2026-slurry",
     "c": 6,
     "t": "Slurry Tank Full",
-    "template": "{farmer} needs space in the slurry tank and has offered you a free load.\n\nOPPORTUNITY: Collect 10,000 litres of slurry from {point}, if your map supports the transfer.",
+    "template": "{farmer} needs room in the slurry tank and has offered you a free load.\n\nOPPORTUNITY: Collect 10,000 litres of slurry from {destination}. If charged, reimburse only the actual purchase cost once through the Payment Farm.",
     "p": "machinery-yard",
-    "neighbourArtwork": "machinery/machinery-yard.webp",
+    "neighbourArtwork": "contracts-neighbours/slurry-collection.webp",
     "eventType": "action",
     "neighbourProduce": "Slurry"
   },
@@ -423,9 +423,9 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "neighbour-2026-manure",
     "c": 6,
     "t": "Manure Available",
-    "template": "{farmer} is clearing the yard and has manure available for your fields.\n\nOPPORTUNITY: Collect a trailer load of manure from {point} if available.",
+    "template": "{farmer} is clearing the yard and has offered you some free manure.\n\nOPPORTUNITY: Collect 8,000 litres of manure from {destination}. If charged, reimburse only the actual purchase cost once through the Payment Farm.",
     "p": "machinery-yard",
-    "neighbourArtwork": "machinery/machinery-yard.webp",
+    "neighbourArtwork": "contracts-neighbours/manure-collection.webp",
     "eventType": "action",
     "neighbourProduce": "Manure"
   },
@@ -499,7 +499,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "neighbour-2026-dairy-ration",
     "c": 6,
     "t": "Dairy Ration Shortage",
-    "template": "{farmer} is short of mixed ration following a delayed delivery.\n\nOPPORTUNITY: Deliver a load of TMR to {destination}. Delivery bonus £{amount}.",
+    "template": "{farmer} is short of mixed ration following a delayed delivery.\n\nOPPORTUNITY: Deliver 5,000 litres of total mixed ration (TMR) to {destination}. Delivery bonus £{amount}.",
     "p": "cattle",
     "neighbourArtwork": "animals/cattle.webp",
     "eventType": "action",
@@ -514,7 +514,7 @@ window.FSG_EVENT_CATEGORIES[6] = [
     "id": "neighbour-2026-harvest-help",
     "c": 6,
     "t": "Neighbour Needs a Hand",
-    "template": "{farmer} has a tractor out of action during harvest and could use a hand.\n\nOPPORTUNITY: Take a tractor and trailer to {point}. Complete a suitable transport contract nearby and receive £{amount} for helping.",
+    "template": "{farmer} has a tractor out of action during harvest and could use a hand.\n\nOPPORTUNITY: Take a tractor and trailer to {destination} and complete a suitable nearby transport contract. Keep the game contract income and take a £{amount} helping bonus.",
     "p": "machinery-yard",
     "neighbourArtwork": "machinery/machinery-yard.webp",
     "eventType": "action",
@@ -554,4 +554,3 @@ window.FSG_EVENT_CATEGORIES[6] = [
     ]
   }
 ];
-
