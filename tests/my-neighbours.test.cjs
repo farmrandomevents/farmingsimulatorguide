@@ -95,7 +95,7 @@ test('real generator filters eligibility and instantiates variants before persis
 });
 test('settings tab and saved setup wiring present, service worker versions consistent',()=>{
  const src=get('my-farm/farm-settings.js'),html=get('my-farm/index.html'),worker=get('random-events/service-worker.js'),start=get('random-events/farm-events-start.js');
- assert.match(html,/id="my-neighbours"/);assert.match(src,/addSetupTab\('neighbours', 'My Neighbours', neighbourPanel\)/);assert.match(src,/loadNeighbours\(savedSetup\)/);assert.match(src,/neighbourMode: neighbourMode.value, neighbours/);assert.match(src,/farms.saveSettings\(window.FSGAccount, farm, updated, name, nextProgress\)/);assert.match(start,/generator.js\?v=my-neighbours-3/);assert.match(worker,/generator.js\?v=my-neighbours-3/);
+ assert.match(html,/id="my-neighbours"/);assert.match(src,/addSetupTab\('neighbours', 'My Neighbours', neighbourPanel\)/);assert.match(src,/loadNeighbours\(savedSetup\)/);assert.match(src,/neighbourMode: neighbourMode.value, neighbours/);assert.match(src,/farms.saveSettings\(window.FSGAccount, farm, updated, name, nextProgress\)/);assert.match(start,/generator.js\?v=my-neighbours-4/);assert.match(worker,/generator.js\?v=my-neighbours-4/);
 });
 test('editable goods defaults migrate old saves without overriding intentionally empty choices',()=>{
  const a=api.normalizeNeighbours([dairy,{...pigs,produce:[],requires:['Hay']}]);
@@ -154,8 +154,8 @@ test('legacy boilerplate removed for display only; general guide retains payment
  assert.match(api.conciseNeighbourText(older,false),/if the delivery is unpaid/);
 });
 
-test('six building choices, new farm limit, default delivery point and legacy preservation',()=>{
- assert.equal(api.neighbourPictures.length,6);
+test('eight building choices, six farm limit, default delivery point and legacy preservation',()=>{
+ assert.equal(api.neighbourPictures.length,8);
  assert.equal(api.normalizeNeighbours([{name:'New Farm',type:'mixed'}])[0].deliveryPoint,'Main farmyard');
  assert.equal(api.normalizeNeighbours([{name:'New Farm',type:'mixed',deliveryPoint:'Grain store'}])[0].deliveryPoint,'Grain store');
  const six=api.normalizeNeighbours(Array.from({length:6},(_,i)=>({name:'Farm '+i,type:'mixed',picture:api.neighbourPictures[i][0]})));
@@ -176,7 +176,7 @@ test('named events keep a lightweight farm snapshot without custom images; gener
 });
 test('farm tile editor uses one draft, validates before save, limits new tiles and does not overwrite picture on type change',()=>{
  const src=get('my-farm/farm-settings.js');
- assert.match(src,/neighbour-tile/);assert.match(src,/deliveryPoint:'Main farmyard'/);
+ assert.match(src,/neighbour-tile/);assert.match(src,/setup.newNeighbourProfile/);
  assert.match(src,/setup.canAddNeighbour\(neighbourDraft\)/);
  assert.match(src,/neighbourDraft=clean;closeNeighbour\(\);saveNeighbourChanges\(\)/);
  assert.match(src,/form.requestSubmit\(\)/);
@@ -189,7 +189,7 @@ test('event footer is a sibling of the existing image banner and does not change
  assert.match(src,/renderEventNeighbour\(v,phone\)/);
  assert.match(src,/img.src=FSGFarmSetup.neighbourPicture\(live\|\|n,phone\)/);
  assert.match(src,/name.textContent=n.name/);
- assert.match(src,/point.textContent=n.deliveryPoint/);
+ assert.match(src,/\['Delivery point',n.deliveryPoint/);
 });
 test('tile interactions create, save, reopen, edit and cancel a neighbour without duplicating or losing it',()=>{
  class Node {
@@ -217,6 +217,14 @@ test('tile interactions create, save, reopen, edit and cancel a neighbour withou
  list.children[0].onclick();assert.equal(list.walk().filter(n=>n.tag==='input'&&n.type==='text')[3].value,'North yard');
  const rename=list.querySelector('input');rename.value='Discarded';rename.listeners.input();findButton('Cancel').onclick();
  assert.equal(list.children[0].children[1].textContent,'Oakridge Farm');assert.equal(submissions,2);
+ add.onclick();const suggested=list.walk().find(n=>n.tag==='select'&&n.children.some(o=>o.value==='american-red'));
+ assert.ok(suggested);suggested.value='american-red';suggested.onchange();
+ const draft=list.walk().filter(n=>n.tag==='input'&&n.type==='text');
+ assert.equal(draft[0].value,'Grange Farm');assert.equal(draft[1].value,'Hank Miller');
+ draft[2].value='19';draft[2].listeners.input();
+ findButton('Save neighbour').onclick();assert.equal(list.children.length,2);assert.equal(submissions,3);
+ list.children[1].onclick();assert.equal(list.walk().filter(n=>n.tag==='input'&&n.type==='text')[2].value,'19');
+ findButton('Cancel').onclick();
 });
 test('event footer renders the correct saved portrait and point, then clears on unrelated events',()=>{
  class Node {constructor(tag){this.tag=tag;this.children=[]}append(...x){this.children.push(...x)}replaceChildren(){this.children=[]}get childElementCount(){return this.children.length}}
@@ -227,6 +235,26 @@ test('event footer renders the correct saved portrait and point, then clears on 
  context.renderEventNeighbour(event,true);assert.equal(footer.hidden,false);
  assert.match(footer.children[0].children[0].src,/mobile\/brick.webp$/);
  assert.equal(footer.children[0].children[1].children[0].textContent,dairy.name);
- assert.equal(footer.children[0].children[1].children[1].textContent,dairy.deliveryPoint);
+ assert.equal(footer.children[0].children[1].children[1].textContent,'Farm location: Field 10');
+ assert.equal(footer.children[0].children[1].children[2].textContent,'Delivery point: '+dairy.deliveryPoint);
+ const named=api.neighbourEventVariant(events.find(e=>e.id==='book-06-192'),{neighbourMode:'realistic',neighbours:[{...dairy,location:'19',farmer:'Arthur Giles'}]},a=>a[0]);
+ context.renderEventNeighbour(named,false);assert.equal(footer.open,false);
+ assert.deepEqual(footer.children[0].children[1].children.map(n=>n.textContent),['Oakridge Farm','Farmer: Arthur Giles','Farm location: 19','Delivery point: '+dairy.deliveryPoint]);
+ assert.match(named.template,/farm location: 19/);
  context.renderEventNeighbour({},false);assert.equal(footer.hidden,true);assert.equal(footer.children.length,0);
+});
+
+test('eight editable suggested farms match distinct pictures and preserve six-active limit',()=>{
+ const profiles=asJSON(api.neighbourProfiles);
+ assert.deepEqual(profiles.map(p=>[p.name,p.farmer,p.picture]),[
+ ['Oakridge Farm','Arthur Giles','stone'],['Willow Brook Farm','Margaret Bennett','brick'],['Meadow View Farm','George Hayward','white'],['Church Farm','Thomas Green','modern'],['Manor Farm','Edward Carter','timber'],['Ashwood Farm','Robert Turner','golden'],['Grange Farm','Hank Miller','american-red'],['Old Mill Farm','Susan Walker','american-mill']]);
+ assert.equal(api.newNeighbourProfile([]).name,'Oakridge Farm');
+ assert.equal(api.newNeighbourProfile([]).location,'');assert.equal(api.newNeighbourProfile([]).deliveryPoint,'Main farmyard');
+ assert.equal(api.nextNeighbourProfile([{name:'Oakridge Farm',picture:'brick'}]).name,'Meadow View Farm');
+ assert.equal(api.availableNeighbourProfiles([{name:'oAKriDge Farm'}]).length,7);
+ for (const p of profiles) assert.ok(api.neighbourPictures.some(([key])=>key===p.picture));
+ assert.equal(api.canAddNeighbour(profiles.slice(0,6)),false);
+ const edited=api.normalizeNeighbours([{...api.newNeighbourProfile([]),name:'My farm',farmer:'My farmer',location:'19',picture:'american-mill',type:'pigs',deliveryPoint:'East gate'}])[0];
+ assert.equal(edited.name,'My farm');assert.equal(edited.farmer,'My farmer');assert.equal(edited.location,'19');assert.equal(edited.picture,'american-mill');assert.equal(edited.deliveryPoint,'East gate');
+ assert.equal(api.neighbourProfiles[0].name,'Oakridge Farm');
 });

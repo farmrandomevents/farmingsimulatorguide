@@ -84,3 +84,6 @@ main.wrap #generate:hover { background: #254b37; }
 #event-neighbour summary span{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
 #event-neighbour summary small{color:#e5c887;font-size:13px}
 #event-neighbour .event-neighbour-detail{padding:0 12px 9px 86px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}
+
+#event-neighbour summary span{gap:2px}
+#event-neighbour summary small{line-height:1.25}

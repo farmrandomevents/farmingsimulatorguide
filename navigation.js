@@ -95,3 +95,31 @@ document.addEventListener('keydown', (event) => {
     if (dropdown.contains(document.activeElement)) toggle.focus();
   }
 });
+
+// One relevant, unobtrusive next step after each public gameplay guide.
+const guideArticle = document.querySelector('main.guide-article');
+const guideDirectory = new URL('guides/', navigationScript).pathname;
+if (guideArticle && location.pathname.startsWith(guideDirectory) && !guideArticle.querySelector('.book-promo')) {
+  const style = document.createElement('link');
+  style.rel = 'stylesheet';
+  style.href = new URL('book-promo.css?v=1', navigationScript).href;
+  document.head.append(style);
+  const promo = document.createElement('aside');
+  promo.className = 'book-promo';
+  promo.setAttribute('aria-label', 'More Farming Simulator guides and books');
+  const heading = document.createElement('h2');
+  heading.textContent = 'Take your farm further';
+  const copy = document.createElement('p');
+  copy.textContent = 'Try realistic random events for free, or discover the Ultimate Gameplay Guide with companion QR-code access and the separate standalone roleplaying guide.';
+  const actions = document.createElement('div');
+  actions.className = 'book-promo-actions';
+  for (const [url, label, primary] of [['books.html','Explore the books',true],['random-events/demo.html','Try the free Farm Events demo',false],['farm-events-handbook.html','Learn how to play',false]]) {
+    const link = document.createElement('a');
+    link.href = new URL(url, navigationScript).href;
+    link.textContent = label;
+    if (primary) link.className = 'book-primary';
+    actions.append(link);
+  }
+  promo.append(heading, copy, actions);
+  guideArticle.append(promo);
+}

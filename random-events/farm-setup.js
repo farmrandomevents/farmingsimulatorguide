@@ -109,8 +109,32 @@ window.FSGFarmSetup = (() => {
   };
   function neighbourDefaults(type) {const d=defaults[type]||defaults.other;return {produce:[...d[0]],requires:[...d[1]]};}
   // Existing paired image files; mobile and desktop use the same subject with different art.
-  const neighbourPictures = [['stone','Stone farmhouse'],['brick','Red brick farm'],['white','White farmhouse'],['modern','Modern farmyard'],['timber','Timber barns'],['golden','Limestone farm']];
+  const neighbourPictures = [['stone','Stone farmhouse'],['brick','Red brick farm'],['white','White farmhouse'],['modern','Modern farmyard'],['timber','Timber barns'],['golden','Limestone farm'],['american-red','American red barn'],['american-mill','American timber farm']];
+  // Suggested profiles are optional, editable presets, never active farms.
+  const neighbourProfiles = [
+    {name:'Oakridge Farm',farmer:'Arthur Giles',picture:'stone'},
+    {name:'Willow Brook Farm',farmer:'Margaret Bennett',picture:'brick'},
+    {name:'Meadow View Farm',farmer:'George Hayward',picture:'white'},
+    {name:'Church Farm',farmer:'Thomas Green',picture:'modern'},
+    {name:'Manor Farm',farmer:'Edward Carter',picture:'timber'},
+    {name:'Ashwood Farm',farmer:'Robert Turner',picture:'golden'},
+    {name:'Grange Farm',farmer:'Hank Miller',picture:'american-red'},
+    {name:'Old Mill Farm',farmer:'Susan Walker',picture:'american-mill'}
+  ];
   const maxNeighbours = 6;
+  function availableNeighbourProfiles(items) {
+    const names=new Set(items.map(n=>String(n.name||'').trim().toLowerCase()));
+    return neighbourProfiles.filter(p=>!names.has(p.name.toLowerCase()));
+  }
+  function nextNeighbourProfile(items) {
+    const available=availableNeighbourProfiles(items),pictures=new Set(items.map(neighbourPictureKey));
+    const p=available.find(p=>!pictures.has(p.picture))||available[0];
+    return p?{...p}:{name:'',farmer:'',picture:nextNeighbourPicture(items)};
+  }
+  function newNeighbourProfile(items) {
+    const p=nextNeighbourProfile(items);
+    return {...p,type:'mixed',location:'',deliveryPoint:'Main farmyard',...neighbourDefaults('mixed')};
+  }
   // Map older type-based picture selections onto the new building portraits.
   const legacyPictures = {arable:'stone',dairy:'brick',sheep:'white',pigs:'modern',chickens:'timber',horses:'golden',goats:'white',mixed:'stone',other:'stone'};
   function neighbourPictureKey(item) {
@@ -189,7 +213,7 @@ window.FSGFarmSetup = (() => {
     if(named&&!options.length)return event;
     const n=options.length?pick(options):null;
     const farm=n?n.name:'a neighbouring farm', subject=n?(n.farmer?n.farmer+' at '+n.name:n.name):'A neighbouring farmer';
-    const point=n?n.deliveryPoint+(n.location?' — '+n.location:''):'a suitable local collection or sell point';
+    const point=n?n.deliveryPoint+(n.location?' — farm location: '+n.location:''):'a suitable local collection or sell point';
     const dest=n?farm+' ('+point+')':'a suitable delivery point';
     const substitute=text=>text.replace(/\{(farm|farmer|point|destination)\}/g,(_,k)=>({farm,farmer:subject,point,destination:dest})[k]);
     if(event.neighbourNeed||event.neighbourProduce||event.neighbourAny)return {...event,template:substitute(event.template),neighbour:neighbourSnapshot(n)};
@@ -312,6 +336,6 @@ window.FSGFarmSetup = (() => {
 
   const load = () => normalize(read(key) ?? read(legacyKey));
   const save = setup => localStorage.setItem(key, JSON.stringify(normalize(setup)));
-  return { maxNeighbours, canAddNeighbour, nextNeighbourPicture, neighbourSnapshot, neighbourTypes, neighbourGoods, neighbourDefaults, neighbourPictures, neighbourPicture, validNeighbourPhoto, maxNeighbourPhoto, maxNeighbourPhotos, conciseNeighbourText, normalizeNeighbours, suitableNeighbours, neighbourEventEligible, neighbourEventVariant, months, frequencies, readPlaySettings, updatePlaySettings, eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
+  return { maxNeighbours, canAddNeighbour, nextNeighbourPicture, neighbourProfiles, availableNeighbourProfiles, nextNeighbourProfile, newNeighbourProfile, neighbourSnapshot, neighbourTypes, neighbourGoods, neighbourDefaults, neighbourPictures, neighbourPicture, validNeighbourPhoto, maxNeighbourPhoto, maxNeighbourPhotos, conciseNeighbourText, normalizeNeighbours, suitableNeighbours, neighbourEventEligible, neighbourEventVariant, months, frequencies, readPlaySettings, updatePlaySettings, eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
 })();
 

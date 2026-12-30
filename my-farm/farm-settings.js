@@ -79,7 +79,8 @@
     neighbourIndex=index;
     const item=neighbourDraft[index];
     neighbourEdit=item?{...item,produce:[...item.produce],requires:[...item.requires]}:
-      {name:'',farmer:'',type:'mixed',location:'',deliveryPoint:'Main farmyard',picture:setup.nextNeighbourPicture(neighbourDraft),...setup.neighbourDefaults('mixed')};
+      {...setup.newNeighbourProfile(neighbourDraft)};
+    if(!item)neighbourEdit.suggestion=neighbourEdit.picture;
     renderNeighbours();
     neighbourList.querySelector('input')?.focus();
   }
@@ -99,7 +100,7 @@
         const tile=document.createElement('button'),picture=document.createElement('img'),name=document.createElement('strong'),type=document.createElement('small');
         tile.type='button';tile.className='neighbour-tile';
         picture.src=setup.neighbourPicture(item,neighbourMobile.matches);picture.alt='';
-        name.textContent=item.name;type.textContent=setup.neighbourTypes.find(([key])=>key===item.type)?.[1]||'Farm';
+        name.textContent=item.name;type.textContent=[item.farmer,setup.neighbourTypes.find(([key])=>key===item.type)?.[1]||'Farm'].filter(Boolean).join(' · ');
         tile.append(picture,name,type);tile.onclick=()=>openNeighbour(index);neighbourList.append(tile);
       });
       return;
@@ -111,6 +112,23 @@
       const heading = document.createElement('legend');
       heading.textContent = item.name || 'New neighbouring farm';
       row.append(heading);
+      if(neighbourIndex<0){
+        const label=document.createElement('label'),select=document.createElement('select');
+        label.textContent='Suggested neighbour';
+        const available=setup.availableNeighbourProfiles(neighbourDraft);
+        select.add(new Option('Create my own','custom'));
+        for(const profile of available)select.add(new Option(profile.name+' — '+profile.farmer,profile.picture));
+        select.value=item.suggestion||'custom';
+        select.onchange=()=>{
+          const choice=available.find(p=>p.picture===select.value);
+          if(choice)Object.assign(item,choice);
+          else{item.name='';item.farmer='';}
+          item.suggestion=select.value;
+          renderNeighbours();
+          neighbourList.querySelector('input')?.focus();
+        };
+        label.append(select);row.append(label);
+      }
       const picture=document.createElement('img');picture.className='neighbour-picture';picture.alt='';picture.src=setup.neighbourPicture(item,neighbourMobile.matches);row.append(picture);
       function control(key, title, max) {
         const label = document.createElement('label');
@@ -118,7 +136,7 @@
         const input = document.createElement(key === 'type' ? 'select' : 'input');
         if (key === 'type') {
           for (const [value, text] of setup.neighbourTypes) input.add(new Option(text,value));
-        } else {input.type = 'text';input.maxLength = max;}
+        } else {input.type = 'text';input.maxLength = max;if(key==='location')input.placeholder='e.g. 19, Near Field 19, North of village';}
         input.value = item[key] || '';
         input.addEventListener('input', () => {item[key] = input.value;if(key==='name')heading.textContent=input.value||'New neighbouring farm';});
         if(key==='type')input.addEventListener('change',()=>{const d=setup.neighbourDefaults(item.type);item.produce=d.produce;item.requires=d.requires;renderNeighbours();});
@@ -127,7 +145,7 @@
       control('name','Farm name',60);
       control('farmer','Farmer name (optional)',60);
       control('type','Farm type');
-      control('location','Location / field (optional)',100);
+      control('location','Farm location (optional)',100);
       control('deliveryPoint','Delivery point',100);
       const artworkDetails=document.createElement('details'),artSummary=document.createElement('summary');artSummary.textContent='Custom pictures (optional)';artworkDetails.append(artSummary);
       const artLabel=document.createElement('label'),artSelect=document.createElement('select');artLabel.textContent='Default picture';

@@ -726,15 +726,20 @@ function drawCats(){
 function renderEventNeighbour(v,phone){
  const footer=$('event-neighbour');if(!footer)return;
  footer.replaceChildren();footer.hidden=true;footer.open=false;
- const n=v.neighbour;if(!n?.name)return;
+ const n=v?.neighbour;if(!n?.name)return;
  const live=state.neighbours?.find(item=>item.name===n.name);
- const summary=document.createElement('summary'),img=document.createElement('img'),caption=document.createElement('span'),name=document.createElement('strong'),point=document.createElement('small');
+ const summary=document.createElement('summary'),img=document.createElement('img'),caption=document.createElement('span'),name=document.createElement('strong');
  img.src=FSGFarmSetup.neighbourPicture(live||n,phone);img.alt='';
- name.textContent=n.name;point.textContent=n.deliveryPoint||'Main farmyard';caption.append(name,point);summary.append(img,caption);
+ name.textContent=n.name;caption.append(name);
+ // Keep the important details visible even while the compact card is collapsed.
+ for(const [label,value] of [['Farmer',n.farmer],['Farm location',n.location],['Delivery point',n.deliveryPoint||'Main farmyard']]){
+  if(!value)continue;
+  const line=document.createElement('small');line.textContent=label+': '+value;caption.append(line);
+ }
+ summary.append(img,caption);
  const detail=document.createElement('div');detail.className='event-neighbour-detail';
  const type=FSGFarmSetup.neighbourTypes.find(([key])=>key===n.type)?.[1];
- for(const value of [type,n.farmer,n.location].filter(Boolean)){const line=document.createElement('div');line.textContent=value;detail.append(line);}
- if(!detail.childElementCount){const line=document.createElement('div');line.textContent=n.name;detail.append(line);}
+ if(type){const line=document.createElement('div');line.textContent='Farm type: '+type;detail.append(line);}
  footer.append(summary,detail);footer.hidden=false;
 }
 function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThumbnails();$('cat').textContent=cats[v.category].toUpperCase();$('title').textContent=v.title;const modelLabel=$('event-machinery-model');
@@ -973,6 +978,7 @@ function browsableEvents(){
 function renderThumbnails(){
  const list=browsableEvents();
  $('event').hidden=!state.current;
+ if(!state.current)renderEventNeighbour(null,false);
  $('carouselControls').hidden=list.length<2;
  const index=Math.max(0,list.findIndex(event=>state.current&&eventKey(event)===eventKey(state.current)));
  $('eventPosition').textContent=`Event ${index+1} of ${list.length}`;
