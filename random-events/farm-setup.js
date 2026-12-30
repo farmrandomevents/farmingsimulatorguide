@@ -175,9 +175,9 @@ window.FSGFarmSetup = (() => {
   }
   // Explicit goods and direction; a customised selection is authoritative, even if empty.
   const contractNeeds={192:'Hay',193:'Straw',194:'Silage',196:['Hay','Straw','Silage','Grass'],203:'Maize',208:'Seed',209:'Fertiliser',210:'Liquid fertiliser',211:'Herbicide',212:'Pig feed',213:'Lime',214:'Seed',215:'Fertiliser'};
-  const communityIds=new Set(['book-09-264','book-09-266','book-09-270','book-09-271','book-09-276','book-09-279','book-09-280','book-09-281','book-09-282','book-09-285','book-09-286']);
   function neighbourRule(event) {
     if(event?.custom)return null;
+    if(event?.c===9&&event.communityStory)return {any:true};
     if(event?.neighbourNeed)return {need:event.neighbourNeed};
     if(event?.neighbourProduce)return {produce:event.neighbourProduce};
     if(event?.neighbourAny)return {any:true};
@@ -187,7 +187,7 @@ window.FSGFarmSetup = (() => {
     }
     if(event?.id==='book-04-100')return {produce:'Hay'};
     // A neighbour helps with repairs or community organisation, but no goods are implied.
-    if(event?.id==='book-04-098'||communityIds.has(event?.id))return {any:true};
+    if(event?.id==='book-04-098')return {any:true};
     return null;
   }
   function suitableNeighbours(event, source) {
@@ -197,7 +197,7 @@ window.FSGFarmSetup = (() => {
       (rule.need?[rule.need].flat().some(g=>n.requires.includes(g)):[rule.produce].flat().some(g=>n.produce.includes(g))));
   }
   function neighbourEventEligible(event, source) {
-    return source?.neighbourMode !== 'realistic' || !neighbourRule(event) || suitableNeighbours(event, source).length > 0 || (communityIds.has(event?.id)||event?.id==='book-04-098');
+    return source?.neighbourMode !== 'realistic' || !neighbourRule(event) || suitableNeighbours(event, source).length > 0 || (event?.c===9||event?.id==='book-04-098');
   }
   // Old saved cards retain their exact stored text. Strip only the boilerplate
   // that the previous release appended, when rendering that existing text.
@@ -213,6 +213,11 @@ window.FSGFarmSetup = (() => {
     if(named&&!options.length)return event;
     const n=options.length?pick(options):null;
     const farm=n?n.name:'a neighbouring farm', subject=n?(n.farmer?n.farmer+' at '+n.name:n.name):'A neighbouring farmer';
+    if(event.c===9){
+      if(!n||!event.communityStory)return event;
+      const action=event.template.split('\n\n')[1];
+      return {...event,template:event.communityStory.replace(/\{farmer\}/g,()=>n.farmer?subject:'A farmer at '+n.name)+'\n\n'+action,neighbour:neighbourSnapshot(n)};
+    }
     const point=n?n.deliveryPoint+(n.location?' — farm location: '+n.location:''):'a suitable local collection or sell point';
     const dest=n?farm+' ('+point+')':'a suitable delivery point';
     const substitute=text=>text.replace(/\{(farm|farmer|point|destination)\}/g,(_,k)=>({farm,farmer:subject,point,destination:dest})[k]);
@@ -239,19 +244,6 @@ window.FSGFarmSetup = (() => {
       let [story,action]=event.template.split('\n\n');
       if(event.id==='book-04-098')story='A damaged roof panel has let water into the feed store. '+subject+' has offered to help you cover the exposed stock.';
       else if(event.id==='book-04-100')story='A broken trailer has held up your hay delivery. '+subject+' has offered to bring over two bales from their own stack.';
-      else if(communityIds.has(event.id))story=({
-        'book-09-264':subject+' is helping organise the August village fête and needs a grass field for stalls and parking.',
-        'book-09-266':subject+' is collecting donations to repair the village hall roof.',
-        'book-09-270':subject+' is helping the parish raise funds to repair a well-used footpath.',
-        'book-09-271':subject+' has offered to help the parish keep the village lanes passable and asks if you can spare a tractor.',
-        'book-09-276':subject+' is helping organise the harvest supper, with donated grain being sold to raise funds.',
-        'book-09-279':subject+' is collecting raffle prizes for the village fête and has asked for a farm produce voucher.',
-        'book-09-280':subject+' has invited you to the annual tractor rally on the village green.',
-        'book-09-281':subject+' is organising a sponsored tractor run through nearby villages.',
-        'book-09-282':subject+' is helping arrange the village show and would like you to bring a tractor.',
-        'book-09-285':subject+' is helping repair the community hall and has asked to borrow a tractor.',
-        'book-09-286':subject+' is organising the Christmas tractor parade and has asked you to join.'
-      })[event.id]||story;
       return {...event,template:story+(action?'\n\n'+action:''),neighbour:neighbourSnapshot(n)};
     }
     return event;
