@@ -1,0 +1,71 @@
+const test=require('node:test'),assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const c=vm.createContext({window:{},localStorage:{getItem:()=>null,setItem(){}}});
+for(const file of ['farm-setup.js','supply-agreements.js','events/contracts-neighbours.js'])vm.runInContext(read('random-events/'+file),c);
+const A=c.window.FSGSupplyAgreements,S=c.window.FSGFarmSetup,events=c.window.FSG_EVENT_CATEGORIES[6];
+const make=(over={})=>({tracking:true,calendar:{year:0,month:10,day:1,daysPerMonth:3},selected:[6],neighbourMode:'casual',...over});
+const tick=(s,year,month,day=1)=>{s.calendar={...s.calendar,year,month,day};A.sync(s);};
+const offer=(s,r=()=>0)=>A.offer(s,S,r);
+const round=s=>JSON.parse(JSON.stringify(s));
+test('old save with no agreement property migrates without changing existing event history',()=>{
+ let s=make({active:[{id:'original',completed:true}],used:['old']});const before=round(s.active);assert.ok(offer(s));assert.deepEqual(round(s.active),before);assert.deepEqual(s.used,['old']);
+ assert.equal(s.supplyAgreements.records.length,0);assert.equal(offer(make({tracking:false})),null);assert.equal(offer(make({selected:[9]})),null);assert.equal(offer(make({eventPool:'custom'})),null);
+});
+test('named matching, realistic farm location and snapshot preserve compatibility',()=>{
+ const s=make({neighbourMode:'realistic',neighbours:[{name:'Oakridge Farm',farmer:'Giles',type:'dairy',requires:['Hay'],deliveryPoint:'Hay barn',location:'19'}]});
+ const a=offer(s);assert.equal(a.need,'Hay');assert.equal(a.farm,'Oakridge Farm');assert.equal(a.point,'Hay barn');assert.equal(a.location,'19');assert.equal(a.farmer,'Giles');assert.equal(offer(make({neighbourMode:'realistic',neighbours:[]})),null);
+ assert.equal(A.accept(s,a.id),true);s.neighbours[0].name='Renamed';assert.equal(s.supplyAgreements.records[0].farm,'Oakridge Farm');
+});
+test('3–6 months, current month due, accept idempotent and maximum 2 active',()=>{
+ const s=make();const a=offer(s,()=>.999);assert.equal(a.months,6);assert.ok(A.accept(s,a.id));assert.equal(A.accept(s,a.id),false);assert.equal(offer(s),null);
+ tick(s,0,11);const b=offer(s);assert.equal(b.months,3);assert.ok(A.accept(s,b.id));assert.equal(A.active(A.book(s)).length,2);
+ tick(s,1,0);assert.equal(offer(s),null);
+});
+test('each monthly delivery and payment only once, completion after exactly all delivered, reload safe',()=>{
+ let s=make();let o=offer(s);assert.ok(A.accept(s,o.id));
+ assert.equal(A.recordPayment(s,o.id,10),false);assert.equal(A.recordPayment(s,o.id,'completion'),false);
+ assert.equal(A.deliver(s,o.id,11),false);assert.equal(A.deliver(s,o.id,10),true);assert.equal(A.deliver(s,o.id,10),false);
+ assert.equal(A.recordPayment(s,o.id,10),true);assert.equal(A.recordPayment(s,o.id,10),false);
+ s=round(s);assert.equal(A.recordPayment(s,o.id,10),false);
+ tick(s,0,10,3);assert.equal(s.supplyAgreements.records[0].deliveries[0].status,'delivered');
+ tick(s,0,11);assert.equal(A.deliver(s,o.id,11),true);tick(s,1,0);assert.equal(A.deliver(s,o.id,12),true);
+ assert.equal(A.active(A.book(s)).length,0);assert.equal(A.recordPayment(s,o.id,'completion'),true);assert.equal(A.recordPayment(s,o.id,'completion'),false);
+ assert.equal(A.recordPayment(s,o.id,11),true);assert.equal(A.recordPayment(s,o.id,11),false);
+ s=round(s);assert.equal(A.recordPayment(s,o.id,'completion'),false);
+});
+test('missed months do not block progress, cannot be reopened by rewinding, completion forfeited',()=>{
+ const s=make();const o=offer(s);A.accept(s,o.id);tick(s,1,0);let r=s.supplyAgreements.records[0];assert.deepEqual(round(r.deliveries.map(d=>d.status)),['missed','missed','due']);
+ tick(s,0,10);assert.equal(A.deliver(s,o.id,10),false);assert.equal(offer(s),null);
+ tick(s,1,0);assert.equal(A.deliver(s,o.id,12),true);assert.equal(A.recordPayment(s,o.id,'completion'),false);assert.equal(A.recordPayment(s,o.id,10),false);assert.equal(A.recordPayment(s,o.id,12),true);
+});
+test('decline and expired offers cannot be accepted or rerolled in the same month',()=>{
+ const s=make(),o=offer(s);assert.equal(A.decline(s,o.id),true);assert.equal(offer(s),null);assert.equal(A.accept(s,o.id),false);
+ tick(s,0,11);const b=offer(s);tick(s,1,0);assert.equal(A.accept(s,b.id),false);assert.ok(offer(s));
+});
+test('neighbour purchases use actual facility price and free supplies reimburse actual expenditure once',()=>{
+ for(const id of ['surplus-straw','hay-surplus','grain-surplus']){const e=events.find(e=>e.id==='neighbour-2026-'+id);assert.match(e.template,/discounted rate/);assert.match(e.template,/\{destination\}/);assert.doesNotMatch(e.template,/\d+%/);}
+ for(const id of ['slurry','manure']){const e=events.find(e=>e.id==='neighbour-2026-'+id);assert.match(e.template,/actual purchase cost once/);assert.match(e.template,/litres/);assert.match(e.neighbourArtwork,new RegExp(id+'-collection'));for(const mode of ['', 'mobile/'])assert.ok(fs.statSync(path.join(__dirname,'..','random-events','images',mode,e.neighbourArtwork)).size>1000);}
+});
+test('full game loads module and new category data with cache, handbook explains gameplay and both versions',()=>{
+ const html=read('random-events/index.html'),worker=read('random-events/service-worker.js'),gen=read('random-events/generator.js'),manual=read('farm-events-handbook.html');
+ assert.match(html,/id="supplyAgreements"/);assert.match(html,/supply-agreements\.js\?v=1/);assert.match(worker,/supply-agreements\.js\?v=1/);assert.match(gen,/FSGSupplyAgreements\.render\(state,FSGFarmSetup/);
+ assert.match(manual,/Farming Simulator 22 or 25/);assert.match(manual,/actual discounted price/);assert.match(manual,/completion bonus/);
+ assert.match(gen,/const \{customEvents, eventPool, neighbours, neighbourMode, \.\.\.progress\}=state/);
+});
+test('agreement UI buttons record delivery and bonus once, including after reopening',()=>{
+ class Node{
+  constructor(tag){this.tag=tag;this.children=[];this.textContent='';this.style={};}
+  append(...items){this.children.push(...items)}
+  replaceChildren(){this.children=[]}
+  querySelector(selector){return this.children.find(x=>selector==='summary'?x.tag==='summary':x.className==='supply-body')}
+ }
+ const ctx=vm.createContext({window:{matchMedia:()=>({matches:true})},document:{createElement:tag=>new Node(tag)},confirm:()=>true,Intl,Date});
+ vm.runInContext(read('random-events/supply-agreements.js'),ctx);
+ const a=ctx.window.FSGSupplyAgreements,s=make(),root=new Node('details'),summary=new Node('summary'),body=new Node('div');body.className='supply-body';root.append(summary,body);
+ let saves=0;const save=()=>saves++;const render=()=>a.render(s,S,root,save,n=>'£'+n);
+ const all=e=>[e,...e.children.flatMap(all)],find=label=>all(root).find(e=>e.tag==='button'&&e.textContent===label);
+ render();assert.match(summary.textContent,/New offer/);find('Accept agreement').onclick();assert.match(summary.textContent,/1\/2 active/);
+ find('Record delivery').onclick();const pay=find('Record bonus paid');assert.ok(pay);pay.onclick();assert.equal(find('Record bonus paid'),undefined);
+ const before=saves;pay.onclick();assert.equal(saves,before);
+ render();assert.ok(all(root).some(e=>e.textContent.startsWith('Bonus recorded:')));assert.equal(find('Record bonus paid'),undefined);
+});
