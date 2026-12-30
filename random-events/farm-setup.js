@@ -212,14 +212,14 @@ window.FSGFarmSetup = (() => {
     const options=named?suitableNeighbours(event,source):[];
     if(named&&!options.length)return event;
     const n=options.length?pick(options):null;
-    const farm=n?n.name:'a neighbouring farm', subject=n?(n.farmer?n.farmer+' at '+n.name:n.name):'A neighbouring farmer';
+    const farm=n?n.name:'a neighbouring farm', subject=n?(n.farmer?n.farmer+' at '+n.name:'A farmer at '+n.name):'A neighbouring farmer';
     if(event.c===9){
       if(!n||!event.communityStory)return event;
       const action=event.template.split('\n\n')[1];
       return {...event,template:event.communityStory.replace(/\{farmer\}/g,()=>n.farmer?subject:'A farmer at '+n.name)+'\n\n'+action,neighbour:neighbourSnapshot(n)};
     }
     const point=n?n.deliveryPoint+(n.location?' — farm location: '+n.location:''):'a suitable local collection or sell point';
-    const dest=n?farm+' ('+point+')':'a suitable delivery point';
+    const dest=n?farm+' ('+point+')':event.neighbourProduce?'a suitable local buying or collection point':'a suitable delivery point';
     const substitute=text=>text.replace(/\{(farm|farmer|point|destination)\}/g,(_,k)=>({farm,farmer:subject,point,destination:dest})[k]);
     if(event.neighbourNeed||event.neighbourProduce||event.neighbourAny)return {...event,template:substitute(event.template),neighbour:neighbourSnapshot(n)};
     if(event.c===6){
@@ -238,6 +238,7 @@ window.FSGFarmSetup = (() => {
         action=action.replace(/^Sell /,'Deliver ').replace(/ at a sell point that accepts them/,'').replace(/ and record a £\{amount\} delivery bonus\.$/,()=>' to '+dest+' and receive a £{amount} delivery bonus.');
         if(id===196){const goods=pick(['Hay','Straw','Silage','Grass'].filter(g=>n.requires.includes(g)));action=action.replace('bales of your choice',goods.toLowerCase()+' bales');}
       }
+      if(!n&&id<208&&!/sell(?:ing)? point/i.test(action))action=action.replace(' and record a',' at a compatible selling point and record a');
       return {...event,template:story+'\n\nOPPORTUNITY: '+conciseNeighbourText(action),neighbour:neighbourSnapshot(n)};
     }
     if(n&&rule){
