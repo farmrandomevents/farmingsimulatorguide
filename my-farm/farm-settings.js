@@ -50,6 +50,60 @@
   const gameUrl = id => '../random-events/?farm=' + encodeURIComponent(id);
 
   const customPanel = element('custom-events');
+  const neighbourPanel = element('my-neighbours');
+  const neighbourMode = element('neighbour-mode');
+  const neighbourList = element('neighbour-list');
+  const addNeighbour = element('add-neighbour');
+  let neighbourDraft = [];
+  function syncNeighbourMode() {
+    element('neighbour-mode-note').textContent = neighbourMode.value === 'realistic'
+      ? 'Only compatible named neighbours receive neighbour-specific jobs. Other merchant and buyer contracts remain available.'
+      : 'Generic contracts work with existing sell points. Saved neighbours are kept if you change modes.';
+  }
+  neighbourMode.onchange = () => {syncNeighbourMode();markDirty();};
+  function renderNeighbours() {
+    neighbourList.replaceChildren();
+    neighbourDraft.forEach((item,index) => {
+      const row = document.createElement('fieldset');
+      row.className = 'neighbour-fields';
+      const heading = document.createElement('legend');
+      heading.textContent = 'Neighbour '+(index+1);
+      row.append(heading);
+      function control(key, title, max) {
+        const label = document.createElement('label');
+        label.textContent = title;
+        const input = document.createElement(key === 'type' ? 'select' : 'input');
+        if (key === 'type') {
+          for (const [value, text] of setup.neighbourTypes) input.add(new Option(text,value));
+        } else {input.type = 'text';input.maxLength = max;}
+        input.value = item[key] || '';
+        input.addEventListener('input', () => {item[key] = input.value;markDirty();});
+        label.append(input);row.append(label);
+      }
+      control('name','Farm name',60);
+      control('farmer','Farmer name (optional)',60);
+      control('type','Farm type');
+      control('location','Location / field (optional)',100);
+      control('deliveryPoint','Designated delivery point',100);
+      const remove = document.createElement('button');
+      remove.type = 'button'; remove.textContent = 'Remove neighbour';
+      remove.onclick = () => {neighbourDraft.splice(index,1);renderNeighbours();markDirty();addNeighbour.focus();};
+      row.append(remove);neighbourList.append(row);
+    });
+    addNeighbour.disabled = neighbourDraft.length >= 50;
+  }
+  addNeighbour.onclick = () => {
+    if (neighbourDraft.length >= 50) return;
+    neighbourDraft.push({name:'',farmer:'',type:'mixed',location:'',deliveryPoint:''});
+    renderNeighbours();markDirty();
+    neighbourList.lastElementChild.querySelector('input').focus();
+  };
+  function loadNeighbours(source) {
+    neighbourMode.value = source.neighbourMode || 'casual';
+    neighbourDraft = source.neighbours.map(n => ({...n}));
+    syncNeighbourMode();renderNeighbours();
+  }
+
   const customList = element('custom-event-list');
   const customDialog = element('custom-event-dialog');
   const customEditor = element('custom-event-editor');
@@ -142,7 +196,8 @@
     dealershipPacks: '../random-events/images/dealership/tractor-lineup.webp',
     calendar: '../random-events/images/weather/early-frost.webp',
     eventSettings: '../random-events/images/weather/heavy-rain.webp',
-    customEvents: '../random-events/images/community/farm-open-day.webp'
+    customEvents: '../random-events/images/community/farm-open-day.webp',
+    neighbours: '../random-events/images/contracts-neighbours/neighbour-bales.webp'
   };
   const pictures = [
     ['home', 'Home Farm', '../assets/contact-farmyard.webp'],
@@ -327,7 +382,7 @@
     for (const button of tabs.children) {
       button.setAttribute('aria-pressed', String(button.dataset.section === selected));
     }
-    for (const fieldset of [...choices.children, tractorOptions, calendarPanel, eventPanel, customPanel]) {
+    for (const fieldset of [...choices.children, tractorOptions, calendarPanel, eventPanel, customPanel, neighbourPanel]) {
       fieldset.hidden = fieldset.dataset.section !== selected;
     }
   }
@@ -464,7 +519,8 @@
     addSetupTab('calendar', 'Calendar', calendarPanel);
     addSetupTab('eventSettings', 'Event Settings', eventPanel);
     addSetupTab('customEvents', 'Custom Events', customPanel);
-    for (const key of ['cropsOwned','animalsOwned','tractors','machineryOwned','calendar','eventSettings','customEvents','dealershipPacks']) {
+    addSetupTab('neighbours', 'My Neighbours', neighbourPanel);
+    for (const key of ['cropsOwned','animalsOwned','tractors','machineryOwned','calendar','eventSettings','neighbours','customEvents','dealershipPacks']) {
       tabs.append(tabs.querySelector('[data-section="' + key + '"]'));
     }
     showSetupSection(params.get('section') === 'custom-events' ? 'customEvents' : null);
@@ -604,6 +660,7 @@
     const current = activeFarm ? savedSetup : setup.load();
     if (JSON.stringify(current) !== JSON.stringify(savedSetup)) {
       savedSetup = current;
+      loadNeighbours(current);
       tractors = current.tractorsOwned.map(tractor => ({...tractor}));
       renderChoices();
       renderTractors();
@@ -616,7 +673,19 @@
       editFarmName();
       return;
     }
-    const updated = { farmPicture: pictureFor(data.get('farmPicture'), name)[0], customEvents, eventPool: customOnly.checked ? 'custom' : mixEvents.checked ? 'mixed' : 'built-in', tractorsOwned: tractors, filterMachinery: data.get('machineryFilter') === 'owned' };
+    const neighbours = setup.normalizeNeighbours(neighbourDraft);
+    if (neighbours.length !== neighbourDraft.length) {
+      showSetupSection('neighbours');
+      status.textContent = 'Each neighbour needs a unique farm name, a farm type and a designated delivery point.';
+      neighbourPanel.scrollIntoView({block:'start'});
+      return;
+    }
+    if (neighbourMode.value === 'realistic' && !neighbours.length) {
+      showSetupSection('neighbours');
+      status.textContent = 'Add at least one neighbouring farm, or choose Casual mode.';
+      return;
+    }
+    const updated = { ...(activeFarm?.setup ?? {}), neighbourMode: neighbourMode.value, neighbours, farmPicture: pictureFor(data.get('farmPicture'), name)[0], customEvents, eventPool: customOnly.checked ? 'custom' : mixEvents.checked ? 'mixed' : 'built-in', tractorsOwned: tractors, filterMachinery: data.get('machineryFilter') === 'owned' };
     for (const [key] of groups) updated[key] = data.getAll(key);
     updated.machineryModels = Object.fromEntries(updated.machineryOwned.map(name => [
       name, data.get('machineryModel-' + name)
@@ -669,6 +738,7 @@
     activeFarm = farm;
     dirty = false;
     savedSetup = farm ? setup.normalize(farm.setup) : setup.load();
+    loadNeighbours(savedSetup);
     mixEvents.checked = savedSetup.eventPool === 'mixed';
     customOnly.checked = savedSetup.eventPool === 'custom';
     customEvents = savedSetup.customEvents.map(event => ({...event}));
@@ -948,3 +1018,4 @@
   });
   selectFarm(null);
 })();
+
