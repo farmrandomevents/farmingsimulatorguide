@@ -109,30 +109,45 @@ window.FSGFarmSetup = (() => {
   };
   function neighbourDefaults(type) {const d=defaults[type]||defaults.other;return {produce:[...d[0]],requires:[...d[1]]};}
   // Existing paired image files; mobile and desktop use the same subject with different art.
-  const neighbourPictures = [['arable','Grain farm'],['dairy','Dairy farm'],['sheep','Sheep farm'],['pigs','Pig farm'],['chickens','Poultry farm'],['horses','Horse farm'],['goats','Goat farm'],['mixed','Mixed farm'],['other','Traditional farmyard']];
+  const neighbourPictures = [['stone','Stone farmhouse'],['brick','Red brick farm'],['white','White farmhouse'],['modern','Modern farmyard'],['timber','Timber barns'],['golden','Limestone farm']];
+  const maxNeighbours = 6;
+  // Map older type-based picture selections onto the new building portraits.
+  const legacyPictures = {arable:'stone',dairy:'brick',sheep:'white',pigs:'modern',chickens:'timber',horses:'golden',goats:'white',mixed:'stone',other:'stone'};
+  function neighbourPictureKey(item) {
+    const key=item?.picture||item?.type;
+    return neighbourPictures.some(p=>p[0]===key)?key:legacyPictures[key]||'stone';
+  }
+  function nextNeighbourPicture(items) {
+    const used=new Set(items.map(neighbourPictureKey));
+    return neighbourPictures.find(([key])=>!used.has(key))?.[0]||neighbourPictures[0][0];
+  }
   const maxNeighbourPhoto = 100000, maxNeighbourPhotos = 500000;
   function validNeighbourPhoto(value) {return typeof value==='string'&&value.length<=maxNeighbourPhoto&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value);}
   function neighbourPicture(item,mobile=false) {
-    const key=item?.picture||item?.type;
-    const selected=(neighbourPictures.find(p=>p[0]===key)||neighbourPictures.find(p=>p[0]===item?.type)||neighbourPictures[7])[0];
+    const selected=neighbourPictureKey(item);
     const custom=mobile?item?.mobilePhoto:item?.desktopPhoto;
-    return validNeighbourPhoto(custom)?custom:'../my-farm/neighbour-pictures/'+(mobile?'mobile/':'desktop/')+(selected==='other'?'mixed':selected)+'.webp';
+    return validNeighbourPhoto(custom)?custom:'../my-farm/neighbour-pictures/'+(mobile?'mobile/':'desktop/')+selected+'.webp';
   }
   function normalizeNeighbours(source) {
     const seen = new Set();let photoTotal=0;
     return (Array.isArray(source) ? source : []).flatMap(item => {
       const clean = (value, max) => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f{}]/g, ' ').trim().slice(0,max) : '';
-      const name = clean(item?.name, 60), deliveryPoint = clean(item?.deliveryPoint, 100);
+      const name = clean(item?.name, 60), deliveryPoint = clean(item?.deliveryPoint, 100)||'Main farmyard';
       if (!name || !deliveryPoint || seen.has(name.toLowerCase()) || !neighbourTypes.some(([key]) => key === item?.type)) return [];
       seen.add(name.toLowerCase());
       const d=neighbourDefaults(item.type);
       const n={name,type:item.type,farmer:clean(item.farmer,60),location:clean(item.location,100),deliveryPoint,
         produce:Array.isArray(item.produce)?choices(item.produce,neighbourGoods):d.produce,
         requires:Array.isArray(item.requires)?choices(item.requires,neighbourGoods):d.requires,
-        picture:neighbourPictures.some(p=>p[0]===item.picture)?item.picture:item.type};
+        picture:neighbourPictureKey(item)};
       for(const key of ['desktopPhoto','mobilePhoto'])if(validNeighbourPhoto(item[key])&&photoTotal+item[key].length<=maxNeighbourPhotos){n[key]=item[key];photoTotal+=item[key].length;}
       return [n];
     }).slice(0,50);
+  }
+  // Six new neighbours per save; preserve any legacy saves already above six.
+  function canAddNeighbour(items) {return items.length<maxNeighbours;}
+  function neighbourSnapshot(n) {
+    return n?{name:n.name,farmer:n.farmer,type:n.type,location:n.location,deliveryPoint:n.deliveryPoint,picture:neighbourPictureKey(n)}:undefined;
   }
   // Explicit goods and direction; a customised selection is authoritative, even if empty.
   const contractNeeds={192:'Hay',193:'Straw',194:'Silage',196:['Hay','Straw','Silage','Grass'],203:'Maize',208:'Seed',209:'Fertiliser',210:'Liquid fertiliser',211:'Herbicide',212:'Pig feed',213:'Lime',214:'Seed',215:'Fertiliser'};
@@ -177,7 +192,7 @@ window.FSGFarmSetup = (() => {
     const point=n?n.deliveryPoint+(n.location?' — '+n.location:''):'a suitable local collection or sell point';
     const dest=n?farm+' ('+point+')':'a suitable delivery point';
     const substitute=text=>text.replace(/\{(farm|farmer|point|destination)\}/g,(_,k)=>({farm,farmer:subject,point,destination:dest})[k]);
-    if(event.neighbourNeed||event.neighbourProduce||event.neighbourAny)return {...event,template:substitute(event.template)};
+    if(event.neighbourNeed||event.neighbourProduce||event.neighbourAny)return {...event,template:substitute(event.template),neighbour:neighbourSnapshot(n)};
     if(event.c===6){
       const id=Number(/^book-06-(\d+)$/.exec(event.id)?.[1]);
       if(!Number.isFinite(id)||id<192||id>215)return event;
@@ -194,7 +209,7 @@ window.FSGFarmSetup = (() => {
         action=action.replace(/^Sell /,'Deliver ').replace(/ at a sell point that accepts them/,'').replace(/ and record a £\{amount\} delivery bonus\.$/,()=>' to '+dest+' and receive a £{amount} delivery bonus.');
         if(id===196){const goods=pick(['Hay','Straw','Silage','Grass'].filter(g=>n.requires.includes(g)));action=action.replace('bales of your choice',goods.toLowerCase()+' bales');}
       }
-      return {...event,template:story+'\n\nOPPORTUNITY: '+conciseNeighbourText(action)};
+      return {...event,template:story+'\n\nOPPORTUNITY: '+conciseNeighbourText(action),neighbour:neighbourSnapshot(n)};
     }
     if(n&&rule){
       let [story,action]=event.template.split('\n\n');
@@ -213,7 +228,7 @@ window.FSGFarmSetup = (() => {
         'book-09-285':subject+' is helping repair the community hall and has asked to borrow a tractor.',
         'book-09-286':subject+' is organising the Christmas tractor parade and has asked you to join.'
       })[event.id]||story;
-      return {...event,template:story+(action?'\n\n'+action:'')};
+      return {...event,template:story+(action?'\n\n'+action:''),neighbour:neighbourSnapshot(n)};
     }
     return event;
   }
@@ -297,6 +312,6 @@ window.FSGFarmSetup = (() => {
 
   const load = () => normalize(read(key) ?? read(legacyKey));
   const save = setup => localStorage.setItem(key, JSON.stringify(normalize(setup)));
-  return { neighbourTypes, neighbourGoods, neighbourDefaults, neighbourPictures, neighbourPicture, validNeighbourPhoto, maxNeighbourPhoto, maxNeighbourPhotos, conciseNeighbourText, normalizeNeighbours, suitableNeighbours, neighbourEventEligible, neighbourEventVariant, months, frequencies, readPlaySettings, updatePlaySettings, eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
+  return { maxNeighbours, canAddNeighbour, nextNeighbourPicture, neighbourSnapshot, neighbourTypes, neighbourGoods, neighbourDefaults, neighbourPictures, neighbourPicture, validNeighbourPhoto, maxNeighbourPhoto, maxNeighbourPhotos, conciseNeighbourText, normalizeNeighbours, suitableNeighbours, neighbourEventEligible, neighbourEventVariant, months, frequencies, readPlaySettings, updatePlaySettings, eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
 })();
 

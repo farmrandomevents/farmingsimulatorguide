@@ -73,3 +73,14 @@ main.wrap #generate:hover { background: #254b37; }
   margin: .2rem 0 .45rem;
   overflow-wrap: anywhere;
 }
+/* Separate compact neighbour card: never replaces or overlays event art. */
+#event-neighbour[hidden]{display:none!important}
+#event-neighbour{margin:8px 0 12px;border:1px solid #ad8d4d;border-radius:8px;background:#103c2b;color:#fff9e8;overflow:hidden}
+#event-neighbour summary{display:flex;align-items:center;gap:12px;cursor:pointer;padding:7px 10px;min-height:58px;list-style:none}
+#event-neighbour summary::-webkit-details-marker{display:none}
+#event-neighbour summary::after{content:'▾';color:#e5c887;margin-left:auto}
+#event-neighbour[open] summary::after{content:'▴'}
+#event-neighbour summary img{position:static!important;display:block;width:64px;height:64px;object-fit:cover;border-radius:5px;flex:none}
+#event-neighbour summary span{display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
+#event-neighbour summary small{color:#e5c887;font-size:13px}
+#event-neighbour .event-neighbour-detail{padding:0 12px 9px 86px;font-size:13px;line-height:1.5;overflow-wrap:anywhere}

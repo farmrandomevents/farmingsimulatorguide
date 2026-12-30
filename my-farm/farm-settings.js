@@ -54,7 +54,7 @@
   const neighbourMode = element('neighbour-mode');
   const neighbourList = element('neighbour-list');
   const addNeighbour = element('add-neighbour');
-  let neighbourDraft = [], pendingNeighbourPhotos=0;
+  let neighbourDraft = [], pendingNeighbourPhotos=0, neighbourEdit=null, neighbourIndex=-1;
   const neighbourMobile=matchMedia('(max-width: 760px) and (pointer: coarse)');
   neighbourMobile.addEventListener('change',()=>renderNeighbours());
   async function compressNeighbourPhoto(file) {
@@ -75,9 +75,37 @@
       : 'Generic contracts work with existing sell points. Saved neighbours are kept if you change modes.';
   }
   neighbourMode.onchange = () => {syncNeighbourMode();markDirty();};
+  function openNeighbour(index) {
+    neighbourIndex=index;
+    const item=neighbourDraft[index];
+    neighbourEdit=item?{...item,produce:[...item.produce],requires:[...item.requires]}:
+      {name:'',farmer:'',type:'mixed',location:'',deliveryPoint:'Main farmyard',picture:setup.nextNeighbourPicture(neighbourDraft),...setup.neighbourDefaults('mixed')};
+    renderNeighbours();
+    neighbourList.querySelector('input')?.focus();
+  }
+  function closeNeighbour() {neighbourEdit=null;neighbourIndex=-1;renderNeighbours();}
+  function saveNeighbourChanges() {
+    markDirty();
+    form.requestSubmit();
+  }
   function renderNeighbours() {
     neighbourList.replaceChildren();
-    neighbourDraft.forEach((item,index) => {
+    addNeighbour.hidden=!!neighbourEdit||!setup.canAddNeighbour(neighbourDraft);
+    element('neighbour-count').textContent=neighbourDraft.length>setup.maxNeighbours?
+      neighbourDraft.length+' saved farms (existing saves retained; new limit is six)':neighbourDraft.length+' of '+setup.maxNeighbours+' farms';
+    if(!neighbourEdit){
+      neighbourList.className='neighbour-grid';
+      neighbourDraft.forEach((item,index)=>{
+        const tile=document.createElement('button'),picture=document.createElement('img'),name=document.createElement('strong'),type=document.createElement('small');
+        tile.type='button';tile.className='neighbour-tile';
+        picture.src=setup.neighbourPicture(item,neighbourMobile.matches);picture.alt='';
+        name.textContent=item.name;type.textContent=setup.neighbourTypes.find(([key])=>key===item.type)?.[1]||'Farm';
+        tile.append(picture,name,type);tile.onclick=()=>openNeighbour(index);neighbourList.append(tile);
+      });
+      return;
+    }
+    neighbourList.className='';
+    const item=neighbourEdit;
       const row = document.createElement('fieldset');
       row.className = 'neighbour-fields';
       const heading = document.createElement('legend');
@@ -92,28 +120,28 @@
           for (const [value, text] of setup.neighbourTypes) input.add(new Option(text,value));
         } else {input.type = 'text';input.maxLength = max;}
         input.value = item[key] || '';
-        input.addEventListener('input', () => {item[key] = input.value;if(key==='name')heading.textContent=input.value||'New neighbouring farm';markDirty();});
-        if(key==='type')input.addEventListener('change',()=>{const d=setup.neighbourDefaults(item.type);item.produce=d.produce;item.requires=d.requires;item.picture=item.type;renderNeighbours();markDirty();});
+        input.addEventListener('input', () => {item[key] = input.value;if(key==='name')heading.textContent=input.value||'New neighbouring farm';});
+        if(key==='type')input.addEventListener('change',()=>{const d=setup.neighbourDefaults(item.type);item.produce=d.produce;item.requires=d.requires;renderNeighbours();});
         label.append(input);row.append(label);
       }
       control('name','Farm name',60);
       control('farmer','Farmer name (optional)',60);
       control('type','Farm type');
       control('location','Location / field (optional)',100);
-      control('deliveryPoint','Designated delivery point',100);
-      const artworkDetails=document.createElement('details'),artSummary=document.createElement('summary');artSummary.textContent='Farm picture';artworkDetails.append(artSummary);
+      control('deliveryPoint','Delivery point',100);
+      const artworkDetails=document.createElement('details'),artSummary=document.createElement('summary');artSummary.textContent='Custom pictures (optional)';artworkDetails.append(artSummary);
       const artLabel=document.createElement('label'),artSelect=document.createElement('select');artLabel.textContent='Default picture';
       for(const [key,label] of setup.neighbourPictures)artSelect.add(new Option(label,key));
-      artSelect.value=item.picture||item.type;artSelect.onchange=()=>{item.picture=artSelect.value;picture.src=setup.neighbourPicture(item,neighbourMobile.matches);markDirty();};artLabel.append(artSelect);artworkDetails.append(artLabel);
+      artSelect.value=item.picture;artSelect.onchange=()=>{item.picture=artSelect.value;picture.src=setup.neighbourPicture(item,neighbourMobile.matches);};artLabel.append(artSelect);row.append(artLabel);
       for(const [key,label] of [['desktopPhoto','PC screenshot'],['mobilePhoto','Mobile photograph']]){
         const fileLabel=document.createElement('label'),file=document.createElement('input'),message=document.createElement('p'),clear=document.createElement('button');
         fileLabel.textContent=label+' (optional)';file.type='file';file.accept='image/jpeg,image/png,image/webp';message.setAttribute('role','status');
-        clear.type='button';clear.textContent='Use default '+label.toLowerCase();clear.hidden=!item[key];clear.onclick=()=>{delete item[key];clear.hidden=true;picture.src=setup.neighbourPicture(item,neighbourMobile.matches);markDirty();};
+        clear.type='button';clear.textContent='Use default '+label.toLowerCase();clear.hidden=!item[key];clear.onclick=()=>{delete item[key];clear.hidden=true;picture.src=setup.neighbourPicture(item,neighbourMobile.matches);};
         file.onchange=async()=>{if(!file.files[0])return;pendingNeighbourPhotos++;file.disabled=true;message.textContent='Preparing image…';try{
-          const image=await compressNeighbourPhoto(file.files[0]);if(!neighbourDraft.includes(item))return;
-          const bytes=neighbourDraft.reduce((sum,n)=>sum+(n.desktopPhoto?.length||0)+(n.mobilePhoto?.length||0),0)-(item[key]?.length||0)+image.length;
+          const image=await compressNeighbourPhoto(file.files[0]);if(neighbourEdit!==item)return;
+          const bytes=neighbourDraft.filter((_,i)=>i!==neighbourIndex).reduce((sum,n)=>sum+(n.desktopPhoto?.length||0)+(n.mobilePhoto?.length||0),0)+(item[key==='desktopPhoto'?'mobilePhoto':'desktopPhoto']?.length||0)+image.length;
           if(bytes>setup.maxNeighbourPhotos)throw new Error('Picture allowance for this save is full. Remove an earlier custom picture first.');
-          item[key]=image;clear.hidden=false;picture.src=setup.neighbourPicture(item,neighbourMobile.matches);message.textContent='Picture ready — save changes to keep it.';markDirty();
+          item[key]=image;clear.hidden=false;picture.src=setup.neighbourPicture(item,neighbourMobile.matches);message.textContent='Picture ready — save neighbour to keep it.';
         }catch(error){message.textContent=error.message;}finally{file.value='';file.disabled=false;pendingNeighbourPhotos--;}};
         fileLabel.append(file);artworkDetails.append(fileLabel,clear,message);
       }
@@ -123,24 +151,38 @@
       for(const [key,title] of [['produce','Produces / offers'],['requires','Needs / buys']]){
         const field=document.createElement('fieldset'),legend=document.createElement('legend'),options=document.createElement('div');
         legend.textContent=title;options.className='neighbour-goods';field.append(legend,options);
-        for(const good of setup.neighbourGoods){const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=(item[key]||[]).includes(good);check.onchange=()=>{item[key]=check.checked?[...(item[key]||[]),good]:(item[key]||[]).filter(v=>v!==good);markDirty();};label.append(check,document.createTextNode(good));options.append(label);}
+        for(const good of setup.neighbourGoods){const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=(item[key]||[]).includes(good);check.onchange=()=>{item[key]=check.checked?[...(item[key]||[]),good]:(item[key]||[]).filter(v=>v!==good);};label.append(check,document.createTextNode(good));options.append(label);}
         goodsDetails.append(field);
       }
-      const reset=document.createElement('button');reset.type='button';reset.textContent='Restore produce defaults';reset.onclick=()=>{Object.assign(item,setup.neighbourDefaults(item.type));renderNeighbours();markDirty();};goodsDetails.append(reset);row.append(goodsDetails);
-      const remove = document.createElement('button');
-      remove.type = 'button'; remove.textContent = 'Remove neighbour';
-      remove.onclick = () => {neighbourDraft.splice(index,1);renderNeighbours();markDirty();addNeighbour.focus();};
-      row.append(remove);neighbourList.append(row);
-    });
-    addNeighbour.disabled = neighbourDraft.length >= 50;
+      const reset=document.createElement('button');reset.type='button';reset.textContent='Restore produce defaults';reset.onclick=()=>{Object.assign(item,setup.neighbourDefaults(item.type));renderNeighbours();};goodsDetails.append(reset);row.append(goodsDetails);
+
+      const actions=document.createElement('div');actions.className='neighbour-editor-actions';
+      const save=document.createElement('button'),cancel=document.createElement('button'),message=document.createElement('p');
+      save.type=cancel.type='button';save.textContent='Save neighbour';cancel.textContent='Cancel';message.setAttribute('role','status');
+      save.onclick=()=>{
+        if(pendingNeighbourPhotos){message.textContent='Wait for the picture upload to finish.';return;}
+        const candidate=[...neighbourDraft];
+        if(neighbourIndex<0){if(!setup.canAddNeighbour(candidate))return;candidate.push(item);}else candidate[neighbourIndex]=item;
+        const clean=setup.normalizeNeighbours(candidate);
+        if(clean.length!==candidate.length){message.textContent='Enter a unique farm name and a valid farm type.';return;}
+        neighbourDraft=clean;closeNeighbour();saveNeighbourChanges();
+      };
+      cancel.onclick=()=>{closeNeighbour();addNeighbour.focus();};
+      actions.append(save,cancel);
+      if(neighbourIndex>=0){
+        const remove=document.createElement('button');remove.type='button';remove.textContent='Remove neighbour';
+        remove.onclick=()=>{if(!window.confirm('Remove '+item.name+'? Existing event history will be kept.'))return;
+          neighbourDraft.splice(neighbourIndex,1);
+          if(!neighbourDraft.length){neighbourMode.value='casual';syncNeighbourMode();}
+          closeNeighbour();saveNeighbourChanges();
+        };
+        actions.append(remove);
+      }
+      row.append(actions,message);neighbourList.append(row);
   }
-  addNeighbour.onclick = () => {
-    if (neighbourDraft.length >= 50) return;
-    neighbourDraft.push({name:'',farmer:'',type:'mixed',location:'',deliveryPoint:'',picture:'mixed',...setup.neighbourDefaults('mixed')});
-    renderNeighbours();markDirty();
-    neighbourList.lastElementChild.querySelector('input').focus();
-  };
+  addNeighbour.onclick=()=>{if(setup.canAddNeighbour(neighbourDraft)&&!neighbourEdit)openNeighbour(-1);};
   function loadNeighbours(source) {
+    neighbourEdit=null;neighbourIndex=-1;
     neighbourMode.value = source.neighbourMode || 'casual';
     neighbourDraft = source.neighbours.map(n => ({...n,produce:[...n.produce],requires:[...n.requires]}));
     syncNeighbourMode();renderNeighbours();
@@ -698,6 +740,7 @@
 
   form.onsubmit = async event => {
     event.preventDefault();
+    if(neighbourEdit){showSetupSection('neighbours');status.textContent='Save or cancel the open neighbour first.';return;}
     const data = new FormData(form);
     const current = activeFarm ? savedSetup : setup.load();
     if (JSON.stringify(current) !== JSON.stringify(savedSetup)) {
@@ -717,9 +760,9 @@
     }
     if(pendingNeighbourPhotos){status.textContent='Wait for picture uploads to finish before saving.';return;}
     const neighbours = setup.normalizeNeighbours(neighbourDraft);
-    if (neighbours.length !== neighbourDraft.length) {
+    if (neighbours.length !== neighbourDraft.length || (neighbours.length>setup.maxNeighbours&&neighbours.length>savedSetup.neighbours.length)) {
       showSetupSection('neighbours');
-      status.textContent = 'Each neighbour needs a unique farm name, a farm type and a designated delivery point.';
+      status.textContent = 'Each neighbour needs a unique farm name and farm type. A save can have up to six new neighbours.';
       neighbourPanel.scrollIntoView({block:'start'});
       return;
     }
@@ -940,7 +983,7 @@
   };
 
   function leaveSetup() {
-    if (form.inert || (dirty && !window.confirm('Discard unsaved setup changes?'))) return false;
+    if (form.inert || ((dirty||neighbourEdit) && !window.confirm('Discard unsaved setup changes?'))) return false;
     generation++;
     selectFarm(null);
     showCreate(!hasFarms);

@@ -620,7 +620,7 @@ function instantiate(e){
   remaining:0,total:0,created:state.calendar?{...state.calendar}:null,finished:null
  };
  e=FSGFarmSetup.neighbourEventVariant(e,state,randomFrom);
- e=machineryModelVariant(tractorEventVariant(e));const crop=e.c===1?cropEventDescription(e):null;const amount=e.amounts?randomFrom(e.amounts):null;const animal=e.id==='weather-2026-20'?randomFrom(state.animalsOwned):null;const variant=e.weatherAddition?weatherVariant(e):null;const dur=isPendingOffer(e)?null:variant?.duration??durationFor(e);const species=e.c===3?animalEventSpecies(e):null;const claim=e.id==='weather-2026-29'?availableInsuranceClaim():null;const description=crop?crop.description:(e.c===3?animalEventDescription(e,species):(claim?(claim.large?'Following a further inspection of the recent weather damage, your insurer has identified additional damage and approved a higher settlement than originally anticipated.':'Your insurer has completed its assessment of the recent weather damage and approved a partial settlement towards the repair costs.')+'\n\nGOOD NEWS: Your farm has received £'+claim.amount.toLocaleString('en-GB')+'.':(variant?.description||e.template))).replace('{animal}',animal?animal.toLowerCase():'livestock');if(claim)claim.claimed=true;return {id:`event-${Date.now()}-${++state.sequence}`,eventId:e.id,machineryModel:e.machineryModel,machineryActionMigrated:e.namedTractor||e.machineryActionMigrated||undefined,title:claim?'Insurance Claim Successful':variant?.title||e.t,category:e.c,photo:e.p,animalSpecies:e.requiresMultipleAnimalTypes?null:(species||variant?.animalSpecies||animal||null),description:naturalDurationSentence(description.replace('{duration}',dur?.label||'').replace('{amount}',amount===null?'':amount.toLocaleString('en-GB'))),duration:crop?crop.duration:dur,eventType:e.eventType||null,pendingOffer:isPendingOffer(e),completed:false,remaining:(crop?crop.duration:dur)?.total||0,total:(crop?crop.duration:dur)?.total||0,created:state.calendar?{...state.calendar}:null,finished:null,restrictedProducts:variant?.restrictedProducts||[],requiredProduct:variant?.requiredProduct||null};}
+ e=machineryModelVariant(tractorEventVariant(e));const crop=e.c===1?cropEventDescription(e):null;const amount=e.amounts?randomFrom(e.amounts):null;const animal=e.id==='weather-2026-20'?randomFrom(state.animalsOwned):null;const variant=e.weatherAddition?weatherVariant(e):null;const dur=isPendingOffer(e)?null:variant?.duration??durationFor(e);const species=e.c===3?animalEventSpecies(e):null;const claim=e.id==='weather-2026-29'?availableInsuranceClaim():null;const description=crop?crop.description:(e.c===3?animalEventDescription(e,species):(claim?(claim.large?'Following a further inspection of the recent weather damage, your insurer has identified additional damage and approved a higher settlement than originally anticipated.':'Your insurer has completed its assessment of the recent weather damage and approved a partial settlement towards the repair costs.')+'\n\nGOOD NEWS: Your farm has received £'+claim.amount.toLocaleString('en-GB')+'.':(variant?.description||e.template))).replace('{animal}',animal?animal.toLowerCase():'livestock');if(claim)claim.claimed=true;return {id:`event-${Date.now()}-${++state.sequence}`,eventId:e.id,neighbour:e.neighbour,machineryModel:e.machineryModel,machineryActionMigrated:e.namedTractor||e.machineryActionMigrated||undefined,title:claim?'Insurance Claim Successful':variant?.title||e.t,category:e.c,photo:e.p,animalSpecies:e.requiresMultipleAnimalTypes?null:(species||variant?.animalSpecies||animal||null),description:naturalDurationSentence(description.replace('{duration}',dur?.label||'').replace('{amount}',amount===null?'':amount.toLocaleString('en-GB'))),duration:crop?crop.duration:dur,eventType:e.eventType||null,pendingOffer:isPendingOffer(e),completed:false,remaining:(crop?crop.duration:dur)?.total||0,total:(crop?crop.duration:dur)?.total||0,created:state.calendar?{...state.calendar}:null,finished:null,restrictedProducts:variant?.restrictedProducts||[],requiredProduct:variant?.requiredProduct||null};}
 
 // FS25 standard seasonal-growth calendar (month indices, Jan=0).
 // Approximate planting and harvest windows: use the active crop selections rather
@@ -723,6 +723,20 @@ function drawCats(){
    $('categories').append(wrap);
  });
 }
+function renderEventNeighbour(v,phone){
+ const footer=$('event-neighbour');if(!footer)return;
+ footer.replaceChildren();footer.hidden=true;footer.open=false;
+ const n=v.neighbour;if(!n?.name)return;
+ const live=state.neighbours?.find(item=>item.name===n.name);
+ const summary=document.createElement('summary'),img=document.createElement('img'),caption=document.createElement('span'),name=document.createElement('strong'),point=document.createElement('small');
+ img.src=FSGFarmSetup.neighbourPicture(live||n,phone);img.alt='';
+ name.textContent=n.name;point.textContent=n.deliveryPoint||'Main farmyard';caption.append(name,point);summary.append(img,caption);
+ const detail=document.createElement('div');detail.className='event-neighbour-detail';
+ const type=FSGFarmSetup.neighbourTypes.find(([key])=>key===n.type)?.[1];
+ for(const value of [type,n.farmer,n.location].filter(Boolean)){const line=document.createElement('div');line.textContent=value;detail.append(line);}
+ if(!detail.childElementCount){const line=document.createElement('div');line.textContent=n.name;detail.append(line);}
+ footer.append(summary,detail);footer.hidden=false;
+}
 function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThumbnails();$('cat').textContent=cats[v.category].toUpperCase();$('title').textContent=v.title;const modelLabel=$('event-machinery-model');
  const definition=events.find(event=>event.id===v.eventId);
  const savedModels=[state.machineryModels?.[definition?.requiresMachinery]];
@@ -747,6 +761,7 @@ function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThu
  // Select artwork from the same event and category sources on both layouts.
  const photo=$('photo');
  const phone=!!mobileTools&&mobilePlay.matches;
+ renderEventNeighbour(v,phone);
  const customPortrait={
   'book-02-052':'images/machinery/puncture-portrait.webp',
   'book-09-276':'images/mobile/community/harvest-supper-portrait.webp?v=5',
