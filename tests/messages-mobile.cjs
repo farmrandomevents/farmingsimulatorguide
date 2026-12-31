@@ -23,7 +23,12 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
  await page.getByText('This account has not been authorised for the private test.').waitFor();
  assert.equal(await page.locator('#game').isVisible(),false);
  await page.getByLabel('Email').fill('test@example.com');await page.getByLabel('Password').fill('test');await page.getByRole('button',{name:'Sign in',exact:true}).click();
+ await page.locator('#player-name').fill('Mark');await page.locator('#farmhand-name').fill('David');
  await page.getByRole('button',{name:'Start test game'}).click();
+ await page.getByRole('button',{name:'Settings',exact:true}).click();
+ assert.equal(await page.locator('#edit-player').inputValue(),'Mark');assert.equal(await page.locator('#edit-farmhand').inputValue(),'David');
+ await page.locator('#edit-farmhand').fill('Tom');await page.getByRole('button',{name:'Save settings'}).click();
+ await page.locator('#name-settings').waitFor({state:'hidden'});
  await page.getByRole('button',{name:/Arthur · Oakridge Farm/}).click();
  await page.getByRole('button',{name:'Could you improve the bonus?'}).click();await page.getByRole('button',{name:'Accept agreement'}).click();
  await page.locator('#chat').getByText('First delivery is due this month.',{exact:false}).waitFor();
@@ -43,6 +48,9 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
  await page.getByRole('button',{name:/Arthur · Oakridge Farm/}).first().click();
  assert.ok(await page.locator('#inbox').isVisible());assert.ok(await page.locator('#conversation').isVisible());
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.getByRole('button',{name:'Back to chats'}).click();
+ await page.getByRole('button',{name:'Settings',exact:true}).click();
+ assert.equal(await page.locator('#edit-farmhand').inputValue(),'Tom');await page.getByRole('button',{name:'Cancel',exact:true}).click();
  assert.deepEqual(errors,[]);console.log('PASS public link, mobile 360px and desktop 1100px: denied/authorised login, copy, negotiation, acceptance, delivery/payment, month, no overflow');
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
