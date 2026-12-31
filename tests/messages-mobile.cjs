@@ -51,6 +51,13 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
  await page.getByRole('button',{name:'Back to chats'}).click();
  await page.getByRole('button',{name:'Settings',exact:true}).click();
  assert.equal(await page.locator('#edit-farmhand').inputValue(),'Tom');await page.getByRole('button',{name:'Cancel',exact:true}).click();
+ await page.getByRole('button',{name:'Farm records',exact:true}).click();
+ await page.getByRole('button',{name:'Add equipment',exact:true}).click();await page.getByLabel('Make / model').fill('John Deere 6155R');await page.getByLabel('Horsepower (0 if unknown)').fill('155');await page.getByRole('button',{name:'Send / save'}).click();
+ await page.getByText('Please update the machinery register: John Deere 6155R',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Farm records',exact:true}).click();await page.getByText('John Deere 6155R · Tractor · 155 hp',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Add field',exact:true}).click();await page.getByLabel('Field number').fill('12');await page.getByLabel('Size in hectares').fill('4.5');await page.getByLabel('Crop',{exact:true}).selectOption('Wheat');await page.getByRole('button',{name:'Send / save'}).click();
+ await page.getByText('Please update field 12 (Wheat).',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Farm Office',exact:true}).click();await page.locator('#game.office').waitFor();await page.setViewportSize({width:360,height:800});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.getByRole('button',{name:'Farm Phone',exact:true}).click();await page.locator('#game:not(.office)').waitFor();
  assert.deepEqual(errors,[]);console.log('PASS public link, mobile 360px and desktop 1100px: denied/authorised login, copy, negotiation, acceptance, delivery/payment, month, no overflow');
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
