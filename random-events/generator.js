@@ -743,8 +743,8 @@ function renderEventNeighbour(v,phone){
  }
  summary.append(img,caption);
  const detail=document.createElement('div');detail.className='event-neighbour-detail';
- const type=FSGFarmSetup.neighbourTypes.find(([key])=>key===n.type)?.[1];
- if(type){const line=document.createElement('div');line.textContent='Farm type: '+type;detail.append(line);}
+ const type=FSGFarmSetup.neighbourTypeLabel(n);
+ if(type){const line=document.createElement('div');line.textContent='Farm specialisms: '+type;detail.append(line);}
  footer.append(summary,detail);footer.hidden=false;
 }
 function showEvent(v, allowPortrait=true){if(!v)return;state.current=v;renderThumbnails();$('cat').textContent=cats[v.category].toUpperCase();$('title').textContent=v.title;const modelLabel=$('event-machinery-model');
