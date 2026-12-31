@@ -43,8 +43,11 @@
     let farm=null;lock(true);
     try{if(id){const {data,error}=await client.from('fsg_saved_farms').select('name,setup').eq('id',id).maybeSingle();if(error||!data)throw Error('Could not copy that farm.');farm=data;}}
     catch(error){status(error.message);lock(false);return;}lock(false);
-    openId=null;section='inbox';archived=false;await save(()=>E.create(farm,month,year));
+    openId=null;section='inbox';archived=false;await save(()=>E.create(farm,month,year,{playerName:$('player-name').value,farmhandName:$('farmhand-name').value}));
   };
+  $('settings').onclick=async()=>{if(busy)return;$('name-settings').hidden=false;$('edit-player').value=state.playerName||'';$('edit-farmhand').value=state.farmhandName||'';$('refresh-farm').replaceChildren(new Option('Keep current settings',''));try{const {data,error}=await client.from('fsg_saved_farms').select('id,name').order('name');if(error)throw error;for(const f of data)$('refresh-farm').add(new Option(f.name,f.id));}catch{status('Saved farm list unavailable. You can still change names.');}};
+  $('cancel-settings').onclick=()=>{$('name-settings').hidden=true;};
+  $('settings-form').onsubmit=async e=>{e.preventDefault();if(busy)return;let farm=null;const id=$('refresh-farm').value;lock(true);try{if(id){const {data,error}=await client.from('fsg_saved_farms').select('name,setup').eq('id',id).maybeSingle();if(error||!data)throw Error('Could not copy farm settings.');farm=data;}}catch(error){status(error.message);lock(false);return;}lock(false);await save(s=>E.configure(s,{playerName:$('edit-player').value,farmhandName:$('edit-farmhand').value},farm));$('name-settings').hidden=true;};
   $('cancel-reset').onclick=()=>render();
   $('restart').onclick=()=>setupScreen();
   $('advance').onclick=()=>{if(!state||busy)return;if(confirm('Advance one in-game month? Unfinished deliveries for this month will be marked missed.')){section='inbox';openId=null;archived=false;save(s=>E.advance(s));}};
@@ -52,7 +55,7 @@
   $('active-chats').onclick=()=>{archived=false;openId=null;render();};
   $('archived-chats').onclick=()=>{archived=true;openId=null;render();};
   $('archive-thread').onclick=()=>{const id=openId;save(s=>{if(!E.archive(s,id,!archived))return null;openId=null;return s;});};
-  const initials=t=>t.farmer.split(' ').map(x=>x[0]).slice(0,2).join('');
+  const initials=t=>E.nameOf(state,t).split(' ').map(x=>x[0]).slice(0,2).join('');
   const labelMonth=m=>months[m%12]+' · Year '+(Math.floor(m/12)+1);
   function render(){
     if(!state||!row)return;
@@ -66,29 +69,34 @@
     for(const t of sorted){
       const b=button('',()=>{openId=t.id;if(t.unread)save(s=>{s.threads.find(x=>x.id===t.id).unread=false;return s;});else render();});
       b.className='thread'+(t.unread?' unread':'');const avatar=node('span',initials(t),'avatar'),details=node('span','');
-      details.append(node('strong',t.farmer+' · '+t.name),node('small',t.messages.at(-1).text));const meta=node('span','','thread-meta');meta.append(node('small',months[t.messages.at(-1).month%12].slice(0,3)),node('span',t.unread?'●':E.options(state,t).length?'Reply':'','thread-indicator'));b.append(avatar,details,meta);$('threads').append(b);
+      details.append(node('strong',E.nameOf(state,t)+' · '+t.name),node('small',E.displayText(state,t.messages.at(-1).text)));const meta=node('span','','thread-meta');meta.append(node('small',months[t.messages.at(-1).month%12].slice(0,3)),node('span',t.unread?'●':E.options(state,t).length?'Reply':'','thread-indicator'));b.append(avatar,details,meta);$('threads').append(b);
     }
     const t=state.threads.find(t=>t.id===openId);
     if(t&&section==='inbox'){
-      $('sender').textContent=t.farmer;$('sender-avatar').textContent=initials(t);$('topic').textContent=t.name+' · '+t.topic;
+      $('sender').textContent=E.nameOf(state,t);$('sender-avatar').textContent=initials(t);$('topic').textContent=t.name+' · '+t.topic;
       $('archive-thread').hidden=E.options(state,t).length>0;$('archive-thread').textContent=t.archived?'Unarchive':'Archive';
       $('chat').replaceChildren();$('replies').replaceChildren();$('conversation-details').replaceChildren();
-      let lastMonth=null;for(const m of t.messages){if(m.month!==lastMonth){$('chat').append(node('div',labelMonth(m.month),'date-chip'));lastMonth=m.month;}const b=node('div',m.text,'bubble '+m.from);$('chat').append(b);}
+      let lastMonth=null;for(const m of t.messages){if(m.month!==lastMonth){$('chat').append(node('div',labelMonth(m.month),'date-chip'));lastMonth=m.month;}const b=node('div',E.displayText(state,m.text),'bubble '+m.from);$('chat').append(b);}
       const offer=t.kind==='supply'&&A.pending(state)?.id===t.offerId?A.pending(state):null;
       if(offer){const details=node('div','','offer-summary');details.append(node('strong','Proposed agreement'),node('p',offer.quantity+' monthly · '+offer.months+' months'),node('small',offer.farm+' · '+offer.point),node('p','£'+offer.bonus.toLocaleString('en-GB')+' per delivery · £'+offer.completion.toLocaleString('en-GB')+' on completion'));$('conversation-details').append(details);}
+      if(t.kind==='shared'&&E.options(state,t).length){const e=t.event,details=node('div','','offer-summary');details.append(node('strong',e.neighbour?'Proposed job':'Farmhand report · simulated'),node('p',e.action.replace(/£[\d,]+/,e.bonus&&t.negotiatedBonus?'£'+t.negotiatedBonus:e.action.match(/£[\d,]+/)?.[0]||'')));if(e.collection)details.append(node('small',e.free?'Use a suitable buying facility; recover actual cost once if charged.':'Use a suitable neighbour buying facility; discount depends on the mod.'));$('conversation-details').append(details);}
       if(t.storyId==='straw'||t.storyId==='slurry')$('conversation-details').append(node('p',t.storyId==='straw'?'Collection: use a suitable neighbour buying facility; pay its actual rate.':'Collection: use a suitable neighbour buying facility. If charged, recover only the actual cost once.','chat-note'));
-      const task=state.tasks.find(x=>x.threadId===t.id&&x.status==='due');if(task){const details=node('div','','offer-summary');details.append(node('strong','In progress'),node('p',task.goods),node('small',task.restriction?'Roleplay only · choose your own affected field':task.farm+' · '+task.point));details.append(button('View in progress',()=>{section='progress';render();}));$('conversation-details').append(details);}
+      const task=state.tasks.find(x=>x.threadId===t.id&&x.status==='due');if(task){const details=node('div','','offer-summary');details.append(node('strong','In progress'),node('p',task.goods),node('small',task.restriction?'Simulated restriction · follow the stated duration':task.farm+' · '+task.point));details.append(button('View in progress',()=>{section='progress';render();}));$('conversation-details').append(details);}
       if(t.kind==='supply'&&A.book(state).records.some(a=>a.id===t.offerId))$('conversation-details').append(button('View agreement in progress',()=>{section='progress';render();}));
-      for(const [i,option] of E.options(state,t).entries())$('replies').append(button(option,()=>save(s=>{if(!E.reply(s,t.id,i))return null;s.threads.find(x=>x.id===t.id).unread=false;return s;})));
+      for(const [i,option] of E.options(state,t).entries())$('replies').append(button(option,()=>save(s=>{if(!E.reply(s,t.id,i))return null;const updated=s.threads.find(x=>x.id===t.id);updated.unread=false;if(updated.archived)openId=null;return s;})));
       if(!E.options(state,t).length)$('replies').append(node('p','No reply needed.','muted'));
       $('chat').scrollTop=$('chat').scrollHeight;
     }
-    $('tasks').replaceChildren();for(const task of state.tasks){
+    $('tasks').replaceChildren();const old=node('details','');old.append(node('summary','Completed and missed work'));for(const task of state.tasks){
       const div=node('div','','task');div.append(node('strong',task.goods),node('p',task.farm+' · '+task.point+' · '+(task.status==='expired'?'Month ended':task.status)+(task.bonus?' · £'+task.bonus+' bonus':'')));
-      if(task.status==='due')div.append(button(task.restriction?'Record restriction observed':'Record completed',()=>save(s=>E.completeTask(s,task.id)?s:null)));
+      if(task.afterHarvest&&task.status==='due')div.append(node('small','Complete after the next harvest, before planting.'));if(task.cost&&task.status==='due')div.append(node('small','Record completed only after paying the stated cost in your game.'));if(task.status==='due')div.append(button(task.restriction?'Record restriction observed':'Record completed',()=>save(s=>E.completeTask(s,task.id)?s:null)));
       if(task.status==='delivered'&&task.bonus&&!task.paid)div.append(button('Record bonus paid',()=>save(s=>E.payTask(s,task.id)?s:null)));
-      if(task.paid)div.append(node('p','Bonus recorded.'));$('tasks').append(div);
+      if(task.paid)div.append(node('p','Bonus recorded.'));
+      if(task.free&&task.status==='delivered'&&task.reimbursed===undefined){const amount=node('input','');amount.type='number';amount.min='0';amount.step='0.01';amount.placeholder='Actual cost (£), 0 if free';amount.setAttribute('aria-label','Actual collection cost');div.append(amount,button('Record reimbursement',()=>{if(amount.value!==''&&Number(amount.value)>=0)save(s=>E.reimburse(s,task.id,Number(amount.value))?s:null);}));}
+      if(task.reimbursed!==undefined)div.append(node('p','Reimbursement recorded: £'+task.reimbursed));
+      if(task.status==='due'||task.status==='delivered'&&((task.bonus&&!task.paid)||(task.free&&task.reimbursed===undefined)))$('tasks').append(div);else old.append(div);
     }
+    if(old.children.length>1)$('tasks').append(old);
     $('agreements').replaceChildren();
     // Existing renderer mutates its provided model. Give it a clone and only
     // persist the clone after a successful action; failed requests never alter live state.
