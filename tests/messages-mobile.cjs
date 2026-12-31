@@ -1,0 +1,34 @@
+// Run with local chromium + playwright. All auth and database operations are
+// mocked in-browser; this never signs in or alters production.
+const {chromium}=require('playwright'),assert=require('node:assert/strict'),http=require('node:http'),fs=require('node:fs'),path=require('node:path');
+(async()=>{
+ const root=path.resolve(__dirname,'..');
+ const server=http.createServer((req,res)=>{const p=path.join(root,new URL(req.url,'http://localhost').pathname);const file=p.endsWith('/')?p+'index.html':p;try{res.setHeader('Content-Type',file.endsWith('.js')?'application/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(fs.readFileSync(file));}catch{res.statusCode=404;res.end();}});
+ await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
+ try{browser=await chromium.launch({...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),headless:true,args:['--no-sandbox']});}catch(e){server.close();throw e;}
+ try{
+ const page=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true});page.on('dialog',d=>d.accept());const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.route('https://cdn.jsdelivr.net/**',route=>route.fulfill({contentType:'application/javascript',body:`
+ let signed=false, denied=false, row={state:null,version:0};
+ window.supabase={createClient(){return {
+ auth:{getUser:async()=>({data:{user:signed?{id:'mock-test-user'}:null}}),signInWithPassword:async c=>{signed=true;denied=c.email.startsWith('denied');return{}},signOut:async()=>{signed=false;return{}}},
+ from(table){let update,select,conditions={};const q={select(v){select=v;return q},eq(k,v){conditions[k]=v;return q},update(v){update=v;return q},order(){return Promise.resolve({data:[{id:'test',name:'Testing'}]})},async maybeSingle(){if(table==='fsg_saved_farms')return {data:{name:'Testing',setup:{neighbours:[{name:'Oakridge Farm',farmer:'Arthur',type:'dairy',requires:['Hay'],deliveryPoint:'Hay barn'}]}}};if(denied)return{data:null};if(update){if(conditions.version!==row.version)return{data:null};row=JSON.parse(JSON.stringify(update));}return{data:JSON.parse(JSON.stringify(row))}}};return q;}
+ }}};
+ `}));
+ await page.goto('http://127.0.0.1:'+server.address().port+'/farm-messages-test/');
+ assert.equal(await page.locator('#game').isVisible(),false);
+ await page.getByLabel('Email').fill('denied@example.com');await page.getByLabel('Password').fill('test');await page.getByRole('button',{name:'Sign in',exact:true}).click();
+ await page.getByText('This account has not been authorised for the private test.').waitFor();
+ assert.equal(await page.locator('#game').isVisible(),false);
+ await page.getByLabel('Email').fill('test@example.com');await page.getByLabel('Password').fill('test');await page.getByRole('button',{name:'Sign in',exact:true}).click();
+ await page.getByRole('button',{name:'Start test game'}).click();
+ await page.getByRole('button',{name:/Arthur · Oakridge Farm/}).click();
+ await page.getByRole('button',{name:'Could you improve the bonus?'}).click();await page.getByRole('button',{name:'Accept agreement'}).click();
+ await page.getByText('First delivery is due this month.',{exact:false}).waitFor();
+ await page.getByRole('button',{name:'In progress',exact:true}).click();await page.getByRole('button',{name:'Record delivery',exact:true}).click();
+ await page.getByRole('button',{name:'Record bonus paid',exact:true}).click();await page.getByText('Bonus recorded:',{exact:false}).waitFor();
+ await page.getByRole('button',{name:'Advance month',exact:false}).click();await page.getByText('April · Year 1',{exact:true}).waitFor();
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ assert.deepEqual(errors,[]);console.log('PASS mobile 360px: denied/authorised login, copy, negotiation, acceptance, delivery/payment, month, no overflow');
+ }finally{await browser.close();server.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

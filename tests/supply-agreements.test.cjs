@@ -48,7 +48,7 @@ test('neighbour purchases use actual facility price and free supplies reimburse 
 });
 test('full game loads module and new category data with cache, handbook explains gameplay and both versions',()=>{
  const html=read('random-events/index.html'),worker=read('random-events/service-worker.js'),gen=read('random-events/generator.js'),manual=read('farm-events-handbook.html');
- assert.doesNotMatch(html,/id="supplyAgreements"/);assert.match(html,/id="bannerDecline"/);assert.match(html,/supply-agreements\.js\?v=4/);assert.match(worker,/supply-agreements\.js\?v=4/);assert.match(gen,/FSGSupplyAgreements\.renderProgress\(state/);assert.match(gen,/chosen.push\(\{id:FSGSupplyAgreements.eventId,c:6\}\)/);
+ assert.doesNotMatch(html,/id="supplyAgreements"/);assert.match(html,/id="bannerDecline"/);assert.match(html,/supply-agreements\.js\?v=5/);assert.match(worker,/supply-agreements\.js\?v=5/);assert.match(gen,/FSGSupplyAgreements\.renderProgress\(state/);assert.match(gen,/chosen.push\(\{id:FSGSupplyAgreements.eventId,c:6\}\)/);
  assert.match(manual,/Farming Simulator 22 or 25/);assert.match(manual,/actual discounted price/);assert.match(manual,/completion bonus/);
  assert.match(gen,/const \{customEvents, eventPool, neighbours, neighbourMode, \.\.\.progress\}=state/);
 });
@@ -74,7 +74,7 @@ test('legacy outstanding offer becomes photographic carousel card, acceptance an
  const s=make();assert.equal(A.canOffer(s,S),true);assert.equal(s.supplyAgreements,undefined);
  const o=offer(s);s.current=A.eventCard(o,s.calendar);
  assert.equal(s.current.eventId,'regular-supply-agreement');assert.equal(s.current.category,6);
- assert.match(s.current.description,/3 months.*Monthly bonus £250; completion bonus £500/);
+ assert.match(s.current.description,/3 months.*Monthly bonus £750; completion bonus £1,500/);
  for(const art of A.catalogue)for(const mode of ['', 'mobile/'])assert.ok(fs.statSync(path.join(__dirname,'..','random-events','images',mode,art.art)).size>1000,art.art);
  const elements={};const $=id=>elements[id]??={classList:{toggle(){}},dataset:{},hidden:false};
  let saves=0;const scope=vm.createContext({state:s,FSGSupplyAgreements:A,$,findTracked:()=>null,renderTracker(){scope.renderBannerCompletion()},persist(){saves++},renderMobileProgress(){},renderMobileChecklist(){},renderCalendarPrompt(){},ongoingOpen:false,dashboardOpen:''});
