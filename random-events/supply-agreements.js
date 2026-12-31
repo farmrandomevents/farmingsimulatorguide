@@ -71,12 +71,29 @@ window.FSGSupplyAgreements = (() => {
   }
   const eventId='regular-supply-agreement';
   const canOffer=(state,setup)=>candidates(state,setup).length>0;
+  // One guaranteed introduction per saved farm, including saves from the old
+  // separate-offer panel. Keep all normal eligibility, caps and month guards.
+  function shouldOffer(state,setup,random=Math.random){
+    if(!canOffer(state,setup))return false;
+    return Boolean(pending(state))||state.supplyAgreements?.introPresented!==true||
+      random()<(state.selected.length===1?.5:.3);
+  }
+  function markPresented(state){book(state).introPresented=true;}
+  function introductionHint(state,setup){
+    if(state.supplyAgreements?.introPresented||!state.selected?.includes(6)||state.eventPool==='custom')return '';
+    if(!state.tracking||month(state.calendar)===null)return 'Enable calendar tracking for regular supply agreements.';
+    if(state.neighbourMode==='realistic'&&!catalogue.some(spec=>setup.suitableNeighbours({c:6,neighbourNeed:spec.need},state).length))
+      return 'No named neighbour needs goods covered by a regular supply agreement. Check My Neighbours.';
+    return '';
+  }
+  const agreementTitle=a=>'Regular Supply Agreement – '+a.need;
+
   const pending=state=>{const o=state.supplyAgreements?.offer;return state.tracking&&o?.month===month(state.calendar)&&o.month>= (state.supplyAgreements?.highWater??o.month)?o:null;};
   const status=(state,id)=>state.supplyAgreements?.records.some(r=>r.id===id)?'accepted':pending(state)?.id===id?'pending':'closed';
   function eventCard(a,calendar){
     const farm=a.farm==='a neighbouring farm'?'A neighbouring farmer':(a.farmer?a.farmer+' at ':'')+a.farm;
     const destination=a.farm==='a neighbouring farm'?a.point:a.farm+' ('+a.point+(a.location?' — farm location: '+a.location:'')+')';
-    return {id:a.id,eventId,title:a.title,category:6,supplyOfferId:a.id,supplyArtwork:a.art,
+    return {id:a.id,eventId,title:agreementTitle(a),category:6,supplyOfferId:a.id,supplyArtwork:a.art,
       description:farm+' is looking for a regular supply of '+a.need.toLowerCase()+'.\n\nOPPORTUNITY: Deliver '+a.quantity+' each month for '+a.months+' months to '+destination+'. Monthly bonus £'+a.bonus.toLocaleString('en-GB')+'; completion bonus £'+a.completion.toLocaleString('en-GB')+'. Keep the sale proceeds.',
       neighbour:a.farm==='a neighbouring farm'?null:{name:a.farm,farmer:a.farmer,deliveryPoint:a.point,location:a.location,picture:a.picture,type:a.type},
       eventType:'supply-offer',completed:false,total:0,remaining:0,created:calendar?{...calendar}:null};
@@ -90,7 +107,7 @@ window.FSGSupplyAgreements = (() => {
     const node=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;return e;};
     const label=m=>new Intl.DateTimeFormat('en-GB',{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2000,m%12,1)))+' · Year '+(Math.floor(m/12)+1);
     const button=(title,fn)=>{const btn=node('button',title,'fsg-dash-done');btn.type='button';btn.onclick=()=>{if(fn())save();};return btn;};
-    const card=a=>{const div=node('article','','fsg-dash-row');div.append(node('strong',a.title),node('p',(a.farmer?a.farmer+' at ':'')+a.farm+' · '+a.point+(a.location?' · Farm location: '+a.location:'')),node('p',a.quantity+' each month for '+a.months+' months. Monthly bonus '+money(a.bonus)+'; completion bonus '+money(a.completion)+'.'));return div;};
+    const card=a=>{const div=node('article','','fsg-dash-row');div.append(node('strong',agreementTitle(a)),node('p',(a.farmer?a.farmer+' at ':'')+a.farm+' · '+a.point+(a.location?' · Farm location: '+a.location:'')),node('p',a.quantity+' each month for '+a.months+' months. Monthly bonus '+money(a.bonus)+'; completion bonus '+money(a.completion)+'.'));return div;};
     const today=month(state.calendar);
     const draw=(r,container)=>{const div=card(r);const count=r.deliveries.filter(d=>d.status==='delivered').length;
       div.append(node('small',count+' of '+r.months+' deliveries completed'));
@@ -107,5 +124,5 @@ window.FSGSupplyAgreements = (() => {
     const section=node('section');section.append(node('h3',history?'Completed supply agreements':'Regular supply agreements'));
     records.slice().reverse().forEach(r=>draw(r,section));root.append(section);
   }
-  return {catalogue,month,book,active,sync,offer,accept,decline,deliver,recordPayment,qualifies,canOffer,pending,status,eventCard,eventId,visibleProgress,renderProgress};
+  return {catalogue,month,book,active,sync,offer,accept,decline,deliver,recordPayment,qualifies,canOffer,shouldOffer,markPresented,introductionHint,pending,status,eventCard,eventId,visibleProgress,renderProgress};
 })();
