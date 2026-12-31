@@ -1430,12 +1430,9 @@ resetExplanation.className='calendar-note';
 resetExplanation.textContent='Clears events, history and calendar, and restores default Random Events settings. Your My Farm setup is kept.';
 $('farmSetup').append(resetExplanation);
 newFarmButton.addEventListener('click',()=>{
+ if(window.FSGCloudFarm){location.assign('../my-farm/?farm='+encodeURIComponent(window.FSGCloudFarm.id)+'#random-events-farm');return;}
  farmDialog('Reset Random Events settings, events and calendar for this farm? Your My Farm setup is kept.',{title:'Reset Random Events',confirm:true,confirmLabel:'Yes, Reset Random Events',onConfirm:()=>{
  try{
-  if(window.FSGCloudFarm){
-   window.FSGCloudFarm.reset();
-   return;
-  }
   if(localStorage.getItem(FSGFarmSetup.key)===null)FSGFarmSetup.save(FSGFarmSetup.load());
   localStorage.removeItem(KEY);
  }catch(e){
@@ -1477,8 +1474,8 @@ farmSetupLink.append(editFarmLink);
 if(!window.FSGCloudFarm)$('setupMount').prepend(farmSetupLink);
 if(window.FSGCloudFarm){
  $('calendarEdit').hidden=true;
- newFarmButton.textContent='Reset Farm Events progress';
- resetExplanation.textContent='Clears the calendar and event history for this farm.';
+ newFarmButton.textContent='Restart Game in My Farm';
+ resetExplanation.textContent='Use Game Options in My Farm to restart with a recoverable backup.';
  $('historyPanel').before(newFarmButton,resetExplanation);
 }
 window.addEventListener('storage', event => {

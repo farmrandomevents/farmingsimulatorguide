@@ -24,7 +24,7 @@
   };
   window.addEventListener('appinstalled', () => { install.hidden = true; });
   const generator = document.createElement('script');
-  generator.src = 'generator.js?v=trading-4';
+  generator.src = 'generator.js?v=restart-1';
   const panel = document.createElement('p');
   panel.className = 'event-save-status';
   panel.setAttribute('role', 'status');
@@ -125,7 +125,6 @@
     let pending = null;
     let writing = false;
     let conflict = false;
-    let resetPending = false;
     const retry = document.createElement('button');
     retry.type = 'button';
     retry.textContent = 'Retry save';
@@ -157,10 +156,6 @@
         farm = saved;
         panel.removeAttribute('id');
         status.textContent = 'Progress saved';
-        if (resetPending && pending === null) {
-          window.removeEventListener('beforeunload', warnBeforeLeaving);
-          location.reload();
-        }
       } catch {
         pending ??= snapshot;
         panel.id = 'event-save-alert';
@@ -174,7 +169,7 @@
     }
 
     function save(state) {
-      if (conflict || resetPending) return;
+      if (conflict) return;
       pending = JSON.parse(JSON.stringify(state));
       window.addEventListener('beforeunload', warnBeforeLeaving);
       flush();
@@ -183,9 +178,8 @@
     window.FSGCloudFarm = {
       id, setup: farm.setup, progress: farm.progress, save,
       reset() {
-        if (conflict || resetPending) return;
-        save({});
-        resetPending = true;
+        if (conflict) return;
+        location.assign(back.href);
       }
     };
     status.textContent = '';
