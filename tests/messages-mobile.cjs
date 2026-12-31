@@ -23,7 +23,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
  await page.getByText('This account has not been authorised for the private test.').waitFor();
  assert.equal(await page.locator('#game').isVisible(),false);
  await page.getByLabel('Email').fill('test@example.com');await page.getByLabel('Password').fill('test');await page.getByRole('button',{name:'Sign in',exact:true}).click();
- await page.getByLabel('Your first name',{exact:true}).fill('Mark');await page.getByLabel('Farmhand name',{exact:true}).fill('David');
+ await page.locator('#player-name').fill('Mark');await page.locator('#farmhand-name').fill('David');
  await page.getByRole('button',{name:'Start test game'}).click();
  await page.getByRole('button',{name:'Settings',exact:true}).click();
  assert.equal(await page.locator('#edit-player').inputValue(),'Mark');assert.equal(await page.locator('#edit-farmhand').inputValue(),'David');
