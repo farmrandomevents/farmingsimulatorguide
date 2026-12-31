@@ -1,16 +1,23 @@
-name: Private Farm Messages release check
+name: Farm Messages release check
 on:
   push:
     branches: [farm-messages-shared-rules-20261231]
+permissions:
+  contents: read
 jobs:
   regression:
     runs-on: ubuntu-24.04
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: node --test tests/*.test.cjs
-      - run: npm install --prefix "$RUNNER_TEMP/farm-messages" --no-audit --no-fund playwright@1.51.1
-      - run: "$RUNNER_TEMP/farm-messages/node_modules/.bin/playwright" install --with-deps chromium
-      - run: NODE_PATH="$RUNNER_TEMP/farm-messages/node_modules" node tests/messages-mobile.cjs
+      - name: Run regression tests
+        run: node --test tests/*.test.cjs
+      - name: Install Playwright for isolated browser testing
+        run: |
+          npm install --prefix "$RUNNER_TEMP/farm-messages" --no-audit --no-fund playwright@1.51.1
+          "$RUNNER_TEMP/farm-messages/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Test mobile and desktop with mock authentication
+        run: NODE_PATH="$RUNNER_TEMP/farm-messages/node_modules" node tests/messages-mobile.cjs
