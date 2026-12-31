@@ -95,7 +95,7 @@ test('real generator filters eligibility and instantiates variants before persis
 });
 test('settings tab and saved setup wiring present, service worker versions consistent',()=>{
  const src=get('my-farm/farm-settings.js'),html=get('my-farm/index.html'),worker=get('random-events/service-worker.js'),start=get('random-events/farm-events-start.js');
- assert.match(html,/id="my-neighbours"/);assert.match(src,/addSetupTab\('neighbours', 'My Neighbours', neighbourPanel\)/);assert.match(src,/loadNeighbours\(savedSetup\)/);assert.match(src,/neighbourMode: neighbourMode.value, neighbours/);assert.match(src,/farms.saveSettings\(window.FSGAccount, farm, updated, name, nextProgress\)/);assert.match(start,/generator.js\?v=trading-3/);assert.match(worker,/generator.js\?v=trading-3/);
+ assert.match(html,/id="my-neighbours"/);assert.match(src,/addSetupTab\('neighbours', 'My Neighbours', neighbourPanel\)/);assert.match(src,/loadNeighbours\(savedSetup\)/);assert.match(src,/neighbourMode: neighbourMode.value, neighbours/);assert.match(src,/farms.saveSettings\(window.FSGAccount, farm, updated, name, nextProgress\)/);assert.match(start,/generator.js\?v=trading-4/);assert.match(worker,/generator.js\?v=trading-4/);
 });
 test('editable goods defaults migrate old saves without overriding intentionally empty choices',()=>{
  const a=api.normalizeNeighbours([dairy,{...pigs,produce:[],requires:['Hay']}]);
@@ -257,4 +257,69 @@ test('eight editable suggested farms match distinct pictures and preserve six-ac
  const edited=api.normalizeNeighbours([{...api.newNeighbourProfile([]),name:'My farm',farmer:'My farmer',location:'19',picture:'american-mill',type:'pigs',deliveryPoint:'East gate'}])[0];
  assert.equal(edited.name,'My farm');assert.equal(edited.farmer,'My farmer');assert.equal(edited.location,'19');assert.equal(edited.picture,'american-mill');assert.equal(edited.deliveryPoint,'East gate');
  assert.equal(api.neighbourProfiles[0].name,'Oakridge Farm');
+});
+
+test('multiple specialisms combine compatible goods, preserve legacy fields and round trip independently',()=>{
+ const old=api.normalizeNeighbours([{...dairy,requires:[],produce:['Milk'],desktopPhoto:'data:image/jpeg;base64,/9j/2Q=='}])[0];
+ assert.deepEqual(asJSON(old.specialisms),['dairy']);assert.equal(old.type,'dairy');assert.deepEqual(asJSON(old.requires),[]);
+ const newFarm=api.normalizeNeighbours([{name:'Cows and Sheep',type:'dairy',specialisms:['dairy','sheep','dairy','invalid','mixed']}])[0];
+ assert.deepEqual(asJSON(newFarm.specialisms),['dairy','sheep']);assert.equal(newFarm.type,'mixed');
+ assert.equal(api.neighbourTypeLabel(newFarm),'Dairy / cattle + Sheep');
+ assert.ok(newFarm.produce.includes('Milk')&&newFarm.produce.includes('Wool'));assert.ok(newFarm.requires.includes('TMR')&&newFarm.requires.includes('Hay'));
+ assert.equal(new Set(newFarm.produce).size,newFarm.produce.length);
+ const mixed=api.normalizeNeighbours([{name:'Arable and dairy',specialisms:['arable','dairy']}])[0];
+ assert.equal(api.suitableNeighbours(event(192),{neighbours:[mixed]})[0].name,mixed.name);
+ assert.equal(api.suitableNeighbours(event(208),{neighbours:[mixed]})[0].name,mixed.name);
+ const snap=api.neighbourSnapshot(newFarm);assert.deepEqual(asJSON(snap.specialisms),['dairy','sheep']);snap.specialisms.pop();assert.equal(newFarm.specialisms.length,2);
+ const stored=api.normalize({neighbours:[newFarm,old]});api.save(stored);assert.deepEqual(asJSON(api.load()),asJSON(stored));
+ assert.equal(api.load().neighbours[1].desktopPhoto,old.desktopPhoto);assert.deepEqual(asJSON(api.load().neighbours[1].requires),[]);
+});
+test('changing specialisms updates default goods, preserves intentional custom and all/none choices',()=>{
+ const before=api.normalizeNeighbours([dairy])[0];
+ const changed=api.updateNeighbourSpecialisms(before,['dairy','sheep']);
+ assert.ok(changed.produce.includes('Wool')&&changed.produce.includes('Milk'));
+ const custom={...changed,produce:[...api.neighbourGoods],requires:[]};
+ const next=api.updateNeighbourSpecialisms(custom,['dairy','sheep','arable']);
+ assert.deepEqual(asJSON(next.produce),asJSON(api.neighbourGoods));assert.deepEqual(asJSON(next.requires),[]);
+ assert.equal(next.picture,changed.picture);assert.deepEqual(asJSON(before.specialisms),['dairy']);
+ const back=api.updateNeighbourSpecialisms(changed,['sheep']);
+ assert.equal(back.type,'sheep');assert.ok(back.produce.includes('Wool'));assert.ok(!back.produce.includes('Milk'));
+ const fallback=api.updateNeighbourSpecialisms(before,[]);assert.deepEqual(asJSON(fallback.specialisms),['other']);
+});
+test('mobile-style neighbour editor ticks multiple specialisms and select/deselect all independently, saves and reopens',()=>{
+ class Node {
+  constructor(tag){this.tag=tag;this.children=[];this.listeners={};this.value='';this.textContent='';}
+  append(...children){this.children.push(...children)}
+  replaceChildren(){this.children=[]}
+  setAttribute(){}
+  addEventListener(k,v){this.listeners[k]=v}
+  add(option){this.append(option)}
+  focus(){}
+  querySelector(tag){return this.walk().find(n=>n.tag===tag)}
+  walk(){return [this,...this.children.filter(x=>x instanceof Node).flatMap(x=>x.walk())]}
+ }
+ const list=new Node('div'),add=new Node('button'),count=new Node('p');let submissions=0;
+ const src=get('my-farm/farm-settings.js');
+ const sb=vm.createContext({setup:api,neighbourList:list,addNeighbour:add,element:()=>count,neighbourMobile:{matches:true},document:{createElement:t=>new Node(t),createTextNode:t=>t},Option:function(t,v){this.tag='option';this.value=v;this.textContent=t;},form:{requestSubmit(){submissions++}},markDirty(){},window:{confirm:()=>true},neighbourMode:{value:'realistic'},syncNeighbourMode(){}});
+ vm.runInContext('let neighbourDraft=[],neighbourEdit=null,neighbourIndex=-1,pendingNeighbourPhotos=0;'+src.slice(src.indexOf('  function openNeighbour('),src.indexOf('  function loadNeighbours('))+';renderNeighbours();',sb);
+ const findButton=(root,text)=>root.walk().find(n=>n.tag==='button'&&n.textContent===text);
+ const field=text=>list.walk().find(n=>n.tag==='fieldset'&&n.children.some(c=>c.tag==='legend'&&c.textContent===text));
+ const box=(root,value)=>root.walk().find(n=>n.tag==='input'&&n.type==='checkbox'&&n.value===value);
+ const tick=(root,value,checked=true)=>{const e=box(root,value);e.checked=checked;e.onchange();};
+ const checkAll=(root,checked)=>assert.ok(root.walk().filter(n=>n.tag==='input'&&n.type==='checkbox').every(n=>n.checked===checked));
+ add.onclick();const f=field('Farm specialisms (tick all that apply)');
+ tick(f,'dairy');tick(f,'sheep');assert.equal(box(f,'mixed').checked,false);assert.equal(box(f,'dairy').checked,true);assert.equal(box(f,'sheep').checked,true);
+ const supply=field('Produces / offers'),needs=field('Needs / buys');
+ assert.ok(box(supply,'Wool').checked&&box(supply,'Milk').checked);assert.ok(box(needs,'TMR').checked);
+ findButton(supply,'Select All').onclick();checkAll(supply,true);assert.equal(box(needs,'Eggs').checked,false);
+ findButton(needs,'Deselect All').onclick();checkAll(needs,false);checkAll(supply,true);
+ findButton(list,'Save neighbour').onclick();assert.equal(submissions,1);assert.match(list.children[0].children[2].textContent,/Dairy \/ cattle \+ Sheep/);
+ list.children[0].onclick();
+ assert.equal(box(field('Farm specialisms (tick all that apply)'),'dairy').checked,true);
+ assert.equal(box(field('Farm specialisms (tick all that apply)'),'sheep').checked,true);
+ checkAll(field('Produces / offers'),true);checkAll(field('Needs / buys'),false);
+ findButton(list,'Restore combined defaults').onclick();assert.ok(box(field('Produces / offers'),'Wool').checked);assert.equal(box(field('Produces / offers'),'Eggs').checked,false);
+ assert.ok(box(field('Needs / buys'),'TMR').checked);
+ findButton(list,'Cancel').onclick();assert.equal(submissions,1);
+ list.children[0].onclick();checkAll(field('Produces / offers'),true);checkAll(field('Needs / buys'),false);
 });
