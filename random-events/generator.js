@@ -1220,9 +1220,8 @@ function generate(){
  // An existing batch is never extended by another click in the same scheduled period.
  const chosen=[];
  // A regular supply request is an ordinary Contracts & Neighbours random event.
- // Give it a visible but not dominant chance per draw; never create it on page render.
- if(FSGSupplyAgreements.canOffer(state,FSGFarmSetup)&&!seen.includes(FSGSupplyAgreements.eventId)&&
-    (FSGSupplyAgreements.pending(state)||Math.random()<(state.selected.length===1?.5:.3))){
+ // Guarantee the first eligible offer in each saved farm, then return to random odds.
+ if(!seen.includes(FSGSupplyAgreements.eventId)&&FSGSupplyAgreements.shouldOffer(state,FSGFarmSetup)){
    chosen.push({id:FSGSupplyAgreements.eventId,c:6});
  }
  for(let i=chosen.length;i<count;i++){
@@ -1239,13 +1238,16 @@ function generate(){
    if(!next)break;
    chosen.push(next);
  }
- if(!chosen.length){reportNoEvents('No new events match this farm and the selected categories.');return;}
+ if(!chosen.length){reportNoEvents('No new events match this farm and the selected categories. '+FSGSupplyAgreements.introductionHint(state,FSGFarmSetup));return;}
  calendarPromptType=null;
  state.periodEvents=chosen.map(e=>{markSeen(e);recordWeatherIncident(e);if(!state.tracking||!state.calendar)state.used.push(e.id);const v=instantiate(e);autoTrack(v);return v});
+ if(state.periodEvents.some(v=>v.supplyOfferId))FSGSupplyAgreements.markPresented(state);
  if(scheduled)state.periodKey=period;
  if(state.tracking&&state.calendar)state.monthGenerated[monthKey()]=true;
  showEvent(state.periodEvents[0]);if(state.periodEvents.some(e=>!e.total)&&state.tracking){ongoingOpen=true;state.ongoingOpen=true;}persist();renderTracker();renderSchedule();syncCleanLayout();
  $('status').textContent=state.periodEvents.length<count?`${state.periodEvents.length} of ${count} events generated: only ${state.periodEvents.length} different eligible events remain this month. Select more categories or advance the calendar.`:`${state.periodEvents.length} different event${state.periodEvents.length===1?'':'s'} generated together. Use Previous and Next to see each one. Farm date unchanged.`;
+ const agreementHint=FSGSupplyAgreements.introductionHint(state,FSGFarmSetup);
+ if(agreementHint)$('status').textContent+=' '+agreementHint;
  return true;
 }
 $('generate').onclick=()=>{
