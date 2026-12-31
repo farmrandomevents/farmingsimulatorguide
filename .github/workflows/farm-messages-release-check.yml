@@ -1,7 +1,7 @@
 name: Farm Messages release check
 on:
   push:
-    branches: [farm-messages-shared-rules-20261231]
+    branches: [farm-messages-phase1-20261231]
 permissions:
   contents: read
 jobs:
