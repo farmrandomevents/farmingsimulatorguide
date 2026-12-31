@@ -87,7 +87,7 @@ test('real generator filters eligibility and instantiates variants before persis
  const source=get('random-events/generator.js');
  const instantiate=source.slice(source.indexOf('function instantiate(e){'),source.indexOf('// FS25 standard seasonal-growth calendar'));
  const s={...realistic,sequence:0,calendar:{month:2,year:0,day:1}};
- const sandbox=vm.createContext({FSGFarmSetup:api,state:s,randomFrom:a=>a[0],machineryModelVariant:e=>e,tractorEventVariant:e=>e,isPendingOffer:()=>false,durationFor:()=>null,naturalDurationSentence:x=>x,Date});
+ const sandbox=vm.createContext({FSGSupplyAgreements:{eventId:"regular-supply-agreement"},FSGFarmSetup:api,state:s,randomFrom:a=>a[0],machineryModelVariant:e=>e,tractorEventVariant:e=>e,isPendingOffer:()=>false,durationFor:()=>null,naturalDurationSentence:x=>x,Date});
  vm.runInContext(instantiate,sandbox);
  const v=sandbox.instantiate(event(209));
  assert.match(v.description,/Oakridge Farm/);assert.match(v.description,/Receive a £400 haulage bonus/);assert.equal(v.eventId,event(209).id);assert.equal(v.completed,false);assert.equal(v.neighbour.name,dairy.name);assert.equal(v.neighbour.deliveryPoint,dairy.deliveryPoint);
@@ -95,7 +95,7 @@ test('real generator filters eligibility and instantiates variants before persis
 });
 test('settings tab and saved setup wiring present, service worker versions consistent',()=>{
  const src=get('my-farm/farm-settings.js'),html=get('my-farm/index.html'),worker=get('random-events/service-worker.js'),start=get('random-events/farm-events-start.js');
- assert.match(html,/id="my-neighbours"/);assert.match(src,/addSetupTab\('neighbours', 'My Neighbours', neighbourPanel\)/);assert.match(src,/loadNeighbours\(savedSetup\)/);assert.match(src,/neighbourMode: neighbourMode.value, neighbours/);assert.match(src,/farms.saveSettings\(window.FSGAccount, farm, updated, name, nextProgress\)/);assert.match(start,/generator.js\?v=trading-1/);assert.match(worker,/generator.js\?v=trading-1/);
+ assert.match(html,/id="my-neighbours"/);assert.match(src,/addSetupTab\('neighbours', 'My Neighbours', neighbourPanel\)/);assert.match(src,/loadNeighbours\(savedSetup\)/);assert.match(src,/neighbourMode: neighbourMode.value, neighbours/);assert.match(src,/farms.saveSettings\(window.FSGAccount, farm, updated, name, nextProgress\)/);assert.match(start,/generator.js\?v=trading-2/);assert.match(worker,/generator.js\?v=trading-2/);
 });
 test('editable goods defaults migrate old saves without overriding intentionally empty choices',()=>{
  const a=api.normalizeNeighbours([dairy,{...pigs,produce:[],requires:['Hay']}]);

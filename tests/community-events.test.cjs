@@ -23,12 +23,16 @@ test('all community events retained, action and metadata work in each mode',()=>
 });
 test('donations distinguish sales from expenses and correct destinations',()=>{
  const action=id=>events.find(e=>e.id===id).template.split('\n\n')[1];
- assert.match(action('book-09-276'),/Sell 5,000 L of stored grain at an accepting sell point. Pay the full sale proceeds to the Payment Farm/);
- assert.match(action('neighbour-2026-community'),/OPPORTUNITY: If you wish.*full sale proceeds to the Payment Farm/);
- assert.match(action('book-09-278'),/animal dealer.*full sale proceeds to the Payment Farm/);
- for(const id of ['book-09-272','book-09-273','book-09-274'])assert.match(action(id),/animal dealer.*keep the normal sale proceeds/i);
- for(const [id,amount] of [['book-09-266','£1,000'],['book-09-270','£2,000'],['book-09-279','£200']])assert.ok(action(id).includes('Pay '+amount+' from your farm to the Payment Farm'));
- assert.match(action('book-09-277'),/Unload them there.*no sale is needed/);
+ assert.match(action('book-09-276'),/Sell 5,000 litres of stored grain.*donate the sale proceeds/);
+ assert.match(action('neighbour-2026-community'),/OPPORTUNITY: If you wish.*donate the sale proceeds/);
+ assert.match(action('book-09-278'),/livestock market.*donate the sale proceeds/);
+ for(const id of ['book-09-272','book-09-273','book-09-274'])assert.match(action(id),/livestock market.*keep the sale proceeds/i);
+ for(const [id,amount] of [['book-09-266','£500'],['book-09-270','£500'],['book-09-279','£200']])assert.ok(action(id).includes(amount));
+ assert.match(action('book-09-277'),/Donate.*logs.*Unload at a suitable off-road gathering point/);
+ for(const e of events){assert.doesNotMatch(e.template,/Payment Farm/);assert.ok(e.template.length<260,e.id);}
+ assert.deepEqual(plain(events[0].seasonMonths),[7]);
+ assert.deepEqual(plain(events.find(e=>e.id==='book-09-277').seasonMonths),[10]);
+ assert.equal(api.conciseEventText('Pay £1,000 from your farm to the Payment Farm as a donation. If you play without a Payment Farm, record the amount as a roleplay expense instead.'),'Donate £1,000 to the appeal.');
 });
 test('generator renders named community organiser without a misleading delivery point or location, preserving other event cards',()=>{
  class Node{constructor(tag){this.tag=tag;this.children=[];}append(...v){this.children.push(...v)}replaceChildren(){this.children=[]}}
@@ -47,7 +51,7 @@ test('generator renders named community organiser without a misleading delivery 
 });
 test('release cache loads revised event data and generator in full app and demo',()=>{
  const full=get('random-events/index.html'),demo=get('random-events/demo.html'),sw=get('random-events/service-worker.js'),startup=get('random-events/farm-events-start.js');
- for(const p of [full,demo,sw])assert.ok(p.includes('community.js?v=community-rewrite-1'));
- for(const p of [full,sw])assert.ok(p.includes('farm-setup.js?v=trading-1')&&p.includes('farm-events-start.js?v=trading-1'));
- for(const p of [startup,sw])assert.ok(p.includes('generator.js?v=trading-1'));
+ for(const p of [full,demo,sw])assert.ok(p.includes('community.js?v=community-rewrite-2'));
+ for(const p of [full,sw])assert.ok(p.includes('farm-setup.js?v=trading-2')&&p.includes('farm-events-start.js?v=trading-2'));
+ for(const p of [startup,sw])assert.ok(p.includes('generator.js?v=trading-2'));
 });
