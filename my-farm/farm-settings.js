@@ -1071,6 +1071,46 @@
     }
   }
 
+  const gameOptions = element('game-options-dialog');
+  const restartMonth = element('restart-month');
+  const restartYear = element('restart-year');
+  for (const [index, month] of setup.months.entries()) restartMonth.add(new Option(month,index));
+  element('cancel-game-options').onclick = () => gameOptions.close();
+  element('game-options').onclick = () => {
+    if (!activeFarm || dirty || neighbourEdit || form.inert) {
+      status.textContent = 'Save or cancel your farm edits before restarting.';
+      return;
+    }
+    const prefs=setup.readPlaySettings(activeFarm.progress);
+    restartMonth.value=String(prefs.calendar.month);
+    restartYear.value=String(prefs.calendar.year+1);
+    const backup=activeFarm.progress?.restartBackup;
+    element('restore-game').hidden=!backup;
+    element('restart-backup-note').textContent=backup?
+      'One previous progress backup is available. Restarting replaces that backup; restoring swaps it with current progress.':
+      'A recoverable backup of your current progress will be saved.';
+    gameOptions.showModal();
+  };
+  async function changeGameProgress(restore) {
+    const farm=activeFarm, owner=account;
+    if(!farm||!owner||dirty||neighbourEdit||form.inert)return;
+    const warning=restore?'Restore the previous progress? Your current progress will become the recovery backup.':
+      'Restart '+farmTitle(farm.name)+'? All event history, current events, agreements and recorded payments will reset. Your farm and neighbours stay.';
+    if(!window.confirm(warning))return;
+    try {
+      const progress=restore?setup.restoreProgress(farm.progress):setup.restartProgress(farm.progress,Number(restartMonth.value),Number(restartYear.value));
+      form.inert=true;picker.disabled=true;gameOptions.close();
+      const saved=await farms.save(window.FSGAccount,farm,'progress',progress);
+      if(account!==owner||activeFarm!==farm)return;
+      if(!saved)throw new Error('Progress changed on another device. Reopen the farm before trying again.');
+      selectFarm(saved);
+      status.textContent=restore?'Previous progress restored.':'Game restarted. Your farm settings and neighbours are unchanged.';
+    }catch(error){if(account===owner&&activeFarm===farm)status.textContent=error.message;}
+    finally{if(account===owner){form.inert=false;picker.disabled=false;}}
+  }
+  element('game-options-form').onsubmit=event=>{event.preventDefault();void changeGameProgress(false);};
+  element('restore-game').onclick=()=>changeGameProgress(true);
+
   element('back-to-farms').onclick = () => {
     if (leaveSetup()) openEvents();
   };
@@ -1107,6 +1147,7 @@
   window.addEventListener('fsg-account', async event => {
     generation++;
     if (customDialog.open) customDialog.close();
+    if (gameOptions.open) gameOptions.close();
     account = event.detail?.id ?? null;
     form.inert = false;
     picker.disabled = false;

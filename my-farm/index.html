@@ -11,13 +11,18 @@
   <link rel="stylesheet" href="pilot.css?v=4">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="../random-events/events/dealership.js?v=machinery-models" defer></script>
-  <script src="../random-events/farm-setup.js?v=my-neighbours-5" defer></script>
+  <script src="../random-events/farm-setup.js?v=restart-1" defer></script>
   <script src="../random-events/saved-farms.js?v=restore-farm-pictures-1" defer></script>
-  <script src="farm-settings.js?v=my-neighbours-5" defer></script>
+  <script src="farm-settings.js?v=restart-1" defer></script>
   <script src="pilot.js?v=dashboard-4" defer></script>
   <link rel="stylesheet" href="farm-settings.css?v=7">
 
 <style>
+#game-options-dialog{width:min(94vw,32rem);max-height:85dvh;overflow:auto;border:1px solid #ac915b;border-radius:12px;background:#153a2b;color:#fff9e9;padding:1.2rem;}
+#game-options-dialog::backdrop{background:#0009;}
+#game-options-dialog label{display:block;margin:.8rem 0;}
+#game-options-dialog input,#game-options-dialog select{min-height:44px;width:100%;}
+#game-options-dialog .delete-dialog-actions{flex-wrap:wrap;}
 main p a[href],
 main p a[href]:visited {
   color: #F5D58A;
@@ -216,6 +221,7 @@ main p a[href]:visited {
         </div>
         <nav id="farm-settings-navigation" aria-label="Farm navigation">
           <button type="button" id="back-to-farms">Back to Your Farms</button>
+          <button type="button" id="game-options">Game Options</button>
         </nav>
         <details class="farm-picture-settings" id="farm-picture-settings" hidden><summary>Choose farm picture</summary>
           <fieldset class="farm-picture-picker" id="edit-farm-pictures"><legend>Farm picture</legend></fieldset>
@@ -295,6 +301,20 @@ main p a[href]:visited {
       <div class="delete-dialog-actions">
         <button type="button" id="cancel-custom-event">Cancel</button>
         <button id="accept-custom-event">Add event</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="game-options-dialog" aria-labelledby="game-options-title">
+    <form method="dialog" id="game-options-form">
+      <h2 id="game-options-title">Game Options</h2>
+      <p>Restart Farm Events for this farm only. All farm settings and neighbours stay. Event history, agreements and recorded payments start afresh. This does not alter Farming Simulator itself.</p>
+      <label>Starting month <select id="restart-month" required></select></label>
+      <label>Starting year <input id="restart-year" type="number" min="1" max="9999" required></label>
+      <p id="restart-backup-note"></p>
+      <div class="delete-dialog-actions">
+        <button type="button" id="cancel-game-options">Cancel</button>
+        <button type="button" id="restore-game" hidden>Restore previous progress</button>
+        <button value="restart" class="delete-dialog-confirm">Restart Game</button>
       </div>
     </form>
   </dialog>
