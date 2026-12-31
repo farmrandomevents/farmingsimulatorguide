@@ -100,3 +100,10 @@ test('weather and crop warnings come from farmhand, restrictions are optional an
  assert.ok(farms>0);assert.ok(restrictions>0);
  assert.ok(s.tasks.filter(t=>t.restriction).every(t=>t.status==='expired'||t.status==='delivered'));
 });
+
+test('public coming-soon page offers only a link to the existing private login',()=>{
+ const html=read('farm-messages.html');
+ assert.match(html,/Coming soon/);
+ assert.match(html,/href="farm-messages-test\/"[^>]*>Admin test login<\/a>/);
+ assert.doesNotMatch(html,/<input[^>]+type="password"/);
+});
