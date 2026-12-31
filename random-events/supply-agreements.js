@@ -48,7 +48,7 @@ window.FSGSupplyAgreements = (() => {
     const {spec,n}=candidatesList[Math.min(candidatesList.length-1,Math.floor(random()*candidatesList.length))];
     const months=3+Math.min(3,Math.floor(random()*4));
     b.lastOfferMonth=now;
-    b.offer={...spec,id:'supply-'+now,month:now,months,farm:n?.name||'a neighbouring farm',farmer:n?.farmer||'',point:n?.deliveryPoint||'a suitable local selling point',location:n?.location||'',picture:n?.picture||'',type:n?.type||''};
+    b.offer={...spec,id:'supply-'+now,month:now,months,farm:n?.name||'a neighbouring farm',farmer:n?.farmer||'',point:n?.deliveryPoint||'a suitable local selling point',location:n?.location||'',picture:n?.picture||'',type:n?.type||'',specialisms:n?.specialisms?[...n.specialisms]:undefined};
     return b.offer;
   }
   function accept(state,id){
@@ -95,7 +95,7 @@ window.FSGSupplyAgreements = (() => {
     const destination=a.farm==='a neighbouring farm'?a.point:a.farm+' ('+a.point+(a.location?' — farm location: '+a.location:'')+')';
     return {id:a.id,eventId,title:agreementTitle(a),category:6,supplyOfferId:a.id,supplyArtwork:a.art,
       description:farm+' is looking for a regular supply of '+a.need.toLowerCase()+'.\n\nOPPORTUNITY: Deliver '+a.quantity+' each month for '+a.months+' months to '+destination+'. Monthly bonus £'+a.bonus.toLocaleString('en-GB')+'; completion bonus £'+a.completion.toLocaleString('en-GB')+'. Keep the sale proceeds.',
-      neighbour:a.farm==='a neighbouring farm'?null:{name:a.farm,farmer:a.farmer,deliveryPoint:a.point,location:a.location,picture:a.picture,type:a.type},
+      neighbour:a.farm==='a neighbouring farm'?null:{name:a.farm,farmer:a.farmer,deliveryPoint:a.point,location:a.location,picture:a.picture,type:a.type,specialisms:a.specialisms?[...a.specialisms]:undefined},
       eventType:'supply-offer',completed:false,total:0,remaining:0,created:calendar?{...calendar}:null};
   }
   const unpaid=r=>r.deliveries.some(d=>d.status==='delivered'&&!d.paid)||(qualifies(r)&&!r.completionPaid);

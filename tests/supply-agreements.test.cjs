@@ -48,7 +48,7 @@ test('neighbour purchases use actual facility price and free supplies reimburse 
 });
 test('full game loads module and new category data with cache, handbook explains gameplay and both versions',()=>{
  const html=read('random-events/index.html'),worker=read('random-events/service-worker.js'),gen=read('random-events/generator.js'),manual=read('farm-events-handbook.html');
- assert.doesNotMatch(html,/id="supplyAgreements"/);assert.match(html,/id="bannerDecline"/);assert.match(html,/supply-agreements\.js\?v=3/);assert.match(worker,/supply-agreements\.js\?v=3/);assert.match(gen,/FSGSupplyAgreements\.renderProgress\(state/);assert.match(gen,/chosen.push\(\{id:FSGSupplyAgreements.eventId,c:6\}\)/);
+ assert.doesNotMatch(html,/id="supplyAgreements"/);assert.match(html,/id="bannerDecline"/);assert.match(html,/supply-agreements\.js\?v=4/);assert.match(worker,/supply-agreements\.js\?v=4/);assert.match(gen,/FSGSupplyAgreements\.renderProgress\(state/);assert.match(gen,/chosen.push\(\{id:FSGSupplyAgreements.eventId,c:6\}\)/);
  assert.match(manual,/Farming Simulator 22 or 25/);assert.match(manual,/actual discounted price/);assert.match(manual,/completion bonus/);
  assert.match(gen,/const \{customEvents, eventPool, neighbours, neighbourMode, \.\.\.progress\}=state/);
 });
@@ -120,4 +120,13 @@ test('old saved records with no intro marker retain agreement and payment record
  tick(s,0,11);const before=round(s.supplyAgreements.records);assert.equal(A.shouldOffer(s,S,()=>.999),true);
  const o=offer(s);A.markPresented(s);assert.deepEqual(round(s.supplyAgreements.records),before);assert.ok(o);
  assert.equal(A.recordPayment(s,a.id,10),false);
+});
+
+test('a multi-specialism neighbour matches a regular supply request and retains the saved specialism snapshot',()=>{
+ const s=make({neighbourMode:'realistic',neighbours:[{name:'Oakridge Farm',specialisms:['dairy','sheep'],type:'mixed'}]});
+ assert.equal(A.shouldOffer(s,S,()=>.999),true);
+ const a=offer(s);assert.deepEqual(round(a.specialisms),['dairy','sheep']);
+ assert.equal(S.neighbourTypeLabel(A.eventCard(a,s.calendar).neighbour),'Dairy / cattle + Sheep');
+ assert.ok(A.accept(s,a.id));s.neighbours[0].specialisms=['arable'];
+ assert.deepEqual(round(s.supplyAgreements.records[0].specialisms),['dairy','sheep']);
 });

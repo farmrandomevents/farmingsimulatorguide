@@ -107,7 +107,36 @@ window.FSGFarmSetup = (() => {
     mixed:[['Wheat','Barley','Oats','Maize','Straw','Hay','Silage','Slurry','Manure'],['Hay','Silage','Straw','Grass','Pig feed','TMR','Wheat','Barley','Maize','Seed','Fertiliser','Liquid fertiliser','Lime','Herbicide']],
     other:[[],[]]
   };
-  function neighbourDefaults(type) {const d=defaults[type]||defaults.other;return {produce:[...d[0]],requires:[...d[1]]};}
+  // Keep the old single type as a compatibility field. The new array is
+  // authoritative for the farm's actual specialisms.
+  function neighbourSpecialisms(item) {
+    const allowed=neighbourTypes.map(([key])=>key);
+    const valid=choices(item?.specialisms,allowed);
+    const specific=valid.filter(key=>key!=='mixed'&&key!=='other');
+    if(specific.length)return specific;
+    if(valid.length)return [valid[0]];
+    return allowed.includes(item?.type)?[item.type]:[];
+  }
+  function neighbourTypeLabel(item) {
+    return neighbourSpecialisms(item).map(key=>neighbourTypes.find(([id])=>id===key)?.[1]).filter(Boolean).join(' + ');
+  }
+  function neighbourDefaults(types) {
+    const selected=Array.isArray(types)?neighbourSpecialisms({specialisms:types}):neighbourSpecialisms({type:types});
+    const lists=selected.map(type=>defaults[type]||defaults.other);
+    return {produce:[...new Set(lists.flatMap(d=>d[0]))],requires:[...new Set(lists.flatMap(d=>d[1]))]};
+  }
+  function updateNeighbourSpecialisms(item,selection) {
+    const specialisms=neighbourSpecialisms({specialisms:selection});
+    if(!specialisms.length)specialisms.push('other');
+    const before=neighbourDefaults(neighbourSpecialisms(item)),after=neighbourDefaults(specialisms);
+    const updated={...item,specialisms,type:specialisms.length>1?'mixed':specialisms[0]};
+    for(const key of ['produce','requires']){
+      const current=Array.isArray(item[key])?choices(item[key],neighbourGoods):before[key];
+      // An explicitly customised list (including empty and all) stays intact.
+      updated[key]=current.length===before[key].length&&current.every(g=>before[key].includes(g))?after[key]:current;
+    }
+    return updated;
+  }
   // Existing paired image files; mobile and desktop use the same subject with different art.
   const neighbourPictures = [['stone','Stone farmhouse'],['brick','Red brick farm'],['white','White farmhouse'],['modern','Modern farmyard'],['timber','Timber barns'],['golden','Limestone farm'],['american-red','American red barn'],['american-mill','American timber farm']];
   // Suggested profiles are optional, editable presets, never active farms.
@@ -133,7 +162,7 @@ window.FSGFarmSetup = (() => {
   }
   function newNeighbourProfile(items) {
     const p=nextNeighbourProfile(items);
-    return {...p,type:'mixed',location:'',deliveryPoint:'Main farmyard',...neighbourDefaults('mixed')};
+    return {...p,type:'mixed',specialisms:['mixed'],location:'',deliveryPoint:'Main farmyard',...neighbourDefaults('mixed')};
   }
   // Map older type-based picture selections onto the new building portraits.
   const legacyPictures = {arable:'stone',dairy:'brick',sheep:'white',pigs:'modern',chickens:'timber',horses:'golden',goats:'white',mixed:'stone',other:'stone'};
@@ -157,10 +186,11 @@ window.FSGFarmSetup = (() => {
     return (Array.isArray(source) ? source : []).flatMap(item => {
       const clean = (value, max) => typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f{}]/g, ' ').trim().slice(0,max) : '';
       const name = clean(item?.name, 60), deliveryPoint = clean(item?.deliveryPoint, 100)||'Main farmyard';
-      if (!name || !deliveryPoint || seen.has(name.toLowerCase()) || !neighbourTypes.some(([key]) => key === item?.type)) return [];
+      const specialisms=neighbourSpecialisms(item);
+      if (!name || !deliveryPoint || seen.has(name.toLowerCase()) || !specialisms.length) return [];
       seen.add(name.toLowerCase());
-      const d=neighbourDefaults(item.type);
-      const n={name,type:item.type,farmer:clean(item.farmer,60),location:clean(item.location,100),deliveryPoint,
+      const d=neighbourDefaults(specialisms);
+      const n={name,type:specialisms.length>1?'mixed':specialisms[0],specialisms,farmer:clean(item.farmer,60),location:clean(item.location,100),deliveryPoint,
         produce:Array.isArray(item.produce)?choices(item.produce,neighbourGoods):d.produce,
         requires:Array.isArray(item.requires)?choices(item.requires,neighbourGoods):d.requires,
         picture:neighbourPictureKey(item)};
@@ -171,7 +201,7 @@ window.FSGFarmSetup = (() => {
   // Six new neighbours per save; preserve any legacy saves already above six.
   function canAddNeighbour(items) {return items.length<maxNeighbours;}
   function neighbourSnapshot(n) {
-    return n?{name:n.name,farmer:n.farmer,type:n.type,location:n.location,deliveryPoint:n.deliveryPoint,picture:neighbourPictureKey(n)}:undefined;
+    return n?{name:n.name,farmer:n.farmer,type:n.type,specialisms:neighbourSpecialisms(n),location:n.location,deliveryPoint:n.deliveryPoint,picture:neighbourPictureKey(n)}:undefined;
   }
   // Explicit goods and direction; a customised selection is authoritative, even if empty.
   const contractNeeds={192:'Hay',193:'Straw',194:'Silage',196:['Hay','Straw','Silage','Grass'],203:'Maize',208:'Seed',209:'Fertiliser',210:'Liquid fertiliser',211:'Herbicide',212:'Pig feed',213:'Lime',214:'Seed',215:'Fertiliser'};
@@ -339,6 +369,6 @@ window.FSGFarmSetup = (() => {
 
   const load = () => normalize(read(key) ?? read(legacyKey));
   const save = setup => localStorage.setItem(key, JSON.stringify(normalize(setup)));
-  return { maxNeighbours, canAddNeighbour, nextNeighbourPicture, neighbourProfiles, availableNeighbourProfiles, nextNeighbourProfile, newNeighbourProfile, neighbourSnapshot, neighbourTypes, neighbourGoods, neighbourDefaults, neighbourPictures, neighbourPicture, validNeighbourPhoto, maxNeighbourPhoto, maxNeighbourPhotos, conciseNeighbourText, conciseEventText, normalizeNeighbours, suitableNeighbours, neighbourEventEligible, neighbourEventVariant, months, frequencies, readPlaySettings, updatePlaySettings, eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
+  return { maxNeighbours, canAddNeighbour, nextNeighbourPicture, neighbourProfiles, availableNeighbourProfiles, nextNeighbourProfile, newNeighbourProfile, neighbourSnapshot, neighbourTypes, neighbourGoods, neighbourDefaults, neighbourSpecialisms, neighbourTypeLabel, updateNeighbourSpecialisms, neighbourPictures, neighbourPicture, validNeighbourPhoto, maxNeighbourPhoto, maxNeighbourPhotos, conciseNeighbourText, conciseEventText, normalizeNeighbours, suitableNeighbours, neighbourEventEligible, neighbourEventVariant, months, frequencies, readPlaySettings, updatePlaySettings, eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
 })();
 

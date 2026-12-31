@@ -78,7 +78,7 @@
   function openNeighbour(index) {
     neighbourIndex=index;
     const item=neighbourDraft[index];
-    neighbourEdit=item?{...item,produce:[...item.produce],requires:[...item.requires]}:
+    neighbourEdit=item?{...item,specialisms:setup.neighbourSpecialisms(item),produce:[...item.produce],requires:[...item.requires]}:
       {...setup.newNeighbourProfile(neighbourDraft)};
     if(!item)neighbourEdit.suggestion=neighbourEdit.picture;
     renderNeighbours();
@@ -100,7 +100,7 @@
         const tile=document.createElement('button'),picture=document.createElement('img'),name=document.createElement('strong'),type=document.createElement('small');
         tile.type='button';tile.className='neighbour-tile';
         picture.src=setup.neighbourPicture(item,neighbourMobile.matches);picture.alt='';
-        name.textContent=item.name;type.textContent=[item.farmer,setup.neighbourTypes.find(([key])=>key===item.type)?.[1]||'Farm'].filter(Boolean).join(' · ');
+        name.textContent=item.name;type.textContent=[item.farmer,setup.neighbourTypeLabel(item)||'Farm'].filter(Boolean).join(' · ');
         tile.append(picture,name,type);tile.onclick=()=>openNeighbour(index);neighbourList.append(tile);
       });
       return;
@@ -133,18 +133,34 @@
       function control(key, title, max) {
         const label = document.createElement('label');
         label.textContent = title;
-        const input = document.createElement(key === 'type' ? 'select' : 'input');
-        if (key === 'type') {
-          for (const [value, text] of setup.neighbourTypes) input.add(new Option(text,value));
-        } else {input.type = 'text';input.maxLength = max;if(key==='location')input.placeholder='e.g. 19, Near Field 19, North of village';}
+        const input = document.createElement('input');
+        input.type = 'text';input.maxLength = max;if(key==='location')input.placeholder='e.g. 19, Near Field 19, North of village';
         input.value = item[key] || '';
         input.addEventListener('input', () => {item[key] = input.value;if(key==='name')heading.textContent=input.value||'New neighbouring farm';});
-        if(key==='type')input.addEventListener('change',()=>{const d=setup.neighbourDefaults(item.type);item.produce=d.produce;item.requires=d.requires;renderNeighbours();});
         label.append(input);row.append(label);
       }
       control('name','Farm name',60);
       control('farmer','Farmer name (optional)',60);
-      control('type','Farm type');
+      const specialismField=document.createElement('fieldset'),specialismLegend=document.createElement('legend'),specialismOptions=document.createElement('div'),specialismNote=document.createElement('p');
+      specialismLegend.textContent='Farm specialisms (tick all that apply)';specialismOptions.className='neighbour-goods';
+      specialismNote.textContent='Choose one or more specialisms. Mixed and Other are general alternatives. Default goods combine automatically; custom goods are kept.';
+      const specialismChecks=[],goodsChecks={produce:[],requires:[]};
+      const syncChecks=()=>{
+        const selected=setup.neighbourSpecialisms(item);
+        for(const check of specialismChecks)check.checked=selected.includes(check.value);
+        for(const key of ['produce','requires'])for(const check of goodsChecks[key])check.checked=item[key].includes(check.value);
+      };
+      for(const [key,text] of setup.neighbourTypes){
+        const label=document.createElement('label'),check=document.createElement('input');
+        check.type='checkbox';check.value=key;check.checked=setup.neighbourSpecialisms(item).includes(key);
+        check.onchange=()=>{
+          let next=setup.neighbourSpecialisms(item).filter(value=>value!==key);
+          if(check.checked)next=(key==='mixed'||key==='other')?[key]:[...next.filter(value=>value!=='mixed'&&value!=='other'),key];
+          Object.assign(item,setup.updateNeighbourSpecialisms(item,next));syncChecks();
+        };
+        specialismChecks.push(check);label.append(check,document.createTextNode(text));specialismOptions.append(label);
+      }
+      specialismField.append(specialismLegend,specialismOptions,specialismNote);row.append(specialismField);
       control('location','Farm location (optional)',100);
       control('deliveryPoint','Delivery point',100);
       const artworkDetails=document.createElement('details'),artSummary=document.createElement('summary');artSummary.textContent='Custom pictures (optional)';artworkDetails.append(artSummary);
@@ -168,11 +184,17 @@
       goodsSummary.textContent='Produce & requirements';goodsDetails.append(goodsSummary);
       for(const [key,title] of [['produce','Produces / offers'],['requires','Needs / buys']]){
         const field=document.createElement('fieldset'),legend=document.createElement('legend'),options=document.createElement('div');
-        legend.textContent=title;options.className='neighbour-goods';field.append(legend,options);
-        for(const good of setup.neighbourGoods){const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.checked=(item[key]||[]).includes(good);check.onchange=()=>{item[key]=check.checked?[...(item[key]||[]),good]:(item[key]||[]).filter(v=>v!==good);};label.append(check,document.createTextNode(good));options.append(label);}
+        legend.textContent=title;options.className='neighbour-goods';
+        const buttons=document.createElement('div');buttons.className='neighbour-editor-actions';
+        for(const [text,all] of [['Select All',true],['Deselect All',false]]){
+          const button=document.createElement('button');button.type='button';button.textContent=text;button.setAttribute('aria-label',text+' – '+title);
+          button.onclick=()=>{item[key]=all?[...setup.neighbourGoods]:[];syncChecks();};buttons.append(button);
+        }
+        field.append(legend,buttons,options);
+        for(const good of setup.neighbourGoods){const label=document.createElement('label'),check=document.createElement('input');check.type='checkbox';check.value=good;check.checked=(item[key]||[]).includes(good);check.onchange=()=>{item[key]=check.checked?[...new Set([...(item[key]||[]),good])]:(item[key]||[]).filter(v=>v!==good);};goodsChecks[key].push(check);label.append(check,document.createTextNode(good));options.append(label);}
         goodsDetails.append(field);
       }
-      const reset=document.createElement('button');reset.type='button';reset.textContent='Restore produce defaults';reset.onclick=()=>{Object.assign(item,setup.neighbourDefaults(item.type));renderNeighbours();};goodsDetails.append(reset);row.append(goodsDetails);
+      const reset=document.createElement('button');reset.type='button';reset.textContent='Restore combined defaults';reset.onclick=()=>{Object.assign(item,setup.neighbourDefaults(setup.neighbourSpecialisms(item)));syncChecks();};goodsDetails.append(reset);row.append(goodsDetails);
 
       const actions=document.createElement('div');actions.className='neighbour-editor-actions';
       const save=document.createElement('button'),cancel=document.createElement('button'),message=document.createElement('p');
@@ -182,7 +204,7 @@
         const candidate=[...neighbourDraft];
         if(neighbourIndex<0){if(!setup.canAddNeighbour(candidate))return;candidate.push(item);}else candidate[neighbourIndex]=item;
         const clean=setup.normalizeNeighbours(candidate);
-        if(clean.length!==candidate.length){message.textContent='Enter a unique farm name and a valid farm type.';return;}
+        if(clean.length!==candidate.length){message.textContent='Enter a unique farm name and valid specialisms.';return;}
         neighbourDraft=clean;closeNeighbour();saveNeighbourChanges();
       };
       cancel.onclick=()=>{closeNeighbour();addNeighbour.focus();};
@@ -202,7 +224,7 @@
   function loadNeighbours(source) {
     neighbourEdit=null;neighbourIndex=-1;
     neighbourMode.value = source.neighbourMode || 'casual';
-    neighbourDraft = source.neighbours.map(n => ({...n,produce:[...n.produce],requires:[...n.requires]}));
+    neighbourDraft = source.neighbours.map(n => ({...n,specialisms:setup.neighbourSpecialisms(n),produce:[...n.produce],requires:[...n.requires]}));
     syncNeighbourMode();renderNeighbours();
   }
 
