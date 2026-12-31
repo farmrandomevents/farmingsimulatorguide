@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en-GB"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#123c2e"><title>Farm Messages · Private test</title><link rel="stylesheet" href="messages.css?v=1">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script><script src="../random-events/farm-setup.js?v=restart-1" defer></script><script src="../random-events/supply-agreements.js?v=5" defer></script><script src="engine.js?v=1" defer></script><script src="app.js?v=1" defer></script></head>
+<body><header><div><span class="brand">FARM MESSAGES</span><span class="private">Private test</span><h1 id="farm-name">Neighbour conversations</h1></div><button id="signout" hidden>Sign out</button></header>
+<main>
+<section id="login"><h2>Sign in to test</h2><p>Use your authorised My Farm account. Test progress is completely separate from Farm Events.</p><form id="login-form"><label>Email <input name="email" type="email" autocomplete="username" required></label><label>Password <input name="password" type="password" autocomplete="current-password" required></label><button type="submit">Sign in</button></form></section>
+<p id="status" role="status" aria-live="polite"></p>
+<section id="setup" hidden><h2>Choose a farm to copy</h2><p>Copy its neighbour names and settings. Your original farm will not be changed.</p><form id="new-game"><label>Farm <select id="farm-picker"><option value="">Sample neighbours</option></select></label><div class="dates"><label>Starting month <select id="start-month"></select></label><label>Starting year <input id="start-year" type="number" min="1" max="9999" value="1" required></label></div><button type="submit">Start test game</button><button type="button" id="cancel-reset" hidden>Cancel</button></form></section>
+<section id="game" hidden>
+<div class="month-bar"><strong id="calendar"></strong><button id="advance">Advance month →</button></div>
+<nav class="tabs" aria-label="Game sections"><button id="show-inbox" aria-pressed="true">Messages</button><button id="show-progress" aria-pressed="false">In progress</button><button id="restart">Restart test</button></nav>
+<p class="notice">Roleplay only. These messages do not detect or change weather, damage, inventories or money in Farming Simulator.</p>
+<div class="layout"><section id="inbox"><h2>Inbox</h2><div id="threads"></div></section><section id="conversation" hidden><div class="conversation-head"><button id="back" type="button">← Inbox</button><h2 id="sender"></h2><small id="topic"></small></div><div id="chat" aria-live="polite"></div><div id="replies"></div></section></div>
+<section id="progress" hidden><h2>Deliveries and favours</h2><p>Keep normal selling-point income. Agree to bonuses only when it makes sense in your game. In this test, record payments; nothing is automatically transferred.</p><div id="tasks"></div><div id="agreements"></div></section>
+</section>
+</main><footer>Independent Farming Simulator roleplay companion</footer></body></html>

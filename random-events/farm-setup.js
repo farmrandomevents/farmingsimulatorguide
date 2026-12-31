@@ -367,8 +367,26 @@ window.FSGFarmSetup = (() => {
     return next;
   }
 
+  // Keep one recoverable snapshot in the same atomic, versioned progress write.
+  // Never nest backups or change the separate farm setup.
+  function restartProgress(progress, month, year, timestamp = new Date().toISOString()) {
+    if (!Number.isInteger(month) || month < 0 || month > 11 ||
+        !Number.isSafeInteger(year) || year < 1 || year > 9999) throw new Error('Choose a valid starting month and year.');
+    const {restartBackup, ...previous} = progress || {};
+    const settings = readPlaySettings(previous);
+    return {...settings, calendar:{...settings.calendar, month, year:year-1, day:1},
+      count:settings.minEvents===settings.maxEvents?String(settings.minEvents):'random',
+      scheduleAnchor:(year-1)*12+month, restartBackup:{savedAt:timestamp, progress:JSON.parse(JSON.stringify(previous))}};
+  }
+  function restoreProgress(progress, timestamp = new Date().toISOString()) {
+    if (!progress?.restartBackup?.progress || typeof progress.restartBackup.progress !== 'object') throw new Error('No restart backup is available.');
+    const {restartBackup, ...current} = progress;
+    const {restartBackup:ignored, ...previous}=restartBackup.progress;
+    return {...JSON.parse(JSON.stringify(previous)),restartBackup:{savedAt:timestamp,progress:JSON.parse(JSON.stringify(current))}};
+  }
+
   const load = () => normalize(read(key) ?? read(legacyKey));
   const save = setup => localStorage.setItem(key, JSON.stringify(normalize(setup)));
-  return { maxNeighbours, canAddNeighbour, nextNeighbourPicture, neighbourProfiles, availableNeighbourProfiles, nextNeighbourProfile, newNeighbourProfile, neighbourSnapshot, neighbourTypes, neighbourGoods, neighbourDefaults, neighbourSpecialisms, neighbourTypeLabel, updateNeighbourSpecialisms, neighbourPictures, neighbourPicture, validNeighbourPhoto, maxNeighbourPhoto, maxNeighbourPhotos, conciseNeighbourText, conciseEventText, normalizeNeighbours, suitableNeighbours, neighbourEventEligible, neighbourEventVariant, months, frequencies, readPlaySettings, updatePlaySettings, eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
+  return { maxNeighbours, canAddNeighbour, nextNeighbourPicture, neighbourProfiles, availableNeighbourProfiles, nextNeighbourProfile, newNeighbourProfile, neighbourSnapshot, neighbourTypes, neighbourGoods, neighbourDefaults, neighbourSpecialisms, neighbourTypeLabel, updateNeighbourSpecialisms, neighbourPictures, neighbourPicture, validNeighbourPhoto, maxNeighbourPhoto, maxNeighbourPhotos, conciseNeighbourText, conciseEventText, normalizeNeighbours, suitableNeighbours, neighbourEventEligible, neighbourEventVariant, months, frequencies, readPlaySettings, updatePlaySettings, restartProgress, restoreProgress, eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
 })();
 

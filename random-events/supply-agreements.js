@@ -4,14 +4,14 @@ window.FSGSupplyAgreements = (() => {
   'use strict';
   const MAX_ACTIVE=2;
   const catalogue=[
-    {key:'hay',title:'Regular Hay Supply',need:'Hay',quantity:'6 hay bales',bonus:250,completion:500,art:'supplies-storage/feed-bale-store.webp'},
-    {key:'straw',title:'Regular Straw Supply',need:'Straw',quantity:'6 straw bales',bonus:250,completion:500,art:'contracts-neighbours/neighbour-bales.webp'},
-    {key:'silage',title:'Regular Silage Supply',need:'Silage',quantity:'8 wrapped silage bales',bonus:350,completion:650,art:'supplies-storage/feed-bale-store.webp'},
-    {key:'wheat',title:'Regular Feed Grain Supply',need:'Wheat',quantity:'5,000 litres of wheat',bonus:300,completion:600,art:'contracts-neighbours/crop-delivery.webp'},
-    {key:'barley',title:'Regular Barley Supply',need:'Barley',quantity:'5,000 litres of barley',bonus:300,completion:600,art:'supplies-storage/grain-silo.webp'},
-    {key:'pig-feed',title:'Regular Pig Feed Supply',need:'Pig feed',quantity:'4 pig feed pallets',bonus:350,completion:650,art:'animals/pigs.webp'},
-    {key:'oats',title:'Regular Oats Supply',need:'Oats',quantity:'2,000 litres of oats',bonus:200,completion:400,art:'animals/horses.webp'},
-    {key:'tmr',title:'Regular Dairy Ration Supply',need:'TMR',quantity:'5,000 litres of total mixed ration (TMR)',bonus:350,completion:650,art:'animals/cattle.webp'}
+    {key:'hay',title:'Regular Hay Supply',need:'Hay',amount:6,unit:'hay bales',baseBonus:750,art:'supplies-storage/feed-bale-store.webp'},
+    {key:'straw',title:'Regular Straw Supply',need:'Straw',amount:6,unit:'straw bales',baseBonus:750,art:'contracts-neighbours/neighbour-bales.webp'},
+    {key:'silage',title:'Regular Silage Supply',need:'Silage',amount:8,unit:'wrapped silage bales',baseBonus:1000,art:'supplies-storage/feed-bale-store.webp'},
+    {key:'wheat',title:'Regular Feed Grain Supply',need:'Wheat',amount:5000,unit:'litres of wheat',baseBonus:750,art:'contracts-neighbours/crop-delivery.webp'},
+    {key:'barley',title:'Regular Barley Supply',need:'Barley',amount:5000,unit:'litres of barley',baseBonus:750,art:'supplies-storage/grain-silo.webp'},
+    {key:'pig-feed',title:'Regular Pig Feed Supply',need:'Pig feed',amount:4,unit:'pig feed pallets',baseBonus:1000,art:'animals/pigs.webp'},
+    {key:'oats',title:'Regular Oats Supply',need:'Oats',amount:2000,unit:'litres of oats',baseBonus:500,art:'animals/horses.webp'},
+    {key:'tmr',title:'Regular Dairy Ration Supply',need:'TMR',amount:5000,unit:'litres of total mixed ration (TMR)',baseBonus:1000,art:'animals/cattle.webp'}
   ];
   const month=c=>c&&Number.isInteger(c.month)&&c.month>=0&&c.month<=11&&Number.isInteger(c.year??0)&&(c.year??0)>=0?(c.year??0)*12+c.month:null;
   const book=state=>state.supplyAgreements??={records:[],offer:null,lastOfferMonth:null,highWater:null};
@@ -47,8 +47,11 @@ window.FSGSupplyAgreements = (() => {
     const candidatesList=options;
     const {spec,n}=candidatesList[Math.min(candidatesList.length-1,Math.floor(random()*candidatesList.length))];
     const months=3+Math.min(3,Math.floor(random()*4));
+    const scale=[1,1.5,2][Math.min(2,Math.floor(random()*3))];
+    const amount=Math.round(spec.amount*scale), bonus=Math.round(spec.baseBonus*scale/50)*50;
+    const quantity=amount.toLocaleString('en-GB')+' '+spec.unit;
     b.lastOfferMonth=now;
-    b.offer={...spec,id:'supply-'+now,month:now,months,farm:n?.name||'a neighbouring farm',farmer:n?.farmer||'',point:n?.deliveryPoint||'a suitable local selling point',location:n?.location||'',picture:n?.picture||'',type:n?.type||'',specialisms:n?.specialisms?[...n.specialisms]:undefined};
+    b.offer={...spec,quantity,bonus,completion:bonus*2,id:'supply-'+now,month:now,months,farm:n?.name||'a neighbouring farm',farmer:n?.farmer||'',point:n?.deliveryPoint||'a suitable local selling point',location:n?.location||'',picture:n?.picture||'',type:n?.type||'',specialisms:n?.specialisms?[...n.specialisms]:undefined};
     return b.offer;
   }
   function accept(state,id){
