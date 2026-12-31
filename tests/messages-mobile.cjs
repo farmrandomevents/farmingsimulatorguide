@@ -26,7 +26,8 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
  await page.getByRole('button',{name:'Start test game'}).click();
  await page.getByRole('button',{name:/Arthur · Oakridge Farm/}).click();
  await page.getByRole('button',{name:'Could you improve the bonus?'}).click();await page.getByRole('button',{name:'Accept agreement'}).click();
- await page.getByText('First delivery is due this month.',{exact:false}).waitFor();
+ await page.locator('#chat').getByText('First delivery is due this month.',{exact:false}).waitFor();
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await page.getByRole('button',{name:'Archive',exact:true}).click();
  await page.getByRole('button',{name:'Archived',exact:true}).click();
  await page.getByRole('button',{name:/Arthur · Oakridge Farm/}).click();
