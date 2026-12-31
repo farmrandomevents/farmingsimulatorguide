@@ -44,11 +44,11 @@ test('decline and expired offers cannot be accepted or rerolled in the same mont
 });
 test('neighbour purchases use actual facility price and free supplies reimburse actual expenditure once',()=>{
  for(const id of ['surplus-straw','hay-surplus','grain-surplus']){const e=events.find(e=>e.id==='neighbour-2026-'+id);assert.match(e.template,/discounted rate/);assert.match(e.template,/\{destination\}/);assert.doesNotMatch(e.template,/\d+%/);}
- for(const id of ['slurry','manure']){const e=events.find(e=>e.id==='neighbour-2026-'+id);assert.match(e.template,/actual purchase cost once/);assert.match(e.template,/litres/);assert.match(e.neighbourArtwork,new RegExp(id+'-collection'));for(const mode of ['', 'mobile/'])assert.ok(fs.statSync(path.join(__dirname,'..','random-events','images',mode,e.neighbourArtwork)).size>1000);}
+ for(const id of ['slurry','manure']){const e=events.find(e=>e.id==='neighbour-2026-'+id);assert.match(e.template,/free (?:slurry|manure)/);assert.match(e.template,/litres/);assert.match(e.neighbourArtwork,new RegExp(id+'-collection'));for(const mode of ['', 'mobile/'])assert.ok(fs.statSync(path.join(__dirname,'..','random-events','images',mode,e.neighbourArtwork)).size>1000);}
 });
 test('full game loads module and new category data with cache, handbook explains gameplay and both versions',()=>{
  const html=read('random-events/index.html'),worker=read('random-events/service-worker.js'),gen=read('random-events/generator.js'),manual=read('farm-events-handbook.html');
- assert.match(html,/id="supplyAgreements"/);assert.match(html,/supply-agreements\.js\?v=1/);assert.match(worker,/supply-agreements\.js\?v=1/);assert.match(gen,/FSGSupplyAgreements\.render\(state,FSGFarmSetup/);
+ assert.doesNotMatch(html,/id="supplyAgreements"/);assert.match(html,/id="bannerDecline"/);assert.match(html,/supply-agreements\.js\?v=2/);assert.match(worker,/supply-agreements\.js\?v=2/);assert.match(gen,/FSGSupplyAgreements\.renderProgress\(state/);assert.match(gen,/chosen.push\(\{id:FSGSupplyAgreements.eventId,c:6\}\)/);
  assert.match(manual,/Farming Simulator 22 or 25/);assert.match(manual,/actual discounted price/);assert.match(manual,/completion bonus/);
  assert.match(gen,/const \{customEvents, eventPool, neighbours, neighbourMode, \.\.\.progress\}=state/);
 });
@@ -61,11 +61,41 @@ test('agreement UI buttons record delivery and bonus once, including after reope
  }
  const ctx=vm.createContext({window:{matchMedia:()=>({matches:true})},document:{createElement:tag=>new Node(tag)},confirm:()=>true,Intl,Date});
  vm.runInContext(read('random-events/supply-agreements.js'),ctx);
- const a=ctx.window.FSGSupplyAgreements,s=make(),root=new Node('details'),summary=new Node('summary'),body=new Node('div');body.className='supply-body';root.append(summary,body);
- let saves=0;const save=()=>saves++;const render=()=>a.render(s,S,root,save,n=>'£'+n);
+ const a=ctx.window.FSGSupplyAgreements,s=make(),root=new Node('div');
+ let saves=0;const save=()=>{saves++;render();};const render=()=>{root.replaceChildren();a.renderProgress(s,root,save,n=>'£'+n);};
  const all=e=>[e,...e.children.flatMap(all)],find=label=>all(root).find(e=>e.tag==='button'&&e.textContent===label);
- render();assert.match(summary.textContent,/New offer/);find('Accept agreement').onclick();assert.match(summary.textContent,/1\/2 active/);
+ render();assert.equal(s.supplyAgreements,undefined);const o=a.offer(s,S,()=>0);assert.ok(a.accept(s,o.id));render();assert.equal(a.visibleProgress(s).length,1);
  find('Record delivery').onclick();const pay=find('Record bonus paid');assert.ok(pay);pay.onclick();assert.equal(find('Record bonus paid'),undefined);
  const before=saves;pay.onclick();assert.equal(saves,before);
  render();assert.ok(all(root).some(e=>e.textContent.startsWith('Bonus recorded:')));assert.equal(find('Record bonus paid'),undefined);
+});
+
+test('legacy outstanding offer becomes photographic carousel card, acceptance and decline use banner buttons',()=>{
+ const s=make();assert.equal(A.canOffer(s,S),true);assert.equal(s.supplyAgreements,undefined);
+ const o=offer(s);s.current=A.eventCard(o,s.calendar);
+ assert.equal(s.current.eventId,'regular-supply-agreement');assert.equal(s.current.category,6);
+ assert.match(s.current.description,/3 months.*Monthly bonus £250; completion bonus £500/);
+ for(const art of A.catalogue)for(const mode of ['', 'mobile/'])assert.ok(fs.statSync(path.join(__dirname,'..','random-events','images',mode,art.art)).size>1000,art.art);
+ const elements={};const $=id=>elements[id]??={classList:{toggle(){}},dataset:{},hidden:false};
+ let saves=0;const scope=vm.createContext({state:s,FSGSupplyAgreements:A,$,findTracked:()=>null,renderTracker(){scope.renderBannerCompletion()},persist(){saves++},renderMobileProgress(){},renderMobileChecklist(){},renderCalendarPrompt(){},ongoingOpen:false,dashboardOpen:''});
+ const gen=read('random-events/generator.js');vm.runInContext(gen.slice(gen.indexOf('function renderBannerCompletion(){'),gen.indexOf('function displayDuration(')),scope);
+ scope.renderBannerCompletion();assert.equal(elements.bannerComplete.hidden,false);assert.equal(elements.bannerDecline.hidden,false);
+ const click=elements.bannerComplete.onclick;click();assert.equal(A.status(s,o.id),'accepted');assert.equal(A.active(A.book(s)).length,1);assert.equal(elements.bannerDecline.hidden,true);click();assert.equal(saves,1);
+ tick(s,0,11);const next=offer(s);s.current=A.eventCard(next,s.calendar);scope.renderBannerCompletion();elements.bannerDecline.onclick();assert.equal(A.status(s,next.id),'closed');assert.equal(A.active(A.book(s)).length,1);
+});
+test('finished unpaid bonuses stay visible in progress until settled and retain history',()=>{
+ const s=make(),o=offer(s);A.accept(s,o.id);
+ for(let m=10;m<=12;m++){tick(s,Math.floor(m/12),m%12);assert.ok(A.deliver(s,o.id,m));}
+ assert.equal(A.active(A.book(s)).length,0);assert.equal(A.visibleProgress(s).length,1);
+ for(let m=10;m<=12;m++)assert.ok(A.recordPayment(s,o.id,m));
+ assert.ok(A.recordPayment(s,o.id,'completion'));assert.equal(A.visibleProgress(s).length,0);assert.equal(s.supplyAgreements.records.length,1);
+});
+test('normal generator selects the agreement in a photographic event batch, not a required action',()=>{
+ const s=make({active:[],periodEvents:[],monthSeen:{},monthGenerated:{},frequency:'manual',minEvents:1,maxEvents:1,used:[]});
+ const gen=read('random-events/generator.js'),scope=vm.createContext({state:s,FSGSupplyAgreements:A,FSGFarmSetup:S,Math:Object.assign(Object.create(Math),{random:()=>0}),$:()=>({}),eligible:()=>[],markSeen:e=>{s.monthSeen['0-10']=[e.id]},recordWeatherIncident(){},instantiate:e=>A.eventCard(A.offer(s,S,()=>0),s.calendar),showEvent:v=>{s.current=v},persist(){},renderTracker(){},renderSchedule(){},syncCleanLayout(){},monthKey:()=> '0-10',ongoingOpen:false,calendarPromptType:null});
+ vm.runInContext(gen.slice(gen.indexOf('function autoTrack(v){'),gen.indexOf('// Weather compatibility:')),scope);
+ vm.runInContext(gen.slice(gen.indexOf('function generate(){'),gen.indexOf("$('generate').onclick")),scope);
+ assert.equal(scope.generate(),true);assert.equal(s.periodEvents.length,1);assert.equal(s.current.supplyOfferId,'supply-10');assert.ok(s.current.supplyArtwork);assert.equal(s.active.length,0);
+ assert.equal(scope.generate(),undefined);assert.equal(s.periodEvents.length,1);
+ assert.ok(A.accept(s,s.current.supplyOfferId));assert.equal(A.active(A.book(s)).length,1);assert.equal(s.active.length,0);
 });

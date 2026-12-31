@@ -24,25 +24,31 @@ window.FSGSupplyAgreements = (() => {
     for(const r of active(b))for(const d of r.deliveries)if(d.status==='due'&&d.month<b.highWater){d.status='missed';changed=true;}
     return changed;
   }
-  function offer(state,setup,random=Math.random){
-    sync(state);const now=month(state.calendar);
-    if(!state.tracking||now===null||!state.selected?.includes(6)||state.eventPool==='custom')return null;
-    const b=book(state);if(now!==b.highWater||active(b).length>=MAX_ACTIVE)return null;
-    if(b.offer)return b.offer;
-    if(b.lastOfferMonth!==null&&b.lastOfferMonth>=now)return null;
-    const candidates=[];
+  function candidates(state,setup){
+    const now=month(state.calendar),b=state.supplyAgreements||{records:[],offer:null,lastOfferMonth:null,highWater:null};
+    if(!state.tracking||now===null||!state.selected?.includes(6)||state.eventPool==='custom'||now<(b.highWater??now)||active(b).length>=MAX_ACTIVE)return [];
+    if(b.offer?.month===now)return [{existing:b.offer}];
+    if(b.lastOfferMonth!==null&&b.lastOfferMonth>=now)return [];
+    const result=[];
     for(const spec of catalogue){
       const options=state.neighbourMode==='realistic'?setup.suitableNeighbours({c:6,neighbourNeed:spec.need},state):[null];
       for(const n of options){
         if(active(b).some(a=>a.key===spec.key&&a.farm===(n?.name||'a neighbouring farm')))continue;
-        candidates.push({spec,n});
+        result.push({spec,n});
       }
     }
-    if(!candidates.length)return null;
-    const {spec,n}=candidates[Math.min(candidates.length-1,Math.floor(random()*candidates.length))];
+    return result;
+  }
+  function offer(state,setup,random=Math.random){
+    sync(state);const now=month(state.calendar),b=book(state);
+    const options=candidates(state,setup);
+    if(!options.length)return null;
+    if(options[0].existing)return options[0].existing;
+    const candidatesList=options;
+    const {spec,n}=candidatesList[Math.min(candidatesList.length-1,Math.floor(random()*candidatesList.length))];
     const months=3+Math.min(3,Math.floor(random()*4));
     b.lastOfferMonth=now;
-    b.offer={...spec,id:'supply-'+now,month:now,months,farm:n?.name||'a neighbouring farm',farmer:n?.farmer||'',point:n?.deliveryPoint||'a suitable local selling point',location:n?.location||'',picture:n?.picture||''};
+    b.offer={...spec,id:'supply-'+now,month:now,months,farm:n?.name||'a neighbouring farm',farmer:n?.farmer||'',point:n?.deliveryPoint||'a suitable local selling point',location:n?.location||'',picture:n?.picture||'',type:n?.type||''};
     return b.offer;
   }
   function accept(state,id){
@@ -51,7 +57,7 @@ window.FSGSupplyAgreements = (() => {
     b.records.push({...o,deliveries:Array.from({length:o.months},(_,i)=>({month:now+i,status:'due',paid:false})),completionPaid:false});
     b.offer=null;return true;
   }
-  function decline(state,id){const b=book(state);if(b.offer?.id!==id)return false;b.offer=null;return true;}
+  function decline(state,id){sync(state);const b=book(state);if(pending(state)?.id!==id)return false;b.offer=null;return true;}
   function deliver(state,id,due){
     sync(state);const b=book(state),now=month(state.calendar),r=b.records.find(x=>x.id===id),d=r?.deliveries.find(x=>x.month===due);
     if(!state.tracking||now!==b.highWater||due!==now||d?.status!=='due')return false;
@@ -63,39 +69,43 @@ window.FSGSupplyAgreements = (() => {
     if(due==='completion'){if(!qualifies(r)||r.completionPaid)return false;r.completionPaid=true;return true;}
     const d=r.deliveries.find(x=>x.month===due);if(d?.status!=='delivered'||d.paid)return false;d.paid=true;return true;
   }
-  function render(state,setup,root,save,money){
-    if(!root)return;
-    let changed=sync(state);const b=state.supplyAgreements;
-    root.hidden=!state.tracking||month(state.calendar)===null||(!state.selected?.includes(6)&&!b?.offer&&!b?.records.length);
-    if(root.hidden){if(changed)save();return;}
-    const prior=b?.offer;const o=offer(state,setup);if(o&&o!==prior)changed=true;
-    if(changed)save();
-    const data=book(state),running=active(data),history=data.records.filter(r=>!running.includes(r));
-    root.querySelector('summary').textContent='Supply Agreements · '+running.length+'/2 active'+(data.offer?' · New offer':'');
-    const body=root.querySelector('.supply-body');body.replaceChildren();
+  const eventId='regular-supply-agreement';
+  const canOffer=(state,setup)=>candidates(state,setup).length>0;
+  const pending=state=>{const o=state.supplyAgreements?.offer;return state.tracking&&o?.month===month(state.calendar)&&o.month>= (state.supplyAgreements?.highWater??o.month)?o:null;};
+  const status=(state,id)=>state.supplyAgreements?.records.some(r=>r.id===id)?'accepted':pending(state)?.id===id?'pending':'closed';
+  function eventCard(a,calendar){
+    const farm=a.farm==='a neighbouring farm'?'A neighbouring farmer':(a.farmer?a.farmer+' at ':'')+a.farm;
+    const destination=a.farm==='a neighbouring farm'?a.point:a.farm+' ('+a.point+(a.location?' — farm location: '+a.location:'')+')';
+    return {id:a.id,eventId,title:a.title,category:6,supplyOfferId:a.id,supplyArtwork:a.art,
+      description:farm+' is looking for a regular supply of '+a.need.toLowerCase()+'.\n\nOPPORTUNITY: Deliver '+a.quantity+' each month for '+a.months+' months to '+destination+'. Monthly bonus £'+a.bonus.toLocaleString('en-GB')+'; completion bonus £'+a.completion.toLocaleString('en-GB')+'. Keep the sale proceeds.',
+      neighbour:a.farm==='a neighbouring farm'?null:{name:a.farm,farmer:a.farmer,deliveryPoint:a.point,location:a.location,picture:a.picture,type:a.type},
+      eventType:'supply-offer',completed:false,total:0,remaining:0,created:calendar?{...calendar}:null};
+  }
+  const unpaid=r=>r.deliveries.some(d=>d.status==='delivered'&&!d.paid)||(qualifies(r)&&!r.completionPaid);
+  const visibleProgress=state=>state.supplyAgreements?.records.filter(r=>r.deliveries.some(d=>d.status==='due')||unpaid(r))||[];
+  function renderProgress(state,root,save,money,history=false){
+    if(!root||!state.tracking||!state.supplyAgreements)return;
+    const data=book(state),running=active(data),records=history?data.records.filter(r=>!running.includes(r)):visibleProgress(state);
+    if(!records.length)return;
     const node=(tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text||'';if(cls)e.className=cls;return e;};
     const label=m=>new Intl.DateTimeFormat('en-GB',{month:'long',timeZone:'UTC'}).format(new Date(Date.UTC(2000,m%12,1)))+' · Year '+(Math.floor(m/12)+1);
-    const button=(title,fn)=>{const btn=node('button',title,'fsg-dash-done');btn.type='button';btn.onclick=()=>{if(fn()){save();render(state,setup,root,save,money);}};return btn;};
-    const photo=(a)=>{const img=document.createElement('img');img.src='images/'+a.art;img.alt=a.title+' farming scene';img.loading='lazy';img.style.cssText='width:100%;max-height:180px;object-fit:cover;border-radius:6px';return img;};
-    const card=(a)=>{const div=node('article','','fsg-dash-row');div.append(photo(a),node('strong',a.title),node('p',(a.farmer?a.farmer+' at ':'')+a.farm+' · '+a.point+(a.location?' · Farm location: '+a.location:'')),node('p',a.quantity+' each month for '+a.months+' months. Keep normal sale proceeds; monthly bonus '+money(a.bonus)+' and all-on-time completion bonus '+money(a.completion)+'.'));if(a.farm!=='a neighbouring farm'){const portrait=document.createElement('img');portrait.src=setup.neighbourPicture(state.neighbours?.find(x=>x.name===a.farm)||{picture:a.picture},window.matchMedia('(max-width: 760px) and (pointer: coarse)').matches);portrait.alt=a.farm;portrait.loading='lazy';portrait.style.cssText='width:88px;height:62px;object-fit:cover;border-radius:5px';div.append(portrait);}return div;};
-    body.append(node('p','Use your own goods or buy them from a merchant or neighbour. Sell at a compatible point. Only the bonus is transferred through your Payment Farm; this website does not move game money.'));
-    if(data.offer){const a=data.offer,div=card(a);div.append(node('small','Starts this month · '+label(a.month)),button('Accept agreement',()=>accept(state,a.id)),button('Decline',()=>decline(state,a.id)));body.append(div);}
-    else if(running.length<MAX_ACTIVE)body.append(node('p','No further offer currently available. A new offer may appear next month if Contracts & Neighbours is selected.'));
+    const button=(title,fn)=>{const btn=node('button',title,'fsg-dash-done');btn.type='button';btn.onclick=()=>{if(fn())save();};return btn;};
+    const card=a=>{const div=node('article','','fsg-dash-row');div.append(node('strong',a.title),node('p',(a.farmer?a.farmer+' at ':'')+a.farm+' · '+a.point+(a.location?' · Farm location: '+a.location:'')),node('p',a.quantity+' each month for '+a.months+' months. Monthly bonus '+money(a.bonus)+'; completion bonus '+money(a.completion)+'.'));return div;};
     const today=month(state.calendar);
     const draw=(r,container)=>{const div=card(r);const count=r.deliveries.filter(d=>d.status==='delivered').length;
       div.append(node('small',count+' of '+r.months+' deliveries completed'));
       for(const d of r.deliveries){
         const row=node('div','','fsg-dash-row');row.append(node('strong',label(d.month)+' — '+(d.status==='due'?(d.month===today?'Due now':'Upcoming'):d.status==='missed'?'Missed':'Delivered')));
         if(d.status==='due'&&d.month===today&&today===data.highWater)row.append(button('Record delivery',()=>confirm('Confirm the full delivery has been sold at the in-game selling point?')&&deliver(state,r.id,d.month)));
-        if(d.status==='delivered'){row.append(node('small',d.paid?'Bonus recorded: '+money(r.bonus):'Bonus to transfer: '+money(r.bonus)));if(!d.paid)row.append(button('Record bonus paid',()=>confirm('Have you already transferred '+money(r.bonus)+' from the Payment Farm exactly once?')&&recordPayment(state,r.id,d.month)));}
+        if(d.status==='delivered'){row.append(node('small',d.paid?'Bonus recorded: '+money(r.bonus):'Bonus to transfer: '+money(r.bonus)));if(!d.paid)row.append(button('Record bonus paid',()=>confirm('Have you received the '+money(r.bonus)+' bonus exactly once?')&&recordPayment(state,r.id,d.month)));}
         div.append(row);
       }
-      if(qualifies(r)){div.append(node('small',r.completionPaid?'Completion bonus recorded: '+money(r.completion):'Completion bonus to transfer: '+money(r.completion)));if(!r.completionPaid)div.append(button('Record completion bonus paid',()=>confirm('Have you already transferred '+money(r.completion)+' from the Payment Farm exactly once?')&&recordPayment(state,r.id,'completion')));}
+      if(qualifies(r)){div.append(node('small',r.completionPaid?'Completion bonus recorded: '+money(r.completion):'Completion bonus to transfer: '+money(r.completion)));if(!r.completionPaid)div.append(button('Record completion bonus paid',()=>confirm('Have you received the '+money(r.completion)+' completion bonus exactly once?')&&recordPayment(state,r.id,'completion')));}
       else if(r.deliveries.some(d=>d.status==='missed'))div.append(node('small','Completion bonus forfeited due to a missed delivery.'));
       container.append(div);
     };
-    running.forEach(r=>draw(r,body));
-    if(history.length){const h=node('details');h.append(node('summary','Agreement History ('+history.length+')'));history.slice().reverse().forEach(r=>draw(r,h));body.append(h);}
+    const section=node('section');section.append(node('h3',history?'Completed supply agreements':'Regular supply agreements'));
+    records.slice().reverse().forEach(r=>draw(r,section));root.append(section);
   }
-  return {catalogue,month,book,active,sync,offer,accept,decline,deliver,recordPayment,qualifies,render};
+  return {catalogue,month,book,active,sync,offer,accept,decline,deliver,recordPayment,qualifies,canOffer,pending,status,eventCard,eventId,visibleProgress,renderProgress};
 })();

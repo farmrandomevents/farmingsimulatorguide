@@ -201,6 +201,16 @@ window.FSGFarmSetup = (() => {
   }
   // Old saved cards retain their exact stored text. Strip only the boilerplate
   // that the previous release appended, when rendering that existing text.
+  function conciseEventText(value){
+    return String(value).replace(/Pay (£[\d,]+) from your farm to the Payment Farm as a donation\./g,'Donate $1 to the appeal.')
+      .replace(/Pay (£[\d,]+) from your farm to the Payment Farm as a contribution to the repairs\./g,'Contribute $1 towards the repairs.')
+      .replace(/Pay (£[\d,]+) from your farm to the Payment Farm to cover the voucher\./g,'Donate $1 towards the village fête raffle.')
+      .replace(/Pay the full sale proceeds to the Payment Farm as (?:the|a) donation\./g,'Donate the sale proceeds.')
+      .replace(/ If you play without a Payment Farm, record the amount as a roleplay expense instead\./g,'')
+      .replace(/ No additional produce delivery is required\./g,'')
+      .replace(/ If charged, reimburse only the actual purchase cost once through the Payment Farm\./g,'')
+      .replace(/at the installed buying (?:facility|silo)’s discounted rate/g,'at the discounted rate');
+  }
   function conciseNeighbourText(value, currentContract=false) {
     return String(value).replace(/ Keep the normal in-game sale proceeds for your own goods\. Do not add the sale value manually a second time\. If you purchased goods specially for the job, deduct that cost when checking whether the delivery is worthwhile\./g,'')
       .replace(/ Keep the in-game sale proceeds; do not also add a haulage fee\. If you bought these goods, recover only any purchase-cost shortfall not covered by the sale\. If the delivery generates no sale payment, recover any purchase cost and take a (£[\d,]+|£\{amount\}) haulage fee instead\./g,currentContract?' Receive a $1 haulage bonus.':' Haulage fee: $1 if the delivery is unpaid.')
@@ -329,6 +339,6 @@ window.FSGFarmSetup = (() => {
 
   const load = () => normalize(read(key) ?? read(legacyKey));
   const save = setup => localStorage.setItem(key, JSON.stringify(normalize(setup)));
-  return { maxNeighbours, canAddNeighbour, nextNeighbourPicture, neighbourProfiles, availableNeighbourProfiles, nextNeighbourProfile, newNeighbourProfile, neighbourSnapshot, neighbourTypes, neighbourGoods, neighbourDefaults, neighbourPictures, neighbourPicture, validNeighbourPhoto, maxNeighbourPhoto, maxNeighbourPhotos, conciseNeighbourText, normalizeNeighbours, suitableNeighbours, neighbourEventEligible, neighbourEventVariant, months, frequencies, readPlaySettings, updatePlaySettings, eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
+  return { maxNeighbours, canAddNeighbour, nextNeighbourPicture, neighbourProfiles, availableNeighbourProfiles, nextNeighbourProfile, newNeighbourProfile, neighbourSnapshot, neighbourTypes, neighbourGoods, neighbourDefaults, neighbourPictures, neighbourPicture, validNeighbourPhoto, maxNeighbourPhoto, maxNeighbourPhotos, conciseNeighbourText, conciseEventText, normalizeNeighbours, suitableNeighbours, neighbourEventEligible, neighbourEventVariant, months, frequencies, readPlaySettings, updatePlaySettings, eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
 })();
 
