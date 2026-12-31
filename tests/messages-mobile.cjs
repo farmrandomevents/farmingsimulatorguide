@@ -25,9 +25,20 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
  await page.getByRole('button',{name:/Arthur · Oakridge Farm/}).click();
  await page.getByRole('button',{name:'Could you improve the bonus?'}).click();await page.getByRole('button',{name:'Accept agreement'}).click();
  await page.getByText('First delivery is due this month.',{exact:false}).waitFor();
+ await page.getByRole('button',{name:'Archive',exact:true}).click();
+ await page.getByRole('button',{name:'Archived',exact:true}).click();
+ await page.getByRole('button',{name:/Arthur · Oakridge Farm/}).click();
+ await page.getByRole('button',{name:'Unarchive',exact:true}).click();
+ await page.getByRole('button',{name:'Inbox',exact:true}).click();
  await page.getByRole('button',{name:'In progress',exact:true}).click();await page.getByRole('button',{name:'Record delivery',exact:true}).click();
  await page.getByRole('button',{name:'Record bonus paid',exact:true}).click();await page.getByText('Bonus recorded:',{exact:false}).waitFor();
  await page.getByRole('button',{name:'Advance month',exact:false}).click();await page.getByText('April · Year 1',{exact:true}).waitFor();
+ await page.getByRole('button',{name:'Messages',exact:true}).click();
+ await page.getByText(/just a reminder/).waitFor();
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.setViewportSize({width:1100,height:800});
+ await page.getByRole('button',{name:/Arthur · Oakridge Farm/}).first().click();
+ assert.ok(await page.locator('#inbox').isVisible());assert.ok(await page.locator('#conversation').isVisible());
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  assert.deepEqual(errors,[]);console.log('PASS mobile 360px: denied/authorised login, copy, negotiation, acceptance, delivery/payment, month, no overflow');
  }finally{await browser.close();server.close();}
