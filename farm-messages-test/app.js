@@ -4,7 +4,7 @@
   const status=m=>$('status').textContent=m;
   const table='fsg_messages_test';
   const client=window.supabase?.createClient('https://cuioopkcmhvkwwheeikv.supabase.co','sb_publishable_d4l29QfLiltyRpNbC-CQRg_vtq0ZM6q',{auth:{storageKey:'fsg-messages-test-auth'}});
-  let user=null,row=null,state=null,openId=null,busy=false,section='inbox';
+  let user=null,row=null,state=null,openId=null,busy=false,section='inbox',archived=false;
   const months=window.FSGFarmSetup.months;
   months.forEach((m,i)=>$('start-month').add(new Option(m,i)));$('start-month').value='2';
   function node(tag,txt,cls){const n=document.createElement(tag);n.textContent=txt;if(cls)n.className=cls;return n;}
@@ -43,34 +43,49 @@
     let farm=null;lock(true);
     try{if(id){const {data,error}=await client.from('fsg_saved_farms').select('name,setup').eq('id',id).maybeSingle();if(error||!data)throw Error('Could not copy that farm.');farm=data;}}
     catch(error){status(error.message);lock(false);return;}lock(false);
-    openId=null;section='inbox';await save(()=>E.create(farm,month,year));
+    openId=null;section='inbox';archived=false;await save(()=>E.create(farm,month,year));
   };
   $('cancel-reset').onclick=()=>render();
   $('restart').onclick=()=>setupScreen();
-  $('advance').onclick=()=>{if(!state||busy)return;if(confirm('Advance one in-game month? Unfinished deliveries for this month will be marked missed.'))save(s=>E.advance(s));};
-  $('show-inbox').onclick=()=>{section='inbox';render();};$('show-progress').onclick=()=>{section='progress';render();};$('back').onclick=()=>{openId=null;render();};
+  $('advance').onclick=()=>{if(!state||busy)return;if(confirm('Advance one in-game month? Unfinished deliveries for this month will be marked missed.')){section='inbox';openId=null;archived=false;save(s=>E.advance(s));}};
+  $('show-inbox').onclick=()=>{section='inbox';openId=null;render();};$('show-progress').onclick=()=>{section='progress';render();};$('back').onclick=()=>{openId=null;render();};
+  $('active-chats').onclick=()=>{archived=false;openId=null;render();};
+  $('archived-chats').onclick=()=>{archived=true;openId=null;render();};
+  $('archive-thread').onclick=()=>{const id=openId;save(s=>{if(!E.archive(s,id,!archived))return null;openId=null;return s;});};
+  const initials=t=>t.farmer.split(' ').map(x=>x[0]).slice(0,2).join('');
+  const labelMonth=m=>months[m%12]+' · Year '+(Math.floor(m/12)+1);
   function render(){
     if(!state||!row)return;
     $('setup').hidden=true;$('game').hidden=false;$('farm-name').textContent=state.farmName;$('calendar').textContent=E.date(state);
     $('show-inbox').setAttribute('aria-pressed',String(section==='inbox'));$('show-progress').setAttribute('aria-pressed',String(section==='progress'));
     $('progress').hidden=section!=='progress';$('inbox').hidden=section!=='inbox';$('conversation').hidden=section!=='inbox'||!openId;
-    $('threads').replaceChildren();const sorted=[...state.threads].reverse();
-    if(!sorted.length)$('threads').append(node('p','No new messages this month.'));
+    $('active-chats').setAttribute('aria-pressed',String(!archived));$('archived-chats').setAttribute('aria-pressed',String(archived));
+    $('unread-count').textContent=String(E.inbox(state).filter(t=>t.unread).length||'');
+    $('threads').replaceChildren();const sorted=E.inbox(state,archived);
+    if(!sorted.length)$('threads').append(node('p',archived?'No archived chats.':'No messages in your inbox.'));
     for(const t of sorted){
       const b=button('',()=>{openId=t.id;if(t.unread)save(s=>{s.threads.find(x=>x.id===t.id).unread=false;return s;});else render();});
-      b.className='thread'+(t.unread?' unread':'');const avatar=node('span',t.farmer.split(' ').map(x=>x[0]).slice(0,2).join(''),'avatar'),details=node('span','');
-      details.append(node('strong',t.farmer+' · '+t.name),node('small',t.topic+' — '+t.messages.at(-1).text));b.append(avatar,details);$('threads').append(b);
+      b.className='thread'+(t.unread?' unread':'');const avatar=node('span',initials(t),'avatar'),details=node('span','');
+      details.append(node('strong',t.farmer+' · '+t.name),node('small',t.messages.at(-1).text));const meta=node('span','','thread-meta');meta.append(node('small',months[t.messages.at(-1).month%12].slice(0,3)),node('span',t.unread?'●':E.options(state,t).length?'Reply':'','thread-indicator'));b.append(avatar,details,meta);$('threads').append(b);
     }
     const t=state.threads.find(t=>t.id===openId);
     if(t&&section==='inbox'){
-      $('sender').textContent=t.farmer+' · '+t.name;$('topic').textContent=t.topic;$('chat').replaceChildren();$('replies').replaceChildren();
-      for(const m of t.messages){const b=node('div',m.text,'bubble '+m.from);b.append(node('small',months[m.month%12]+' · Year '+(Math.floor(m.month/12)+1)));$('chat').append(b);}
-      for(const [i,option] of E.options(state,t).entries())$('replies').append(button(option,()=>save(s=>E.reply(s,t.id,i)?s:null)));
-      if(!E.options(state,t).length)$('replies').append(node('p','No reply needed.'));
+      $('sender').textContent=t.farmer;$('sender-avatar').textContent=initials(t);$('topic').textContent=t.name+' · '+t.topic;
+      $('archive-thread').hidden=E.options(state,t).length>0;$('archive-thread').textContent=t.archived?'Unarchive':'Archive';
+      $('chat').replaceChildren();$('replies').replaceChildren();$('conversation-details').replaceChildren();
+      let lastMonth=null;for(const m of t.messages){if(m.month!==lastMonth){$('chat').append(node('div',labelMonth(m.month),'date-chip'));lastMonth=m.month;}const b=node('div',m.text,'bubble '+m.from);$('chat').append(b);}
+      const offer=t.kind==='supply'&&A.pending(state)?.id===t.offerId?A.pending(state):null;
+      if(offer){const details=node('div','','offer-summary');details.append(node('strong','Proposed agreement'),node('p',offer.quantity+' monthly · '+offer.months+' months'),node('small',offer.farm+' · '+offer.point),node('p','£'+offer.bonus.toLocaleString('en-GB')+' per delivery · £'+offer.completion.toLocaleString('en-GB')+' on completion'));$('conversation-details').append(details);}
+      if(t.storyId==='straw'||t.storyId==='slurry')$('conversation-details').append(node('p',t.storyId==='straw'?'Collection: use a suitable neighbour buying facility; pay its actual rate.':'Collection: use a suitable neighbour buying facility. If charged, recover only the actual cost once.','chat-note'));
+      const task=state.tasks.find(x=>x.threadId===t.id&&x.status==='due');if(task){const details=node('div','','offer-summary');details.append(node('strong','In progress'),node('p',task.goods),node('small',task.restriction?'Roleplay only · choose your own affected field':task.farm+' · '+task.point));details.append(button('View in progress',()=>{section='progress';render();}));$('conversation-details').append(details);}
+      if(t.kind==='supply'&&A.book(state).records.some(a=>a.id===t.offerId))$('conversation-details').append(button('View agreement in progress',()=>{section='progress';render();}));
+      for(const [i,option] of E.options(state,t).entries())$('replies').append(button(option,()=>save(s=>{if(!E.reply(s,t.id,i))return null;s.threads.find(x=>x.id===t.id).unread=false;return s;})));
+      if(!E.options(state,t).length)$('replies').append(node('p','No reply needed.','muted'));
+      $('chat').scrollTop=$('chat').scrollHeight;
     }
     $('tasks').replaceChildren();for(const task of state.tasks){
-      const div=node('div','','task');div.append(node('strong',task.goods),node('p',task.farm+' · '+task.point+' · '+task.status+(task.bonus?' · £'+task.bonus+' bonus':'')));
-      if(task.status==='due')div.append(button('Record completed',()=>save(s=>E.completeTask(s,task.id)?s:null)));
+      const div=node('div','','task');div.append(node('strong',task.goods),node('p',task.farm+' · '+task.point+' · '+(task.status==='expired'?'Month ended':task.status)+(task.bonus?' · £'+task.bonus+' bonus':'')));
+      if(task.status==='due')div.append(button(task.restriction?'Record restriction observed':'Record completed',()=>save(s=>E.completeTask(s,task.id)?s:null)));
       if(task.status==='delivered'&&task.bonus&&!task.paid)div.append(button('Record bonus paid',()=>save(s=>E.payTask(s,task.id)?s:null)));
       if(task.paid)div.append(node('p','Bonus recorded.'));$('tasks').append(div);
     }
