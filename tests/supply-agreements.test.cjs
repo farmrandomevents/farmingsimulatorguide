@@ -48,7 +48,7 @@ test('neighbour purchases use actual facility price and free supplies reimburse 
 });
 test('full game loads module and new category data with cache, handbook explains gameplay and both versions',()=>{
  const html=read('random-events/index.html'),worker=read('random-events/service-worker.js'),gen=read('random-events/generator.js'),manual=read('farm-events-handbook.html');
- assert.doesNotMatch(html,/id="supplyAgreements"/);assert.match(html,/id="bannerDecline"/);assert.match(html,/supply-agreements\.js\?v=2/);assert.match(worker,/supply-agreements\.js\?v=2/);assert.match(gen,/FSGSupplyAgreements\.renderProgress\(state/);assert.match(gen,/chosen.push\(\{id:FSGSupplyAgreements.eventId,c:6\}\)/);
+ assert.doesNotMatch(html,/id="supplyAgreements"/);assert.match(html,/id="bannerDecline"/);assert.match(html,/supply-agreements\.js\?v=3/);assert.match(worker,/supply-agreements\.js\?v=3/);assert.match(gen,/FSGSupplyAgreements\.renderProgress\(state/);assert.match(gen,/chosen.push\(\{id:FSGSupplyAgreements.eventId,c:6\}\)/);
  assert.match(manual,/Farming Simulator 22 or 25/);assert.match(manual,/actual discounted price/);assert.match(manual,/completion bonus/);
  assert.match(gen,/const \{customEvents, eventPool, neighbours, neighbourMode, \.\.\.progress\}=state/);
 });
@@ -92,10 +92,32 @@ test('finished unpaid bonuses stay visible in progress until settled and retain 
 });
 test('normal generator selects the agreement in a photographic event batch, not a required action',()=>{
  const s=make({active:[],periodEvents:[],monthSeen:{},monthGenerated:{},frequency:'manual',minEvents:1,maxEvents:1,used:[]});
- const gen=read('random-events/generator.js'),scope=vm.createContext({state:s,FSGSupplyAgreements:A,FSGFarmSetup:S,Math:Object.assign(Object.create(Math),{random:()=>0}),$:()=>({}),eligible:()=>[],markSeen:e=>{s.monthSeen['0-10']=[e.id]},recordWeatherIncident(){},instantiate:e=>A.eventCard(A.offer(s,S,()=>0),s.calendar),showEvent:v=>{s.current=v},persist(){},renderTracker(){},renderSchedule(){},syncCleanLayout(){},monthKey:()=> '0-10',ongoingOpen:false,calendarPromptType:null});
+ const gen=read('random-events/generator.js'),scope=vm.createContext({state:s,FSGSupplyAgreements:A,FSGFarmSetup:S,Math:Object.assign(Object.create(Math),{random:()=>.999}),$:()=>({}),eligible:()=>[],markSeen:e=>{s.monthSeen['0-10']=[e.id]},recordWeatherIncident(){},instantiate:e=>A.eventCard(A.offer(s,S,()=>0),s.calendar),showEvent:v=>{s.current=v},persist(){},renderTracker(){},renderSchedule(){},syncCleanLayout(){},monthKey:()=> '0-10',ongoingOpen:false,calendarPromptType:null});
  vm.runInContext(gen.slice(gen.indexOf('function autoTrack(v){'),gen.indexOf('// Weather compatibility:')),scope);
  vm.runInContext(gen.slice(gen.indexOf('function generate(){'),gen.indexOf("$('generate').onclick")),scope);
- assert.equal(scope.generate(),true);assert.equal(s.periodEvents.length,1);assert.equal(s.current.supplyOfferId,'supply-10');assert.ok(s.current.supplyArtwork);assert.equal(s.active.length,0);
+ assert.equal(scope.generate(),true);assert.equal(s.periodEvents.length,1);assert.equal(s.current.supplyOfferId,'supply-10');assert.equal(s.current.title,'Regular Supply Agreement – Hay');assert.equal(s.supplyAgreements.introPresented,true);assert.ok(s.current.supplyArtwork);assert.equal(s.active.length,0);
  assert.equal(scope.generate(),undefined);assert.equal(s.periodEvents.length,1);
  assert.ok(A.accept(s,s.current.supplyOfferId));assert.equal(A.active(A.book(s)).length,1);assert.equal(s.active.length,0);
+});
+
+test('first introduction guaranteed at high random value, subsequent offers remain random after reload',()=>{
+ let s=make({selected:[0,3,6,9]});assert.equal(A.shouldOffer(s,S,()=>.999),true);assert.equal(s.supplyAgreements,undefined);
+ const o=offer(s);A.markPresented(s);assert.equal(A.eventCard(o,s.calendar).title,'Regular Supply Agreement – Hay');
+ assert.equal(A.decline(s,o.id),true);assert.equal(A.shouldOffer(s,S,()=>0),false);
+ s=round(s);tick(s,0,11);assert.equal(A.shouldOffer(s,S,()=>.999),false);assert.equal(A.shouldOffer(s,S,()=>.29),true);
+ s.selected=[6];assert.equal(A.shouldOffer(s,S,()=>.49),true);assert.equal(A.shouldOffer(s,S,()=>.5),false);
+});
+test('intro respects category, no calendar, custom mode, matching neighbours, same-month and active-contract limits',()=>{
+ for(const s of [make({tracking:false}),make({calendar:null}),make({selected:[9]}),make({eventPool:'custom'}),make({neighbourMode:'realistic',neighbours:[{name:'Arable Farm',type:'arable'}]})])assert.equal(A.shouldOffer(s,S,()=>0),false);
+ const s=make({neighbourMode:'realistic',neighbours:[{name:'Arable Farm',type:'arable'}]});
+ assert.match(A.introductionHint(s,S),/No named neighbour/);s.neighbours.push({name:'Dairy Farm',type:'dairy'});
+ assert.equal(A.shouldOffer(s,S,()=>.999),true);assert.equal(A.introductionHint(s,S),'');
+ const a=offer(s);assert.ok(A.accept(s,a.id));tick(s,0,11);const b=offer(s);assert.ok(A.accept(s,b.id));tick(s,1,0);
+ assert.equal(A.shouldOffer(s,S,()=>0),false);
+});
+test('old saved records with no intro marker retain agreement and payment records',()=>{
+ const s=make(),a=offer(s);A.accept(s,a.id);A.deliver(s,a.id,10);A.recordPayment(s,a.id,10);
+ tick(s,0,11);const before=round(s.supplyAgreements.records);assert.equal(A.shouldOffer(s,S,()=>.999),true);
+ const o=offer(s);A.markPresented(s);assert.deepEqual(round(s.supplyAgreements.records),before);assert.ok(o);
+ assert.equal(A.recordPayment(s,a.id,10),false);
 });
