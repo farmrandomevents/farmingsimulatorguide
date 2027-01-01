@@ -342,7 +342,8 @@
     calendar: '../random-events/images/weather/early-frost.webp',
     eventSettings: '../random-events/images/weather/heavy-rain.webp',
     customEvents: '../random-events/images/community/farm-open-day.webp',
-    neighbours: '../random-events/images/contracts-neighbours/neighbour-bales.webp'
+    neighbours: '../random-events/images/contracts-neighbours/neighbour-bales.webp',
+    contractWork: '../random-events/images/contracts-neighbours/crop-delivery.webp'
   };
   const pictures = [
     ['home', 'Home Farm', '../assets/contact-farmyard.webp'],
@@ -660,14 +661,29 @@
       choices.append(fieldset);
       addSetupTab(key, key === 'dealershipPacks' ? 'Farm Profile & DLC' : key === 'machineryOwned' ? 'Other Machinery' : title, fieldset);
     }
+    const workPanel=document.createElement('fieldset'),workLegend=document.createElement('legend'),modeLabel=document.createElement('label'),modeSelect=document.createElement('select');
+    workPanel.className='farm-choices';workLegend.textContent='Contract Work';modeSelect.name='contractWorkMode';
+    for(const [value,title] of [['farm','Farm only — existing random events'],['mixed','Farm and contracting'],['contractor','Full-time contractor — no crops or livestock required']])modeSelect.add(new Option(title,value));
+    modeSelect.value=savedSetup.contractWorkMode;modeLabel.append('Career type ',modeSelect);
+    const note=document.createElement('p'),workOptions=document.createElement('div');
+    note.textContent='Choose the work you offer. In a full-time contractor career, only selected contract work and enabled custom contracts are drawn; existing farming settings are preserved but not required. In a mixed career, you can also look for contract work at any time.';
+    workOptions.className='farm-options';
+    for(const [key,title] of setup.contractServices){
+      const {label,input}=checkbox(title);input.name='contractServices';input.value=key;input.checked=savedSetup.contractServices.includes(key);workOptions.append(label);
+    }
+    const updateWork=()=>{workOptions.hidden=modeSelect.value==='farm';for(const button of tabs.children)if(['cropsOwned','animalsOwned'].includes(button.dataset.section))button.hidden=modeSelect.value==='contractor';};
+    modeSelect.onchange=()=>{updateWork();markDirty();};
+    workOptions.onchange=markDirty;
+    workPanel.append(workLegend,modeLabel,note,workOptions);choices.append(workPanel);addSetupTab('contractWork','Contract Work',workPanel);
     addSetupTab('tractors', 'Tractors', tractorOptions);
     addSetupTab('calendar', 'Calendar', calendarPanel);
     addSetupTab('eventSettings', 'Event Settings', eventPanel);
     addSetupTab('customEvents', 'Custom Events', customPanel);
     addSetupTab('neighbours', 'My Neighbours', neighbourPanel);
-    for (const key of ['cropsOwned','animalsOwned','tractors','machineryOwned','calendar','eventSettings','neighbours','customEvents','dealershipPacks']) {
+    for (const key of ['contractWork','cropsOwned','animalsOwned','tractors','machineryOwned','calendar','eventSettings','neighbours','customEvents','dealershipPacks']) {
       tabs.append(tabs.querySelector('[data-section="' + key + '"]'));
     }
+    updateWork();
     showSetupSection(params.get('section') === 'custom-events' ? 'customEvents' : params.get('section') === 'neighbours' ? 'neighbours' : null);
   }
 
@@ -832,7 +848,7 @@
       status.textContent = 'Add at least one neighbouring farm, or choose Casual mode.';
       return;
     }
-    const updated = { ...(activeFarm?.setup ?? {}), neighbourMode: neighbourMode.value, neighbours, farmPicture: pictureFor(data.get('farmPicture'), name)[0], customEvents, eventPool: customOnly.checked ? 'custom' : mixEvents.checked ? 'mixed' : 'built-in', tractorsOwned: tractors, filterMachinery: data.get('machineryFilter') === 'owned' };
+    const updated = { ...(activeFarm?.setup ?? {}), contractWorkMode:data.get('contractWorkMode'), contractServices:data.getAll('contractServices'), neighbourMode: neighbourMode.value, neighbours, farmPicture: pictureFor(data.get('farmPicture'), name)[0], customEvents, eventPool: customOnly.checked ? 'custom' : mixEvents.checked ? 'mixed' : 'built-in', tractorsOwned: tractors, filterMachinery: data.get('machineryFilter') === 'owned' };
     for (const [key] of groups) updated[key] = data.getAll(key);
     updated.machineryModels = Object.fromEntries(updated.machineryOwned.map(name => [
       name, data.get('machineryModel-' + name)
