@@ -26,10 +26,10 @@ test('all new offers vary quantities, scale rewards, retain accepted and pending
 });
 test('messages copies real neighbour configurations, never modifies original or production progress',()=>{
  const farm={name:'Testing',setup:{neighbours:[{name:'Oakridge Farm',farmer:'Arthur',type:'dairy',requires:['Hay'],deliveryPoint:'Hay barn'}]},progress:{active:[1]}};
- const before=round(farm),s=E.create(farm,2,1);assert.deepEqual(farm,before);assert.equal(s.neighbours[0].name,'Oakridge Farm');assert.equal(s.neighbours[0].deliveryPoint,'Hay barn');assert.equal(s.active,undefined);assert.equal(s.threads[0].kind,'supply');
+ const before=round(farm),s=E.create(farm,2,1,{rng:()=>0});assert.deepEqual(farm,before);assert.equal(s.neighbours[0].name,'Oakridge Farm');assert.equal(s.neighbours[0].deliveryPoint,'Hay barn');assert.equal(s.active,undefined);assert.equal(s.threads[0].kind,'supply');
 });
 test('negotiations happen once, accept persisted contract, monthly reminders and payments idempotent',()=>{
- let s=E.create(null),t=s.threads[0],o=A.pending(s),old=o.bonus;assert.ok(E.reply(s,t.id,1));assert.ok(o.bonus>=old);assert.equal(E.options(s,t).length,2);assert.ok(E.reply(s,t.id,0));assert.equal(E.reply(s,t.id,0),false);
+ let s=E.create(null,2,1,{rng:()=>0}),t=s.threads[0],o=A.pending(s),old=o.bonus;assert.ok(E.reply(s,t.id,1));assert.ok(o.bonus>=old);assert.equal(E.options(s,t).length,2);assert.ok(E.reply(s,t.id,0));assert.equal(E.reply(s,t.id,0),false);
  let a=A.book(s).records[0];assert.ok(A.deliver(s,a.id,E.abs(s)));assert.ok(A.recordPayment(s,a.id,E.abs(s)));assert.equal(A.recordPayment(s,a.id,E.abs(s)),false);
  s=round(s);E.advance(s);assert.ok(s.threads[0].messages.some(m=>m.text.includes('reminder')));assert.equal(A.recordPayment(s,a.id,a.month),false);
  E.advance(s);assert.equal(A.book(s).records[0].deliveries[1].status,'missed');
@@ -37,7 +37,7 @@ test('negotiations happen once, accept persisted contract, monthly reminders and
 test('15 branching story templates, seasonal messages, quiet months, persistent conversations',()=>{
  assert.equal(E.stories.length,15);let s=E.create(null,0,1),seen=new Set(),quiet=0;
  for(let i=0;i<36;i++){for(const t of s.threads){if(t.storyId){seen.add(t.storyId);const st=E.stories.find(x=>x.id===t.storyId);assert.ok(!st.season||st.season.includes(t.messages[0].month%12));}if(E.options(s,t).length)E.reply(s,t.id,E.options(s,t).length-1);}
- const before=s.threads.length;E.advance(s);if(s.threads.length===before)quiet++;s=round(s);}
+ const before=s.threads.length;E.advance(s,()=>((i*37)%100)/100);if(s.threads.length===before)quiet++;s=round(s);}
  assert.ok(seen.size>=9);assert.ok(quiet>0);assert.equal(s.calendar.year,3);
 });
 test('test permissions use allowlisted owned row, no client INSERT, no production mutations',()=>{
@@ -56,7 +56,7 @@ test('mobile-style UI handlers deny unauthorised accounts and allow private conv
  const client={auth:{getUser:async()=>({data:{user:signed?{id:'tester'}:null}}),signInWithPassword:async input=>{signed=true;denied=input.email==='deny@example.com';return{}},signOut:async()=>{signed=false;return{}}},
  from(table){let update,conditions={};const q={select(){return q},update(v){update=v;return q},eq(k,v){conditions[k]=v;return q},order(){return Promise.resolve({data:[{id:'test',name:'Testing'}]})},async maybeSingle(){if(table==='fsg_saved_farms')return{data:{name:'Testing',setup:{neighbours:[{name:'Oakridge Farm',farmer:'Arthur',type:'dairy',requires:['Hay'],deliveryPoint:'Hay barn'}]}}};if(denied)return{data:null};if(update){if(conditions.version!==db.version)return{data:null};db=round(update);}return{data:round(db)}}};return q;}};
  const w={supabase:{createClient:()=>client},matchMedia:()=>({matches:true})},context=vm.createContext({window:w,document,confirm:()=>true,Option:class extends Node{constructor(text,value){super('option',text);this.value=value;}},localStorage:{getItem:()=>null,setItem(){}},location:{reload(){}}});
- for(const f of ['random-events/farm-setup.js','random-events/supply-agreements.js','farm-messages-test/shared-rules.js','farm-messages-test/engine.js','farm-messages-test/phase.js','farm-messages-test/conversations.js'])vm.runInContext(read(f),context);w.FSGPhaseUI={render(){}};vm.runInContext(read('farm-messages-test/app.js'),context);
+ for(const f of ['random-events/farm-setup.js','random-events/supply-agreements.js','farm-messages-test/shared-rules.js','farm-messages-test/dialogue.js','farm-messages-test/engine.js','farm-messages-test/phase.js','farm-messages-test/conversations.js'])vm.runInContext(read(f),context);w.FSGPhaseUI={render(){}};vm.runInContext('Math.random=()=>0',context);vm.runInContext(read('farm-messages-test/app.js'),context);
  const event=email=>({preventDefault(){},target:{email:{value:email},password:{value:'mock'},reset(){}}});
  await $('login-form').onsubmit(event('deny@example.com'));assert.match($('status').textContent,/not been authorised/);assert.equal(db.state,null);
  await $('login-form').onsubmit(event('allow@example.com'));assert.equal($('setup').hidden,false);
@@ -70,7 +70,7 @@ test('mobile-style UI handlers deny unauthorised accounts and allow private conv
 });
 
 test('old saved chats sort by latest message, archived accepted agreements reopen for reminders',()=>{
- let s=E.create(null,2,1),t=s.threads[0],id=t.id;
+ let s=E.create(null,2,1,{rng:()=>0}),t=s.threads[0],id=t.id;
  assert.equal(E.archive(s,id),false);assert.ok(E.reply(s,id,0));assert.ok(E.archive(s,id));
  assert.equal(E.inbox(s).length,0);assert.equal(E.inbox(s,true)[0].id,id);
  s.threads.push({id:'older',messages:[{month:E.abs(s),text:'Hi'}],stage:'closed'});
@@ -80,7 +80,7 @@ test('old saved chats sort by latest message, archived accepted agreements reope
  assert.equal(E.archive(s,id),true);assert.equal(E.archive(s,id,false),true);
 });
 test('price counteroffers are short, do not repeat original request, do not duplicate commitments',()=>{
- const s=E.create(null),t=s.threads[0],o=A.pending(s);
+ const s=E.create(null,2,1,{rng:()=>0}),t=s.threads[0],o=A.pending(s);
  assert.ok(E.reply(s,t.id,1));const text=t.messages.at(-1).text;
  assert.match(text,/£/);assert.ok(!text.includes(o.quantity));assert.ok(text.length<120);
  assert.ok(E.reply(s,t.id,0));assert.equal(A.book(s).records.length,1);assert.equal(E.reply(s,t.id,0),false);
@@ -95,7 +95,7 @@ test('weather and crop warnings come from farmhand, restrictions are optional an
    if(story?.role==='farmhand'){assert.equal(t.farmer,'Farmhand');assert.equal(t.name,'Your farm');farms++;}
    if(E.options(s,t).length){if(['flood','pest'].includes(t.storyId)){assert.ok(E.reply(s,t.id,0));assert.ok(s.tasks.at(-1).restriction);restrictions++;}else E.reply(s,t.id,E.options(s,t).length-1);}
   }
-  E.advance(s);
+  E.advance(s,()=>((i*37)%100)/100);
  }
  assert.ok(farms>0);assert.ok(restrictions>0);
  assert.ok(s.tasks.filter(t=>t.restriction).every(t=>t.status==='expired'||t.status==='delivered'));

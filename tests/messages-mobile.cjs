@@ -7,7 +7,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
  await new Promise(r=>server.listen(0,'127.0.0.1',r));let browser;
  try{browser=await chromium.launch({...(process.env.CHROMIUM_EXECUTABLE?{executablePath:process.env.CHROMIUM_EXECUTABLE}:{}),headless:true,args:['--no-sandbox']});}catch(e){server.close();throw e;}
  try{
- const page=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true});page.on('dialog',d=>d.accept());const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const page=await browser.newPage({viewport:{width:360,height:800},isMobile:true,hasTouch:true});await page.addInitScript(()=>{Math.random=()=>0;});page.on('dialog',d=>d.accept());const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.route('https://cdn.jsdelivr.net/**',route=>route.fulfill({contentType:'application/javascript',body:`
  let signed=false, denied=false, row={state:null,version:0};
  window.supabase={createClient(){return {
@@ -43,7 +43,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
 
  await page.getByRole('button',{name:'Advance month',exact:false}).click();await page.getByText('April · Year 1',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Messages',exact:true}).click();
- await page.locator('#threads').getByText(/just a reminder/).waitFor();
+ await page.locator('#threads').getByText(/this month|next delivery/i).first().waitFor();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await page.setViewportSize({width:1100,height:800});
  await page.getByRole('button',{name:/Arthur · Oakridge Farm/}).first().click();

@@ -48,7 +48,7 @@ window.FSGMessages = (() => {
       {name:'Willow Brook Farm',farmer:'Margaret Bennett',type:'arable',deliveryPoint:'Grain store'},
       {name:'Grange Farm',farmer:'Farhan',type:'mixed',deliveryPoint:'Main farmyard'}]);
     const s={version:2,playerName:cleanName(names.playerName),farmhandName:cleanName(names.farmhandName)||'Farmhand',cropsOwned:f.cropsOwned,animalsOwned:f.animalsOwned,relationships:{},farmName:farm?.name||'Test Farm',neighbours,selected:[6],tracking:true,neighbourMode:'realistic',eventPool:'built-in',calendar:{year:year-1,month,day:1,daysPerMonth:1},threads:[],seen:[],tasks:[],followups:[],nextId:0};
-    window.FSGMessagesPhase?.init(s,farm);if(!names.skipGenerate)generate(s,true);return s;
+    window.FSGMessagesPhase?.init(s,farm);if(!names.skipGenerate)generate(s,true,names.rng||Math.random);return s;
   }
   const cleanName=x=>typeof x==='string'?x.replace(/[\u0000-\u001f\u007f]/g,'').trim().slice(0,40):'';
   const nameOf=(s,t)=>window.FSGMessagesPhase?.contact(s,t)?.name||(t.name==='Your farm'?(s.farmhandName||'Farmhand'):t.farmer);
@@ -80,16 +80,16 @@ window.FSGMessages = (() => {
     const n=s.neighbours.find(n=>n.name===o.farm);if(!n)return false;
     thread(s,n,'Regular supply agreement',proposed(s,o),'supply',{offerId:o.id,stage:'offer'});return true;
   }
-  function generate(s,first=false){
-    // First visit introduces agreement if possible; some ordinary months are quiet.
-    if(first||abs(s)%4===1){if(newSupply(s))return;}
-    if(!first&&abs(s)%5===0)return;
-    if(window.FSGMessagesPhase&&abs(s)%3===2&&window.FSGMessagesPhase.chooseOpportunity(s))return;
+  function generate(s,first=false,rng=Math.random){
+    // Private only: each opening has a chance of different eligible opportunities.
+    const roll=rng(); if(roll<.18&&newSupply(s))return;
+    if(!first&&roll>=.82)return;
+    if(window.FSGMessagesPhase&&roll<.43&&window.FSGMessagesPhase.chooseOpportunity(s,rng))return;
     const rules=window.FSGMessageRules;
-    if(rules&&abs(s)%3!==2){
+    if(rules&&roll<.75){
       const available=rules.pool(s),unseen=available.filter(e=>!s.seen.includes(e.id)),pool=unseen.length?unseen:available;
       if(pool.length){
-        const pick=a=>a[(abs(s)+s.nextId)%a.length];
+        const pick=a=>a[Math.min(a.length-1,Math.floor(rng()*a.length))];
         const event=rules.instantiate(pick(pool),s,pick);
         if(event){const n=event.neighbour||{name:'Your farm',farmer:s.farmhandName||'Farmhand',deliveryPoint:'Your farm'};
           if(!s.seen.includes(event.sourceEventId))s.seen.push(event.sourceEventId);const t=thread(s,n,event.topic,(s.playerName?s.playerName+', ':'')+event.opening,'shared',{sourceEventId:event.sourceEventId,event,role:event.role,stage:'reply'});if(event.compulsory)window.FSGMessagesPhase.registerIncident(s,t);return;}
@@ -98,7 +98,7 @@ window.FSGMessages = (() => {
     const eligible=stories.filter(st=>(!rules||['gate','yield','show','winterchat','favour'].includes(st.id))&&(!st.season||st.season.includes(s.calendar.month))&&s.neighbours.some(n=>(!st.need||n.requires.includes(st.need))&&(!st.produce||n.produce.includes(st.produce))));
     if(!eligible.length)return;
     const unseen=eligible.filter(st=>!s.seen.includes(st.id)),pool=unseen.length?unseen:eligible;
-    const st=pool[abs(s)%pool.length],ns=s.neighbours.filter(n=>(!st.need||n.requires.includes(st.need))&&(!st.produce||n.produce.includes(st.produce)));
+    const st=pool[Math.min(pool.length-1,Math.floor(rng()*pool.length))],ns=s.neighbours.filter(n=>(!st.need||n.requires.includes(st.need))&&(!st.produce||n.produce.includes(st.produce)));
     const n=st.role==='farmhand'?{name:'Your farm',farmer:s.farmhandName||'Farmhand',deliveryPoint:'Your own field or yard'}:ns[abs(s)%ns.length];s.seen.push(st.id);
     thread(s,n,st.topic,(s.playerName?s.playerName+', ':'')+st.start,'story',{storyId:st.id,stage:'reply'});
   }
@@ -155,9 +155,9 @@ window.FSGMessages = (() => {
     }
     return true;
   }
-  function advance(s){
+  function advance(s,rng=Math.random){
     const before=abs(s);s.calendar.month++;if(s.calendar.month===12){s.calendar.month=0;s.calendar.year++;}
-    agreements().sync(s);window.FSGMessagesPhase?.advanceTasks(s);
+    agreements().sync(s);window.FSGMessagesPhase?.advanceTasks(s,rng);
     for(const task of s.tasks)if(task.status==='due'&&task.month<abs(s)&&!task.phaseKind&&!task.compulsory&&!(window.FSGMessagesPhase&&task.collection)){
       const t=s.threads.find(t=>t.id===task.threadId);
       if(task.afterHarvest||task.sourceEventId&&!task.restriction&&task.farm==='Your farm'){if(t)message(s,t,'neighbour','Just checking that job is still on your list.');continue;}
@@ -174,13 +174,13 @@ window.FSGMessages = (() => {
       const t=s.threads.find(t=>t.offerId===a.id);
       if(prev?.status==='missed')relationship(s,a.farm,-1);if(prev?.status==='delivered')relationship(s,a.farm,1);
       if(t&&prev?.status==='missed')message(s,t,'neighbour','We missed last month’s delivery. I can’t pay that bonus or the final one, but we can still carry on.');
-      if(t&&d?.status==='due')message(s,t,'neighbour','Morning, just a reminder: '+a.quantity+' is due this month at '+a.point+'.');
+      if(t&&d?.status==='due')message(s,t,'neighbour',window.FSGMessageDialogue?.reminder(s,t,'supply',{item:a.quantity,point:a.point},rng)||'Morning, just a reminder: '+a.quantity+' is due this month at '+a.point+'.');
       if(t&&!d&&prev)message(s,t,'neighbour','That’s the end of our agreement. Thanks for your time.');
     }
-    generate(s);return s;
+    generate(s,false,rng);return s;
   }
   function completeTask(s,id){const task=s.tasks.find(t=>t.id===id);if(task?.compulsory)return window.FSGMessagesPhase.finishIncident(s,id);if(task?.phaseKind)return window.FSGMessagesPhase.finish(s,task);if(task?.status!=='due'||(!task.afterHarvest&&!(task.sourceEventId&&task.farm==='Your farm')&&task.month!==abs(s)))return false;task.status='delivered';if(task.farm!=='Your farm'){const trust=relationship(s,task.farm,1);if(trust===1&&task.sourceEventId)s.followups.push({threadId:id,month:abs(s)+1,text:'Thanks again for helping last month. I’ll bear you in mind when another job comes up.'});}const t=s.threads.find(t=>t.id===id);if(t)message(s,t,'neighbour',task.restriction?'Righto, thanks for confirming.':'Much appreciated, thanks for sorting that.');return true;}
   function reimburse(s,id,amount){const t=s.tasks.find(x=>x.id===id);if(!t?.free||t.freeSilo||t.status!=='delivered'||t.reimbursed!==undefined||!Number.isFinite(amount)||amount<0)return false;t.reimbursed=amount;return true;}
   function payTask(s,id){const task=s.tasks.find(t=>t.id===id);if(task?.status!=='delivered'||!task.bonus||task.paid)return false;task.paid=true;return true;}
-  return {stories,create,clone,abs,date,advance,reply,options,completeTask,payTask,inbox,archive,configure,nameOf,displayText,relationship,reimburse,thread,message,generate};
+  return {stories,create,clone,abs,date,advance,reply,options,completeTask,payTask,inbox,archive,configure,nameOf,displayText,relationship,reimburse,thread,message,generate,newSupply};
 })();

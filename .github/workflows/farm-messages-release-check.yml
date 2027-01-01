@@ -1,7 +1,7 @@
 name: Farm Messages release check
 on:
   push:
-    branches: [farm-messages-conversations-20270101]
+    branches: [farm-messages-corrections-20270101]
 permissions:
   contents: read
 jobs:
@@ -21,4 +21,5 @@ jobs:
           "$RUNNER_TEMP/farm-messages/node_modules/.bin/playwright" install --with-deps chromium
       - name: Test mobile and desktop with mock authentication
         run: NODE_PATH="$RUNNER_TEMP/farm-messages/node_modules" node tests/messages-mobile.cjs
+
 
