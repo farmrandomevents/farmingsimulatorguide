@@ -37,7 +37,8 @@ function actions(s,t){
  const add=(label,fn,amount=false)=>out.push(item(label,(d,th,v)=>{if(!fn(d,th,v))return false;return true;},amount));
  if(job){const id=job.id;
  if(job.compulsory&&P.active(job)){
- if(job.status==='due'&&job.costs?.length&&job.expensePaid===undefined)for(const cost of job.costs)add("I’ve paid "+money(cost)+".",(d)=>P.payIncident(d,id,cost));
+ if(job.credit&&job.status==='due')add('I’ve received '+money(job.credit)+'.',d=>P.finishIncident(d,id));
+ else if(job.status==='due'&&job.costs?.length&&job.expensePaid===undefined)for(const cost of job.costs)add("I’ve paid "+money(cost)+".",(d)=>P.payIncident(d,id,cost));
  else add(job.equipmentName&&job.restriction?"The repair is finished and the downtime is over.":workLabel(job),d=>P.finishIncident(d,id));
  }else if(P.active(job)){if(job.phaseKind&&job.steps?.length){const i=job.steps.findIndex(x=>!x.done);if(i>=0)add(/^Return /i.test(job.steps[i].label)?'I’ve brought your '+job.loan.toLowerCase()+' back.':/^Collect /i.test(job.steps[i].label)?'I’ve collected '+job.steps[i].label.slice(8)+'.':'I’ve delivered the load and returned the sale proceeds.',d=>P.step(d,id,i));}else add(job.restriction?"I’ve observed the restriction.":"I’ve finished the job.",d=>E.completeTask(d,id));
  if(job.phaseKind==='contract')add("There’s no contract available.",d=>P.release(d,id));
