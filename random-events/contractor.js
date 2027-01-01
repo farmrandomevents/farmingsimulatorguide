@@ -1,24 +1,13 @@
-/* Contract career rules for public Random Events. Native contract availability
-   and payments are determined by the actual game, never simulated as guaranteed. */
+/* Contract career rules for public Random Events. Delivery-only. Existing historical contract cards keep their original terms. */
 window.FSGContractor = (() => {
  'use strict';
- const jobs=[
-  ['haulage','Transport Contract','transport', 'Find one available transport contract on your map (if supported). Use the specified collection and delivery points.','contracts-neighbours/merchant-haulage.webp'],
-  ['cultivation','Cultivating or Ploughing Contract','cultivation or ploughing','Complete one available cultivation or ploughing contract on the customer’s field.','crops-fields/05-field-cultivation.webp'],
-  ['planting','Drilling or Planting Contract','drilling or planting','Complete one available sowing or planting contract using the requested seed and field.','crops-fields/01-crops-fields-universal.webp'],
-  ['crop-care','Fertilising or Spraying Contract','fertilising or spraying','Complete one available fertilising or spraying contract on the customer’s field.','crops-fields/02-crop-spraying.webp'],
-  ['harvesting','Harvesting Contract','harvesting','Complete one available harvest contract and deliver its crop to the destination stated in the game.','crops-fields/06-harvesting-grain-trailer.webp'],
-  ['grass','Mowing or Baling Contract','grassland work','Complete one available mowing, baling or bale-wrapping contract, including any specified bale delivery.','contracts-neighbours/neighbour-bales.webp'],
-  ['livestock','Livestock Transport Contract','livestock transport','Complete one actual livestock transport contract if offered by your map or a compatible mod. Follow the customer’s specified animals, quantity and destination.','animals/category-3.webp']
- ];
- const definitions=jobs.map(([key,t,service,action,art])=>({id:'contract-work-'+key,c:6,t,p:'category-6',neighbourArtwork:art,eventType:'action',contractService:key,tradeOffer:true,
-  template:'There may be local work available for '+service+'.\n\nOPPORTUNITY: '+action+' Use your own equipment or the contract’s offered machinery. Keep the normal game contract payment only; no extra Payment Farm bonus. Confirm after completion. If no matching job exists, decline. Do not count the same in-game job twice.'}));
- const local=e=>['bulk','pallets','bales'].includes(e?.haulageKind);
+ const definitions=[];
+ const local=e=>['bulk','pallets','bales','liquids','livestock'].includes(e?.haulageKind);
  const enabled=(state,key)=>state.contractWorkMode!=='farm'&&['mixed','contractor'].includes(state.contractWorkMode)&&(state.contractServices||[]).includes(key);
  const isWork=e=>Boolean(e?.contractService||local(e));
  function allows(e,state){
   if(e.contractService)return enabled(state,e.contractService);
-  if(local(e))return state.contractWorkMode==='contractor'||state.contractWorkMode==='mixed'?enabled(state,'haulage'):true;
+  if(local(e))return state.contractWorkMode==='contractor'||state.contractWorkMode==='mixed'?enabled(state,e.supplyDelivery?'supply':e.haulageKind):true;
   return state.contractWorkMode!=='contractor';
  }
  const isOpen=(state,id)=>[...(state.active||[]),...(state.contractWorkOffers||[]),...(state.periodEvents||[]),state.current].some(item=>{

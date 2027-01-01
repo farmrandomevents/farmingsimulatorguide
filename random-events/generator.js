@@ -1239,7 +1239,7 @@ function generate(){
  const chosen=[];
  // A regular supply request is an ordinary Contracts & Neighbours random event.
  // Guarantee the first eligible offer in each saved farm, then return to random odds.
- if(state.contractWorkMode!=='contractor'&&!seen.includes(FSGSupplyAgreements.eventId)&&FSGSupplyAgreements.shouldOffer(state,FSGFarmSetup)){
+ if((state.contractWorkMode!=='contractor'||state.contractServices.includes('supply'))&&!seen.includes(FSGSupplyAgreements.eventId)&&FSGSupplyAgreements.shouldOffer(state,FSGFarmSetup)){
    chosen.push({id:FSGSupplyAgreements.eventId,c:6});
  }
  for(let i=chosen.length;i<count;i++){
@@ -1264,7 +1264,7 @@ function generate(){
  if(state.tracking&&state.calendar)state.monthGenerated[monthKey()]=true;
  showEvent(state.periodEvents[0]);if(state.periodEvents.some(e=>!e.total)&&state.tracking){ongoingOpen=true;state.ongoingOpen=true;}persist();renderTracker();renderSchedule();syncCleanLayout();
  $('status').textContent=state.periodEvents.length<count?`${state.periodEvents.length} of ${count} events generated: only ${state.periodEvents.length} different eligible events remain this month. Select more categories or advance the calendar.`:`${state.periodEvents.length} different event${state.periodEvents.length===1?'':'s'} generated together. Use Previous and Next to see each one. Farm date unchanged.`;
- const agreementHint=state.contractWorkMode==='contractor'?'':FSGSupplyAgreements.introductionHint(state,FSGFarmSetup);
+ const agreementHint=state.contractWorkMode==='contractor'&&!state.contractServices.includes('supply')?'':FSGSupplyAgreements.introductionHint(state,FSGFarmSetup);
  if(agreementHint)$('status').textContent+=' '+agreementHint;
  return true;
 }
@@ -1284,7 +1284,7 @@ function renderContractBoard(){
  for(const e of options){const option=document.createElement('option');option.value=e.id;option.textContent=e.t;choice.append(option);}
  if(options.some(e=>e.id===previous))choice.value=previous;
  $('addContractWork').disabled=!options.length;
- if(!options.length){const option=document.createElement('option');option.textContent='No new work available';choice.append(option);}
+ if(!options.length){$('contractWorkStatus').textContent='Check My Neighbours: choose Realistic mode, set available and required goods, and enable delivery services. Completed job types become available next month.';const option=document.createElement('option');option.textContent='No matching delivery work';choice.append(option);}
 }
 function addContractWork(){
  const e=FSGContractor.manualOptions(state,FSGHaulage).find(e=>e.id===$('contractWorkChoice').value);

@@ -2,14 +2,17 @@
 window.FSGHaulage = (() => {
   'use strict';
   const kinds = [
-    {key:'bulk',title:'Bulk Produce Haulage',goods:['Wheat','Barley','Oats','Maize','Sorghum','Grass','TMR','Manure'],amount:'10,000 litres',fee:[450,550,650],art:'crop-delivery'},
-    {key:'pallets',title:'Pallet Haulage',goods:['Seed','Fertiliser','Liquid fertiliser','Herbicide','Pig feed','Wool','Eggs'],amount:'four pallets of',fee:[350,450,550],art:'merchant-haulage'},
-    {key:'bales',title:'Bale Haulage',goods:['Hay','Straw','Silage'],amount:'six bales of',fee:[350,450,550],art:'neighbour-bales'}
+    {key:'bulk',title:'Bulk Produce Haulage',goods:['Wheat','Barley','Oats','Maize','Sorghum','Canola','Sunflowers','Potatoes','Sugar Beet','Soybeans','Grass','TMR','Manure','Lime'],amount:'10,000 litres',fee:[450,550,650],art:'crop-delivery'},
+    {key:'pallets',title:'Pallet Haulage',goods:['Seed','Fertiliser','Pig feed','Wool','Eggs'],amount:'four pallets of',fee:[350,450,550],art:'merchant-haulage'},
+    {key:'bales',title:'Bale Haulage',goods:['Hay','Straw','Silage'],amount:'six bales of',fee:[350,450,550],art:'neighbour-bales'},
+    {key:'liquids',title:'Tanker Haulage',goods:['Milk','Slurry','Liquid fertiliser','Herbicide'],amount:'10,000 litres',fee:[450,550,650],art:'crop-delivery'},
+    {key:'livestock',title:'Livestock Haulage',goods:['Pigs','Sheep','Cattle'],amount:'one trailer load of',fee:[550,750,900],art:'merchant-haulage'}
   ];
   const label=n=>n.name+' ('+n.deliveryPoint+(n.location?' — farm location: '+n.location:'')+')';
   const farmer=n=>n.farmer?n.farmer+' at '+n.name:n.name;
   const pickDefault=a=>a[Math.floor(Math.random()*a.length)];
   const definitions=[...kinds.map(k=>({id:'local-haulage-'+k.key,c:6,t:k.title,p:k.art,eventType:'action',neighbourArtwork:'contracts-neighbours/'+k.art+'.webp',haulageKind:k.key})),
+    ...kinds.filter(k=>k.key!=='livestock').map(k=>({id:'local-supply-'+k.key,c:6,t:k.title.replace('Haulage','Supply Delivery'),p:k.art,eventType:'action',neighbourArtwork:'contracts-neighbours/'+k.art+'.webp',haulageKind:k.key,supplyDelivery:true})),
     {id:'local-haulage-swap',c:6,t:'Crop Exchange',p:'crop-delivery',neighbourArtwork:'contracts-neighbours/crop-delivery.webp',eventType:'action',haulageKind:'swap'},
     {id:'local-haulage-hire',c:6,t:'Neighbour’s Machinery',p:'machinery-yard',neighbourArtwork:'machinery/machinery-yard.webp',eventType:'action',haulageKind:'hire'}];
   const grain=['Wheat','Barley','Oats','Maize','Sorghum'];
@@ -19,15 +22,13 @@ window.FSGHaulage = (() => {
     const neighbours=FSGFarmSetup.normalizeNeighbours(state.neighbours);
     if(e.haulageKind==='hire')return neighbours.flatMap(n=>(n.haulage?.hire||[]).map(equipment=>({n,equipment})));
     if(e.haulageKind==='swap')return neighbours.flatMap(n=>{
-      if(!n.haulage?.dispatch.includes('bulk')||!n.haulage?.receive.includes('bulk'))return [];
       return grain.filter(g=>n.produce.includes(g)).flatMap(goods=>grain.filter(need=>need!==goods&&n.requires.includes(need)&&(state.cropsOwned||[]).includes(need)).map(need=>({n,goods,need})));
     });
     const kind=kinds.find(k=>k.key===e.haulageKind);
-    return kind?neighbours.flatMap(n=>{
-      if(!n.haulage?.dispatch.includes(kind.key))return [];
-      return neighbours.filter(d=>d.name!==n.name&&d.haulage?.receive.includes(kind.key)).flatMap(d=>
-        kind.goods.filter(goods=>n.produce.includes(goods)&&d.requires.includes(goods)).map(goods=>({n,d,goods,kind})));
-    }):[];
+    if(!kind)return [];
+    if(e.supplyDelivery)return neighbours.flatMap(d=>kind.goods.filter(goods=>d.requires.includes(goods)).map(goods=>({d,n:d,goods,kind})));
+    return neighbours.flatMap(n=>neighbours.filter(d=>d.name!==n.name).flatMap(d=>
+      kind.goods.filter(goods=>n.produce.includes(goods)&&d.requires.includes(goods)).map(goods=>({n,d,goods,kind}))));
   }
   const harvestWindows={'neighbour-2026-surplus-straw':[5,6,7,8,9],'neighbour-2026-hay-surplus':[4,5,6,7,8,9]};
   function eligible(e,state){
@@ -47,9 +48,10 @@ window.FSGHaulage = (() => {
       if(e.haulageKind==='swap'){
         return {...e,tradeOffer:true,neighbour:snapshot,template:farmer(n)+' could use some '+need.toLowerCase()+' and has '+goods.toLowerCase()+' in the store.\n\nOPPORTUNITY: Agree a swap with '+label(n)+': offer up to 5,000 litres of '+need.toLowerCase()+' from your own stock, and collect an equal market value of '+goods.toLowerCase()+'. Use current prices per 1,000 litres to calculate the exchange. Return any sale proceeds from the delivered stock to the exchange account; no extra bonus or reimbursement. Decline if the exchange is not practical.'};
       }
-      const quantity=kind.amount+' '+(kind.key==='bulk'?'of ':'')+goods.toLowerCase();
-      const load=kind.key==='bales'&&goods==='Silage'?'six wrapped silage bales':quantity;
-      return {...e,tradeOffer:true,neighbour:snapshot,amounts:kind.fee,template:farmer(n)+' has a load of '+goods.toLowerCase()+' ready for '+d.name+'. Their usual driver is tied up.\n\nOPPORTUNITY: Collect '+load+' from '+label(n)+' using its free contract-stock facility. Deliver to '+label(d)+'. Hand over all sale proceeds, if any; keep only the £{amount} haulage fee. Do not use contract stock on your own farm.'};
+      const quantity=kind.amount+' '+(['bulk','liquids'].includes(kind.key)?'of ':'')+goods.toLowerCase();
+      const load=kind.key==='livestock'?({Cattle:'four cattle',Pigs:'six pigs',Sheep:'eight sheep'}[goods]):kind.key==='bales'&&goods==='Silage'?'six wrapped silage bales':quantity;
+      if(e.supplyDelivery)return {...e,tradeOffer:true,neighbour:snapshot,amounts:kind.fee,template:farmer(d)+' is looking for '+load+' this month.\n\nOPPORTUNITY: Supply and deliver '+load+' to '+label(d)+'. Use your own stock or buy it from the merchant.\nReward: Normal sale price plus a £{amount} delivery bonus.'};
+      return {...e,tradeOffer:true,neighbour:snapshot,amounts:kind.fee,template:farmer(n)+' has a load of '+goods.toLowerCase()+' ready for '+d.name+'. Their usual driver is tied up.\n\nOPPORTUNITY: Collect '+load+' from '+label(n)+'. Deliver to '+label(d)+'.\nPayment: £{amount}.'+ (kind.key==='livestock'?' Use a suitable livestock trailer and only take the job if the map supports this transfer.':'')};
     }
     let template=e.template;
     if(typeof template!=='string')return e;
@@ -62,8 +64,8 @@ window.FSGHaulage = (() => {
         .replace(/at the discounted rate/g,'at the facility’s actual discounted price');
       if(/neighbour-2026-(?:surplus-straw|hay-surplus|grain-surplus)$/.test(e.id))template+=' Pay the purchase price once; if the facility has no discount, decide whether the normal price is worthwhile.';
       if(/neighbour-2026-(?:slurry|manure)$/.test(e.id))template+=' If the facility charges, recover that actual cost once; nothing is owed if collection is free.';
-      if(/Delivery bonus £|delivery bonus\./.test(template)&&!/haulage bonus/.test(template))template+=' Keep the normal sale proceeds; the delivery bonus is additional.';
-      if(/haulage bonus/.test(template))template+=' See the merchant-purchase payment rules in the handbook.';
+      if(!/haulage bonus/.test(template))template=template.replace(/ and (?:receive|record) a £\{amount\} delivery bonus\./, '.\nReward: Normal sale price plus a £{amount} delivery bonus.').replace(/Delivery bonus £\{amount\}\./,'Reward: Normal sale price plus a £{amount} delivery bonus.');
+      
       return {...e,template,tradeOffer:true};
     }
     // Review the other categories for real-world week/weekend assumptions,
