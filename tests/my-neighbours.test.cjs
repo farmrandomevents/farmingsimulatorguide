@@ -95,7 +95,7 @@ test('real generator filters eligibility and instantiates variants before persis
 });
 test('settings tab and saved setup wiring present, service worker versions consistent',()=>{
  const src=get('my-farm/farm-settings.js'),html=get('my-farm/index.html'),worker=get('random-events/service-worker.js'),start=get('random-events/farm-events-start.js');
- assert.match(html,/id="my-neighbours"/);assert.match(src,/addSetupTab\('neighbours', 'My Neighbours', neighbourPanel\)/);assert.match(src,/loadNeighbours\(savedSetup\)/);assert.match(src,/neighbourMode: neighbourMode.value, neighbours/);assert.match(src,/farms.saveSettings\(window.FSGAccount, farm, updated, name, nextProgress\)/);assert.match(start,/generator.js\?v=restart-1/);assert.match(worker,/generator.js\?v=restart-1/);
+ assert.match(html,/id="my-neighbours"/);assert.match(src,/addSetupTab\('neighbours', 'My Neighbours', neighbourPanel\)/);assert.match(src,/loadNeighbours\(savedSetup\)/);assert.match(src,/neighbourMode: neighbourMode.value, neighbours/);assert.match(src,/farms.saveSettings\(window.FSGAccount, farm, updated, name, nextProgress\)/);assert.match(start,/generator.js\?v=haulage-1/);assert.match(worker,/generator.js\?v=haulage-1/);
 });
 test('editable goods defaults migrate old saves without overriding intentionally empty choices',()=>{
  const a=api.normalizeNeighbours([dairy,{...pigs,produce:[],requires:['Hay']}]);
