@@ -1,0 +1,82 @@
+/* Public Random Events only. No game money is moved by this companion. */
+window.FSGHaulage = (() => {
+  'use strict';
+  const kinds = [
+    {key:'bulk',title:'Bulk Produce Haulage',goods:['Wheat','Barley','Oats','Maize','Sorghum','Grass','TMR','Manure'],amount:'10,000 litres',fee:[450,550,650],art:'crop-delivery'},
+    {key:'pallets',title:'Pallet Haulage',goods:['Seed','Fertiliser','Liquid fertiliser','Herbicide','Pig feed','Wool','Eggs'],amount:'four pallets of',fee:[350,450,550],art:'merchant-haulage'},
+    {key:'bales',title:'Bale Haulage',goods:['Hay','Straw','Silage'],amount:'six bales of',fee:[350,450,550],art:'neighbour-bales'}
+  ];
+  const label=n=>n.name+' ('+n.deliveryPoint+(n.location?' — farm location: '+n.location:'')+')';
+  const farmer=n=>n.farmer?n.farmer+' at '+n.name:n.name;
+  const pickDefault=a=>a[Math.floor(Math.random()*a.length)];
+  const definitions=[...kinds.map(k=>({id:'local-haulage-'+k.key,c:6,t:k.title,p:k.art,eventType:'action',neighbourArtwork:'contracts-neighbours/'+k.art+'.webp',haulageKind:k.key})),
+    {id:'local-haulage-swap',c:6,t:'Crop Exchange',p:'crop-delivery',neighbourArtwork:'contracts-neighbours/crop-delivery.webp',eventType:'action',haulageKind:'swap'},
+    {id:'local-haulage-hire',c:6,t:'Neighbour’s Machinery',p:'machinery-yard',neighbourArtwork:'machinery/machinery-yard.webp',eventType:'action',haulageKind:'hire'}];
+  const grain=['Wheat','Barley','Oats','Maize','Sorghum'];
+  const hire={Trailer:150,Mower:250,Baler:400,Seeder:350,Planter:350,Sprayer:300,Harvester:1000};
+  function routes(e,state){
+    if(state.neighbourMode!=='realistic')return [];
+    const neighbours=FSGFarmSetup.normalizeNeighbours(state.neighbours);
+    if(e.haulageKind==='hire')return neighbours.flatMap(n=>(n.haulage?.hire||[]).map(equipment=>({n,equipment})));
+    if(e.haulageKind==='swap')return neighbours.flatMap(n=>{
+      if(!n.haulage?.dispatch.includes('bulk')||!n.haulage?.receive.includes('bulk'))return [];
+      return grain.filter(g=>n.produce.includes(g)).flatMap(goods=>grain.filter(need=>need!==goods&&n.requires.includes(need)&&(state.cropsOwned||[]).includes(need)).map(need=>({n,goods,need})));
+    });
+    const kind=kinds.find(k=>k.key===e.haulageKind);
+    return kind?neighbours.flatMap(n=>{
+      if(!n.haulage?.dispatch.includes(kind.key))return [];
+      return neighbours.filter(d=>d.name!==n.name&&d.haulage?.receive.includes(kind.key)).flatMap(d=>
+        kind.goods.filter(goods=>n.produce.includes(goods)&&d.requires.includes(goods)).map(goods=>({n,d,goods,kind})));
+    }):[];
+  }
+  const harvestWindows={'neighbour-2026-surplus-straw':[5,6,7,8,9],'neighbour-2026-hay-surplus':[4,5,6,7,8,9]};
+  function eligible(e,state){
+    if(e.haulageKind)return routes(e,state).length>0;
+    const m=state.calendar?.month;
+    return m==null||!harvestWindows[e.id]||harvestWindows[e.id].includes(m);
+  }
+  function prepare(e,state,pick=pickDefault){
+    if(e.haulageKind){
+      const choices=routes(e,state);if(!choices.length)return null;
+      const {n,d,goods,kind,need,equipment}=pick(choices);
+      const snapshot=FSGFarmSetup.neighbourSnapshot(n);
+      if(e.haulageKind==='hire'){
+        const fee=hire[equipment];
+        return {...e,tradeOffer:true,neighbour:snapshot,template:farmer(n)+' has a '+equipment.toLowerCase()+' standing idle and is willing to let it out for a short job.\n\nOPPORTUNITY: Agree £'+fee.toLocaleString('en-GB')+' until the end of this month. Collect the '+equipment.toLowerCase()+' from '+label(n)+', pay the hire once, and return it in good order before the month ends. Complete only after returning it. If unavailable, decline.'};
+      }
+      if(e.haulageKind==='swap'){
+        return {...e,tradeOffer:true,neighbour:snapshot,template:farmer(n)+' could use some '+need.toLowerCase()+' and has '+goods.toLowerCase()+' in the store.\n\nOPPORTUNITY: Agree a swap with '+label(n)+': offer up to 5,000 litres of '+need.toLowerCase()+' from your own stock, and collect an equal market value of '+goods.toLowerCase()+'. Use current prices per 1,000 litres to calculate the exchange. Return any sale proceeds from the delivered stock to the exchange account; no extra bonus or reimbursement. Decline if the exchange is not practical.'};
+      }
+      const quantity=kind.amount+' '+(kind.key==='bulk'?'of ':'')+goods.toLowerCase();
+      const load=kind.key==='bales'&&goods==='Silage'?'six wrapped silage bales':quantity;
+      return {...e,tradeOffer:true,neighbour:snapshot,amounts:kind.fee,template:farmer(n)+' has a load of '+goods.toLowerCase()+' ready for '+d.name+'. Their usual driver is tied up.\n\nOPPORTUNITY: Collect '+load+' from '+label(n)+' using its free contract-stock facility. Deliver to '+label(d)+'. Hand over all sale proceeds, if any; keep only the £{amount} haulage fee. Do not use contract stock on your own farm.'};
+    }
+    let template=e.template;
+    if(typeof template!=='string')return e;
+    // Only the public game gets these wording changes; the shared source
+    // catalogue, old generated cards and private Messages remain untouched.
+    if(e.c===6){
+      template=template.replace(/before the weekend/g,'before the feed runs out').replace(/this week’s/g,'the next').replace(/this week/g,'this month')
+        .replace(/Keep the game contract income/g,'Keep the usual contract payment')
+        .replace(/Take a tractor and trailer to (.*?) and complete a suitable nearby transport contract\./,'Complete a suitable available transport contract near $1.')
+        .replace(/at the discounted rate/g,'at the facility’s actual discounted price');
+      if(/neighbour-2026-(?:surplus-straw|hay-surplus|grain-surplus)$/.test(e.id))template+=' Pay the purchase price once; if the facility has no discount, decide whether the normal price is worthwhile.';
+      if(/neighbour-2026-(?:slurry|manure)$/.test(e.id))template+=' If the facility charges, recover that actual cost once; nothing is owed if collection is free.';
+      if(/Delivery bonus £|delivery bonus\./.test(template)&&!/haulage bonus/.test(template))template+=' Keep the normal sale proceeds; the delivery bonus is additional.';
+      if(/haulage bonus/.test(template))template+=' See the merchant-purchase payment rules in the handbook.';
+      return {...e,template,tradeOffer:true};
+    }
+    // Review the other categories for real-world week/weekend assumptions,
+    // without changing numerical rules or eligibility.
+    const [story,...instructions]=template.split('\n\n');
+    template=[story.replace(/this week/g,'this month').replace(/for the weekend/g,'for an upcoming order'),...instructions].join('\n\n');
+    return template===e.template?e:{...e,template};
+  }
+  // Saved contracts keep their original instructions. Decline is a terminal,
+  // non-payable status and can never be changed to completed by a second tap.
+  function decline(event,calendar){
+    if(!event?.tradeOffer||event.completed)return false;
+    event.declined=true;event.completed=true;event.actionRequired=false;event.finished=calendar?{...calendar}:null;return true;
+  }
+  return {definitions,routes,eligible,prepare,decline};
+})();
