@@ -95,7 +95,7 @@ window.FSGFarmSetup = (() => {
   }
 
   const neighbourTypes = [['arable','Arable'],['dairy','Dairy / cattle'],['sheep','Sheep'],['pigs','Pigs'],['chickens','Chickens'],['horses','Horses'],['goats','Goats'],['mixed','Mixed'],['other','Other / custom']];
-  const neighbourGoods = ['Wheat','Barley','Oats','Maize','Sorghum','Hay','Straw','Silage','Grass','Pig feed','TMR','Seed','Fertiliser','Liquid fertiliser','Lime','Herbicide','Slurry','Manure','Milk','Wool','Eggs','Pigs','Sheep','Cattle'];
+  const neighbourGoods = ['Wheat','Barley','Oats','Maize','Sorghum','Canola','Sunflowers','Potatoes','Sugar Beet','Soybeans','Hay','Straw','Silage','Grass','Pig feed','TMR','Seed','Fertiliser','Liquid fertiliser','Lime','Herbicide','Slurry','Manure','Milk','Wool','Eggs','Pigs','Sheep','Cattle'];
   const defaults = {
     arable:[['Wheat','Barley','Oats','Maize','Sorghum','Straw'],['Seed','Fertiliser','Liquid fertiliser','Lime','Herbicide']],
     dairy:[['Milk','Slurry','Manure','Hay','Silage'],['Hay','Silage','Straw','Grass','TMR','Maize','Fertiliser','Liquid fertiliser','Lime']],
@@ -194,8 +194,7 @@ window.FSGFarmSetup = (() => {
         produce:Array.isArray(item.produce)?choices(item.produce,neighbourGoods):d.produce,
         requires:Array.isArray(item.requires)?choices(item.requires,neighbourGoods):d.requires,
         picture:neighbourPictureKey(item)};
-      // Opt-in facilities are separate from the existing produce/needs lists.
-      // Old saves gain no assumed facilities and remain eligible for legacy jobs.
+      // Retain legacy facility records for compatibility; public delivery matching uses goods lists.
       if(item.haulage && typeof item.haulage==='object')n.haulage={
         dispatch:choices(item.haulage.dispatch,['bulk','pallets','bales']),
         receive:choices(item.haulage.receive,['bulk','pallets','bales']),
@@ -297,7 +296,9 @@ window.FSGFarmSetup = (() => {
     return event;
   }
 
-  const contractServices=[['haulage','Agricultural haulage'],['cultivation','Cultivating and ploughing'],['planting','Drilling and planting'],['crop-care','Fertilising and spraying'],['harvesting','Harvesting'],['grass','Mowing and baling'],['livestock','Livestock transport (map/mod dependent)']];
+  const contractServices=[['bulk','Bulk crops and feed'],['pallets','Pallet deliveries'],['bales','Bale deliveries'],['liquids','Tanker deliveries'],['livestock','Livestock transport (map/mod dependent)'],['supply','Supply contracts — sale price plus bonus']];
+  const deliveryServices=source=>{const keys=contractServices.map(([key])=>key);if(!Array.isArray(source))return keys;const valid=choices(source,keys);if(source.includes('haulage'))return [...new Set([...valid,...keys.filter(k=>k!=='livestock')])];if(!valid.length&&source.some(k=>['cultivation','planting','crop-care','harvesting','grass'].includes(k)))return keys;return valid;};
+
   function normalize(source) {
     const machineryOwned = choices(source?.machineryOwned, machineryNames);
     const machineryModels = Object.fromEntries(machineryOwned.flatMap(name => {
@@ -307,7 +308,7 @@ window.FSGFarmSetup = (() => {
     }));
     return {
       contractWorkMode: ['mixed','contractor'].includes(source?.contractWorkMode)?source.contractWorkMode:'farm',
-      contractServices: Array.isArray(source?.contractServices)?choices(source.contractServices,contractServices.map(([key])=>key)):contractServices.map(([key])=>key),
+      contractServices: deliveryServices(source?.contractServices),
       neighbourMode: source?.neighbourMode === 'realistic' ? 'realistic' : 'casual',
       neighbours: normalizeNeighbours(source?.neighbours),
       customEvents: normalizeCustomEvents(source?.customEvents),
