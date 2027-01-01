@@ -246,7 +246,7 @@ const mobileEventImages=new Set([
 const categorySlugs=FSGFarmSetup.eventCategories.map(([,slug])=>slug);
 const cats=FSGFarmSetup.eventCategories.map(([name])=>name);
 // Test content only; revised website events will replace these entries.
-const events=Object.keys(window.FSG_EVENT_CATEGORIES).sort((a,b)=>Number(a)-Number(b)).flatMap(k=>window.FSG_EVENT_CATEGORIES[k]).concat(window.FSGHaulage?.definitions||[]);
+const events=Object.keys(window.FSG_EVENT_CATEGORIES).sort((a,b)=>Number(a)-Number(b)).flatMap(k=>window.FSG_EVENT_CATEGORIES[k]).concat(window.FSGHaulage?.definitions||[],window.FSGContractor?.definitions||[]);
 const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
 const KEY='fsg-first-events-test-v1';
 let state={selected:cats.map((_,i)=>i),current:null,used:[],active:[],categoriesOpen:true,tracking:false,calendar:null,frequency:'manual',count:'1',periodKey:null,periodEvents:[],scheduleAnchor:null,monthSeen:{},lastGenerated:null,sequence:0,animalsOwned:[],cropsOwned:[],tractorsOwned:[],dealershipPacks:[],areaUnit:'acres',currency:'GBP',minEvents:null,maxEvents:null};
@@ -255,6 +255,7 @@ if(!Array.isArray(state.selected))state.selected=cats.map((_,i)=>i);
 if(!Array.isArray(state.active))state.active=[];
 delete state.completionNotices;
 if(!Array.isArray(state.periodEvents))state.periodEvents=[];
+if(!Array.isArray(state.contractWorkOffers))state.contractWorkOffers=[];
 if(!Number.isSafeInteger(state.sequence)||state.sequence<0)state.sequence=0;
 // Older saves can contain reused instance IDs. Match copies by event type and
 // creation date as well, so one card cannot display another event's status.
@@ -320,7 +321,7 @@ for(let pct=0;pct<=100;pct+=5){const btn=document.createElement('button');btn.ty
 function syncCalcPercentButtons(){Array.from(calcPercentOptions.children).forEach(btn=>btn.setAttribute('aria-pressed',String(parseInt(btn.textContent,10)===Number($('calcPercent').value))))}
 ['calcPrice','calcPercent','calcKind'].forEach(id=>$(id).addEventListener('input',updateCalculator));$('calcToggle').addEventListener('click',()=>{const body=$('calcBody');body.hidden=!body.hidden;$('calcToggle').setAttribute('aria-expanded',String(!body.hidden));$('calcToggle').textContent=(body.hidden?'▸':'▾')+' Percentage & Payment Farm Calculator (optional tool)';});updateCalculator();
 function persist(){
- const {customEvents, eventPool, neighbours, neighbourMode, ...progress}=state;
+ const {customEvents, eventPool, neighbours, neighbourMode, contractWorkMode, contractServices, ...progress}=state;
  if(window.FSGCloudFarm){window.FSGCloudFarm.save(progress);return;}
  try{localStorage.setItem(KEY,JSON.stringify(progress))}catch(e){}
 }
@@ -621,7 +622,7 @@ function instantiate(e){
  if(e.id===FSGSupplyAgreements.eventId)return FSGSupplyAgreements.eventCard(FSGSupplyAgreements.offer(state,FSGFarmSetup),state.calendar);
  if(e.custom)return {
   id:`event-${Date.now()}-${++state.sequence}`,eventId:e.id,title:e.custom.title,category:e.c,
-  description:e.custom.description,customAction:e.custom.action,customImage:e.custom.image,eventType:'action',completed:false,
+  description:e.custom.description,customAction:e.custom.action,customImage:e.custom.image,eventType:'action',tradeOffer:state.contractWorkMode==='contractor'&&e.c===6||undefined,pendingOffer:state.contractWorkMode==='contractor'&&e.c===6||undefined,completed:false,
   remaining:0,total:0,created:state.calendar?{...state.calendar}:null,finished:null
  };
  e=FSGFarmSetup.neighbourEventVariant(e,state,randomFrom);
@@ -704,11 +705,11 @@ function matchesOwnedMachinery(event){
 }
 function eligible(){
  const custom=state.eventPool==='built-in'?[]:state.customEvents
-  .filter(event=>event.enabled&&(state.eventPool==='custom'||state.selected.includes(event.category))&&
-   (!state.tracking||!state.active.some(active=>!active.completed&&active.eventId===event.id)))
+  .filter(event=>event.enabled&&(state.contractWorkMode==='contractor'?event.category===6:(state.eventPool==='custom'||state.selected.includes(event.category)))&&
+   (!state.tracking||!state.active.some(active=>!active.completed&&active.eventId===event.id))&&(state.contractWorkMode!=='contractor'||FSGContractor.available(event,state)))
   .map(event=>({id:event.id,c:event.category,custom:event}));
  if(state.eventPool==='custom')return custom;
- return [...events.filter(e=>FSGFarmSetup.neighbourEventEligible(e,state)&&(!window.FSGHaulage||FSGHaulage.eligible(e,state))&&matchesOwnedMachinery(e)&&(!e.recallSize||state.tractorsOwned.some(tractor=>tractor.size===e.recallSize))&&!weatherCoolingDown(e)&&(!e.seasonMonths||!state.calendar||e.seasonMonths.includes(state.calendar.month))&&(!e.requiresStrawCompatibleAnimals||state.animalsOwned.some(a=>['Cattle','Pigs','Horses'].includes(a)))&&state.selected.includes(e.c)&&(e.c!==1||state.cropsOwned.length>0)&&(e.c!==3||state.animalsOwned.length>0)&&(!e.requiresAnimals||state.animalsOwned.length>=e.requiresAnimals)&&(!e.requiresMultipleAnimalTypes||state.animalsOwned.filter(a=>(e.animals||[]).includes(a)).length>=2)&&(!e.followUp||(e.id==='weather-2026-28'?previousWeatherEvent('weather-2026-03'):!!availableInsuranceClaim()))&&(!e.animals||e.animals.some(a=>state.animalsOwned.includes(a==='Cows'?'Cattle':a)))&&cropEventEligible(e)&&(!state.tracking||!state.active.some(a=>!a.completed&&a.eventId===e.id))),...custom];
+ return [...events.filter(e=>FSGFarmSetup.neighbourEventEligible(e,state)&&(!window.FSGHaulage||FSGHaulage.eligible(e,state))&&(!window.FSGContractor||FSGContractor.allows(e,state)&&(!FSGContractor.isWork(e)||state.contractWorkMode==='farm'||FSGContractor.available(e,state)))&&matchesOwnedMachinery(e)&&(!e.recallSize||state.tractorsOwned.some(tractor=>tractor.size===e.recallSize))&&!weatherCoolingDown(e)&&(!e.seasonMonths||!state.calendar||e.seasonMonths.includes(state.calendar.month))&&(!e.requiresStrawCompatibleAnimals||state.animalsOwned.some(a=>['Cattle','Pigs','Horses'].includes(a)))&&(state.contractWorkMode==='contractor'||state.selected.includes(e.c))&&(e.c!==1||state.cropsOwned.length>0)&&(e.c!==3||state.animalsOwned.length>0)&&(!e.requiresAnimals||state.animalsOwned.length>=e.requiresAnimals)&&(!e.requiresMultipleAnimalTypes||state.animalsOwned.filter(a=>(e.animals||[]).includes(a)).length>=2)&&(!e.followUp||(e.id==='weather-2026-28'?previousWeatherEvent('weather-2026-03'):!!availableInsuranceClaim()))&&(!e.animals||e.animals.some(a=>state.animalsOwned.includes(a==='Cows'?'Cattle':a)))&&cropEventEligible(e)&&(!state.tracking||!state.active.some(a=>!a.completed&&a.eventId===e.id))),...custom];
 }
 function chooseUnique(pool,used){const a=pool.filter(e=>!used.includes(e.id));return a.length?randomFrom(a):null}
 function drawCats(){
@@ -922,7 +923,7 @@ function completeAction(event){
 function declineTrade(target){
  if(!FSGHaulage.decline(target,state.calendar))return;
  completeManualMobileAction(target);
- for(const copy of [state.current,...state.periodEvents])if(copy&&eventKey(copy)===eventKey(target))copy.declined=true;
+ for(const copy of [state.current,...state.periodEvents,...(state.contractWorkOffers||[])])if(copy&&eventKey(copy)===eventKey(target))copy.declined=true;
  persist();renderTracker();renderBannerCompletion();syncCleanLayout();
 }
 function renderBannerCompletion(){
@@ -950,7 +951,7 @@ function renderBannerCompletion(){
   renderMobileProgress();renderMobileChecklist();renderCalendarPrompt();return;
  }
  const phone=!!mobileTools&&mobilePlay.matches;
- const manualCard=(phone||state.current?.tradeOffer)&&state.current&&!item&&!state.tracking&&state.current.eventType!=='info';
+ const manualCard=(phone||state.current?.tradeOffer)&&state.current&&!item&&(!state.tracking||(state.contractWorkOffers||[]).some(e=>eventKey(e)===eventKey(state.current)))&&state.current.eventType!=='info';
  const completed=(!!item?.completed&&item.eventType!=='info')||!!(manualCard&&state.current.completed);
  const hasAction=$('eventAction').classList.contains('has-action-text');
  // Information-only events are automatically completed; show their status clearly.
@@ -966,6 +967,7 @@ function renderBannerCompletion(){
    completeManualMobileAction(state.current);
    persist();
    renderBannerCompletion();
+   syncCleanLayout();
   }
   if(phone)advanceMobileCard();
  }:null;
@@ -1011,7 +1013,7 @@ function browsableEvents(){
  const eventsById=new Map();
  const offer=FSGSupplyAgreements.pending(state);
  const pendingCard=offer&&FSGSupplyAgreements.eventCard(offer,state.calendar);
- const list=[...state.periodEvents,...requiredFarmActions(),...state.active.filter(e=>e.tradeOffer&&!e.completed),state.current];
+ const list=[...state.periodEvents,...requiredFarmActions(),...state.active.filter(e=>e.tradeOffer&&!e.completed),...(state.contractWorkOffers||[]).filter(e=>!(findTracked(e)||e).completed),state.current];
  if(pendingCard&&!list.some(e=>e?.supplyOfferId===offer.id))list.push(pendingCard);
  for(const event of list){
   if(event&&!eventsById.has(eventKey(event)))eventsById.set(eventKey(event),event);
@@ -1041,7 +1043,7 @@ function completeManualMobileAction(item){
  const key=eventKey(item);
  item.completed=true;
  if(state.current&&eventKey(state.current)===key)state.current.completed=true;
- for(const event of state.periodEvents){
+ for(const event of [...state.periodEvents,...(state.contractWorkOffers||[])]){
   if(eventKey(event)===key)event.completed=true;
  }
 }
@@ -1237,7 +1239,7 @@ function generate(){
  const chosen=[];
  // A regular supply request is an ordinary Contracts & Neighbours random event.
  // Guarantee the first eligible offer in each saved farm, then return to random odds.
- if(!seen.includes(FSGSupplyAgreements.eventId)&&FSGSupplyAgreements.shouldOffer(state,FSGFarmSetup)){
+ if(state.contractWorkMode!=='contractor'&&!seen.includes(FSGSupplyAgreements.eventId)&&FSGSupplyAgreements.shouldOffer(state,FSGFarmSetup)){
    chosen.push({id:FSGSupplyAgreements.eventId,c:6});
  }
  for(let i=chosen.length;i<count;i++){
@@ -1254,18 +1256,47 @@ function generate(){
    if(!next)break;
    chosen.push(next);
  }
- if(!chosen.length){reportNoEvents('No new events match this farm and the selected categories. '+FSGSupplyAgreements.introductionHint(state,FSGFarmSetup));return;}
+ if(!chosen.length){reportNoEvents('No new events match this farm and the selected categories. '+(state.contractWorkMode==='contractor'?'Check Contract Work settings or advance the calendar.':FSGSupplyAgreements.introductionHint(state,FSGFarmSetup)));return;}
  calendarPromptType=null;
- state.periodEvents=chosen.map(e=>{markSeen(e);recordWeatherIncident(e);if(!state.tracking||!state.calendar)state.used.push(e.id);const v=instantiate(e);autoTrack(v);return v});
+ state.periodEvents=chosen.map(e=>{markSeen(e);recordWeatherIncident(e);if(!state.tracking||!state.calendar)state.used.push(e.id);const v=instantiate(e);autoTrack(v);if((!state.tracking||!state.calendar)&&state.contractWorkMode!=='farm'&&(window.FSGContractor?.isWork(e)||state.contractWorkMode==='contractor'&&e.custom))rememberUntrackedContract(v);return v});
  if(state.periodEvents.some(v=>v.supplyOfferId))FSGSupplyAgreements.markPresented(state);
  if(scheduled)state.periodKey=period;
  if(state.tracking&&state.calendar)state.monthGenerated[monthKey()]=true;
  showEvent(state.periodEvents[0]);if(state.periodEvents.some(e=>!e.total)&&state.tracking){ongoingOpen=true;state.ongoingOpen=true;}persist();renderTracker();renderSchedule();syncCleanLayout();
  $('status').textContent=state.periodEvents.length<count?`${state.periodEvents.length} of ${count} events generated: only ${state.periodEvents.length} different eligible events remain this month. Select more categories or advance the calendar.`:`${state.periodEvents.length} different event${state.periodEvents.length===1?'':'s'} generated together. Use Previous and Next to see each one. Farm date unchanged.`;
- const agreementHint=FSGSupplyAgreements.introductionHint(state,FSGFarmSetup);
+ const agreementHint=state.contractWorkMode==='contractor'?'':FSGSupplyAgreements.introductionHint(state,FSGFarmSetup);
  if(agreementHint)$('status').textContent+=' '+agreementHint;
  return true;
 }
+// A deliberate contract board does not consume the random-event batch or advance time.
+function rememberUntrackedContract(v){
+ state.contractWorkOffers=(state.contractWorkOffers||[]).filter(e=>!(findTracked(e)||e).completed);
+ state.contractWorkOffers.push(v);
+}
+function renderContractBoard(){
+ const board=$('contractWorkBoard');
+ if(!board||!window.FSGContractor)return;
+ board.hidden=!['mixed','contractor'].includes(state.contractWorkMode);
+ if(board.hidden)return;
+ const choice=$('contractWorkChoice'),previous=choice.value;
+ const options=FSGContractor.manualOptions(state,FSGHaulage);
+ choice.replaceChildren();
+ for(const e of options){const option=document.createElement('option');option.value=e.id;option.textContent=e.t;choice.append(option);}
+ if(options.some(e=>e.id===previous))choice.value=previous;
+ $('addContractWork').disabled=!options.length;
+ if(!options.length){const option=document.createElement('option');option.textContent='No new work available';choice.append(option);}
+}
+function addContractWork(){
+ const e=FSGContractor.manualOptions(state,FSGHaulage).find(e=>e.id===$('contractWorkChoice').value);
+ if(!e)return;
+ const v=instantiate(e);v.tradeOffer=true;v.pendingOffer=true;
+ markSeen(e);autoTrack(v);
+ if(!state.tracking||!state.calendar)rememberUntrackedContract(v);
+ showEvent(v);persist();renderTracker();renderSchedule();syncCleanLayout();
+ $('contractWorkStatus').textContent='Contract added. Confirm or decline on its event card. Farm date unchanged.';
+ if(mobileTools&&mobilePlay.matches)focusMobileEvent();
+}
+if($('addContractWork'))$('addContractWork').onclick=addContractWork;
 $('generate').onclick=()=>{
  const previous=state.current;
  mainGoldAction();
@@ -1387,6 +1418,7 @@ function mainGoldAction(){
 }
 let setupOpen=false,ongoingOpen=true;
 function syncCleanLayout(){
+ renderContractBoard();
  if(FSGSupplyAgreements.sync(state))persist();
  const hasFarm=!!state.calendar&&state.tracking;
  $('calendarSettings').hidden=!state.tracking||!setupOpen;
@@ -1403,7 +1435,8 @@ function syncCleanLayout(){
  $('historyDetails').hidden=!hasFarm;
  $('compactFarmDate').parentElement.hidden=true;
  $('compactFarmDate').textContent=hasFarm?`${months[state.calendar.month]} — Year ${(state.calendar.year||0)+1} · Day ${state.calendar.day} of ${state.calendar.daysPerMonth}`:'YOUR FARM · Set up your calendar';
- const eventsHeading=hasFarm?`${months[state.calendar.month]} Farm Events`:'Farm Events';
+ const subject=state.contractWorkMode==='contractor'?'Contract Work':'Farm Events';
+ const eventsHeading=hasFarm?`${months[state.calendar.month]} ${subject}`:subject;
  $('event-page-title').textContent=eventsHeading;
  $('mobileEventPageTitle').textContent=eventsHeading;
  if($('mobileFarmDate'))$('mobileFarmDate').textContent=hasFarm?`Year ${(state.calendar.year||0)+1} · Day ${state.calendar.day} of ${state.calendar.daysPerMonth}`:'';
