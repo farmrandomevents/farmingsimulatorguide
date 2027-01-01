@@ -9,7 +9,7 @@ const farm=(name,produce,requires,dispatch=[],receive=[],hire=[])=>({name,type:'
 const source=farm('Oakridge Farm',['Wheat','Straw','Seed'],['Barley'],['bulk','bales','pallets'],['bulk'],['Trailer']);
 const depot=farm('Merchant Depot',['Barley'],['Wheat','Straw','Seed'],['bulk'],['bulk','bales','pallets']);
 const s={neighbourMode:'realistic',neighbours:[source,depot],cropsOwned:['Barley'],selected:[6],tracking:true,calendar:{month:6,year:0}};
-test('old farms, opt-in facilities and save round-trip preserve stock and choices',()=>{
+test('old farms and save round-trip preserve stock and choices',()=>{
  const old={name:'Old Farm',type:'dairy',produce:['Milk'],requires:[]};
  assert.equal(S.normalizeNeighbours([old])[0].haulage,undefined);
  const a=S.normalize(s);assert.deepEqual(j(a.neighbours[0].haulage),source.haulage);
@@ -21,14 +21,14 @@ test('bulk, pallet and bale routes pair actual compatible goods and two differen
  for(const [i,g] of ['Wheat','Seed','Straw'].entries()){
   const e=H.definitions[i],routes=H.routes(e,s);assert.ok(routes.length);
   const r=routes[0];assert.equal(r.goods,g);assert.notEqual(r.n.name,r.d.name);
-  const v=H.prepare(e,s,first);assert.match(v.template,/Oakridge Farm.*Merchant Depot/s);assert.match(v.template,/Hand over all sale proceeds/);assert.match(v.template,/keep only the £\{amount\} haulage fee/);assert.match(v.template,/free contract-stock facility/);assert.equal(v.tradeOffer,true);
+  const v=H.prepare(e,s,first);assert.match(v.template,/Oakridge Farm.*Merchant Depot/s);assert.match(v.template,/Payment: £\{amount\}/);assert.doesNotMatch(v.template,/keep only|Hand over|facility/);assert.equal(v.tradeOffer,true);
   assert.equal(H.eligible(e,{...s,neighbourMode:'casual'}),false);
   assert.equal(H.eligible(e,{...s,neighbours:[source]}),false);
   assert.equal(H.eligible(e,{...s,neighbours:[source,{...depot,requires:[],produce:[]}]}),false);
  }
 });
 test('swap must match own crop and another crop, equipment hire must be declared',()=>{
- const swap=H.definitions[3],loan=H.definitions[4];assert.equal(H.routes(swap,s).length,1);assert.equal(H.routes(swap,{...s,cropsOwned:[]}).length,0);
+ const swap=H.definitions.find(e=>e.haulageKind==='swap'),loan=H.definitions.find(e=>e.haulageKind==='hire');assert.equal(H.routes(swap,s).length,1);assert.equal(H.routes(swap,{...s,cropsOwned:[]}).length,0);
  assert.match(H.prepare(swap,s,first).template,/5,000 litres of barley.*equal market value of wheat/s);
  assert.match(H.prepare(loan,s,first).template,/£150.*return it in good order/s);
  assert.equal(H.routes(loan,{...s,neighbours:[depot]}).length,0);

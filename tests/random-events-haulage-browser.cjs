@@ -8,7 +8,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
  for(const mobile of [false,true]){
  const page=await browser.newPage({viewport:{width:mobile?360:1100,height:800},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- const setup={neighbourMode:'realistic',neighbours:[{name:'Oakridge Farm',type:'arable',produce:['Wheat'],requires:[],deliveryPoint:'Grain store',haulage:{dispatch:['bulk'],receive:[],hire:[]}},{name:'Merchant Depot',type:'other',produce:[],requires:['Wheat'],deliveryPoint:'Intake',haulage:{dispatch:[],receive:['bulk'],hire:[]}}]};
+ const setup={neighbourMode:'realistic',neighbours:[{name:'Oakridge Farm',type:'arable',produce:['Wheat'],requires:[],deliveryPoint:'Grain store',},{name:'Merchant Depot',type:'other',produce:[],requires:['Wheat'],deliveryPoint:'Intake',}]};
  await page.addInitScript(({setup})=>{if(!localStorage.getItem('fsg-random-events-farm-setup-v1'))localStorage.setItem('fsg-random-events-farm-setup-v1',JSON.stringify(setup));if(!localStorage.getItem('fsg-first-events-test-v1'))localStorage.setItem('fsg-first-events-test-v1',JSON.stringify({tracking:true,calendar:{month:6,year:0,day:1,daysPerMonth:1},selected:[6],sequence:2}));}, {setup});
  await page.route('https://cdn.jsdelivr.net/**',route=>route.fulfill({contentType:'application/javascript',body:'window.supabase={createClient:()=>({auth:{getUser:async()=>({data:{user:{id:"test"}}})},rpc:async()=>({data:true})})};'}));
  await page.goto('http://127.0.0.1:'+server.address().port+'/random-events/');
@@ -16,7 +16,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
  await page.waitForFunction(()=>typeof state!=='undefined'&&typeof showEvent==='function');
  // Force a specific eligible random card, avoiding unrelated random draws.
  await page.evaluate(()=>{const e=eligible().find(e=>e.id==='local-haulage-bulk');if(!e)throw Error('route unavailable');const v=instantiate(e);autoTrack(v);state.periodEvents=[v];showEvent(v);persist();});
- await page.locator('#eventActionText').getByText(/Hand over all sale proceeds/).waitFor();
+ await page.locator('#eventActionText').getByText(/Payment: £/).waitFor();
  assert.ok(await page.locator('#eventActionText').textContent().then(t=>t.includes('Merchant Depot (Intake)')));
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  await page.locator('#bannerDecline').click();

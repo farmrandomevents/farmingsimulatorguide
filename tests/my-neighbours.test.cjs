@@ -95,7 +95,7 @@ test('real generator filters eligibility and instantiates variants before persis
 });
 test('settings tab and saved setup wiring present, service worker versions consistent',()=>{
  const src=get('my-farm/farm-settings.js'),html=get('my-farm/index.html'),worker=get('random-events/service-worker.js'),start=get('random-events/farm-events-start.js');
- assert.match(html,/id="my-neighbours"/);assert.match(src,/addSetupTab\('neighbours', 'My Neighbours', neighbourPanel\)/);assert.match(src,/loadNeighbours\(savedSetup\)/);assert.match(src,/neighbourMode: neighbourMode.value, neighbours/);assert.match(src,/farms.saveSettings\(window.FSGAccount, farm, updated, name, nextProgress\)/);assert.match(start,/generator.js\?v=contractor-1/);assert.match(worker,/generator.js\?v=contractor-1/);
+ assert.match(html,/id="my-neighbours"/);assert.match(src,/addSetupTab\('neighbours', 'My Neighbours', neighbourPanel\)/);assert.match(src,/loadNeighbours\(savedSetup\)/);assert.match(src,/neighbourMode: neighbourMode.value, neighbours/);assert.match(src,/farms.saveSettings\(window.FSGAccount, farm, updated, name, nextProgress\)/);assert.match(start,/generator.js\?v=delivery-1/);assert.match(worker,/generator.js\?v=delivery-1/);
 });
 test('editable goods defaults migrate old saves without overriding intentionally empty choices',()=>{
  const a=api.normalizeNeighbours([dairy,{...pigs,produce:[],requires:['Hay']}]);
@@ -309,7 +309,7 @@ test('mobile-style neighbour editor ticks multiple specialisms and select/desele
  const checkAll=(root,checked)=>assert.ok(root.walk().filter(n=>n.tag==='input'&&n.type==='checkbox').every(n=>n.checked===checked));
  add.onclick();const f=field('Farm specialisms (tick all that apply)');
  tick(f,'dairy');tick(f,'sheep');assert.equal(box(f,'mixed').checked,false);assert.equal(box(f,'dairy').checked,true);assert.equal(box(f,'sheep').checked,true);
- const supply=field('Produces / offers'),needs=field('Needs / buys');
+ const supply=field('Goods available for collection'),needs=field('Goods required');
  assert.ok(box(supply,'Wool').checked&&box(supply,'Milk').checked);assert.ok(box(needs,'TMR').checked);
  findButton(supply,'Select All').onclick();checkAll(supply,true);assert.equal(box(needs,'Eggs').checked,false);
  findButton(needs,'Deselect All').onclick();checkAll(needs,false);checkAll(supply,true);
@@ -317,9 +317,9 @@ test('mobile-style neighbour editor ticks multiple specialisms and select/desele
  list.children[0].onclick();
  assert.equal(box(field('Farm specialisms (tick all that apply)'),'dairy').checked,true);
  assert.equal(box(field('Farm specialisms (tick all that apply)'),'sheep').checked,true);
- checkAll(field('Produces / offers'),true);checkAll(field('Needs / buys'),false);
- findButton(list,'Restore combined defaults').onclick();assert.ok(box(field('Produces / offers'),'Wool').checked);assert.equal(box(field('Produces / offers'),'Eggs').checked,false);
- assert.ok(box(field('Needs / buys'),'TMR').checked);
+ checkAll(field('Goods available for collection'),true);checkAll(field('Goods required'),false);
+ findButton(list,'Restore combined defaults').onclick();assert.ok(box(field('Goods available for collection'),'Wool').checked);assert.equal(box(field('Goods available for collection'),'Eggs').checked,false);
+ assert.ok(box(field('Goods required'),'TMR').checked);
  findButton(list,'Cancel').onclick();assert.equal(submissions,1);
- list.children[0].onclick();checkAll(field('Produces / offers'),true);checkAll(field('Needs / buys'),false);
+ list.children[0].onclick();checkAll(field('Goods available for collection'),true);checkAll(field('Goods required'),false);
 });
