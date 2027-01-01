@@ -181,8 +181,8 @@
       }
       row.append(artworkDetails);
       const goodsDetails=document.createElement('details'),goodsSummary=document.createElement('summary');
-      goodsSummary.textContent='Produce & requirements';goodsDetails.append(goodsSummary);
-      for(const [key,title] of [['produce','Produces / offers'],['requires','Needs / buys']]){
+      goodsSummary.textContent='Goods available & required';goodsDetails.open=true;goodsDetails.append(goodsSummary);
+      for(const [key,title] of [['produce','Goods available for collection'],['requires','Goods required']]){
         const field=document.createElement('fieldset'),legend=document.createElement('legend'),options=document.createElement('div');
         legend.textContent=title;options.className='neighbour-goods';
         const buttons=document.createElement('div');buttons.className='neighbour-editor-actions';
@@ -197,12 +197,10 @@
       const reset=document.createElement('button');reset.type='button';reset.textContent='Restore combined defaults';reset.onclick=()=>{Object.assign(item,setup.neighbourDefaults(setup.neighbourSpecialisms(item)));syncChecks();};goodsDetails.append(reset);row.append(goodsDetails);
 
       const facilities=document.createElement('details'),facilitySummary=document.createElement('summary'),facilityNote=document.createElement('p');
-      facilitySummary.textContent='Haulage facilities & machinery (optional)';
-      facilityNote.textContent='Tick only facilities actually set up on your map. A merchant depot can be a named neighbour with its own goods and facilities. Free dispatch stock is for transport jobs only, not personal use.';
+      facilitySummary.textContent='Equipment available to hire (optional)';
+      facilityNote.textContent='Delivery contracts use the goods lists above. Set up compatible collection and selling points in your game as explained in the handbook. Only tick machinery actually available to hire.';
       facilities.append(facilitySummary,facilityNote);
       for(const [key,title,options] of [
-        ['dispatch','Free contract-stock collection facilities',[['bulk','Bulk fill station'],['pallets','Pallet spawner'],['bales','Bale spawner']]],
-        ['receive','Compatible receiving facilities',[['bulk','Bulk unloading / selling point'],['pallets','Pallet unloading / selling point'],['bales','Bale unloading / selling point']]],
         ['hire','Equipment available to hire',setup.machineryNames.map(name=>[name,name])]
       ]){
         const field=document.createElement('fieldset'),legend=document.createElement('legend'),grid=document.createElement('div');
@@ -666,7 +664,7 @@
     for(const [value,title] of [['farm','Farm only — existing random events'],['mixed','Farm and contracting'],['contractor','Full-time contractor — no crops or livestock required']])modeSelect.add(new Option(title,value));
     modeSelect.value=savedSetup.contractWorkMode;modeLabel.append('Career type ',modeSelect);
     const note=document.createElement('p'),workOptions=document.createElement('div');
-    note.textContent='Choose the work you offer. In a full-time contractor career, only selected contract work and enabled custom contracts are drawn; existing farming settings are preserved but not required. In a mixed career, you can also look for contract work at any time.';
+    note.textContent='Choose the delivery work you offer. In a full-time contractor career, only selected delivery work and enabled custom contracts are drawn; existing farming settings are preserved but not required. In a mixed career, you can also look for contract work at any time.';
     workOptions.className='farm-options';
     for(const [key,title] of setup.contractServices){
       const {label,input}=checkbox(title);input.name='contractServices';input.value=key;input.checked=savedSetup.contractServices.includes(key);workOptions.append(label);
