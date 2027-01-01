@@ -12,11 +12,11 @@ function init(s,farm){
  if(!s)return s;
  s.phase??={layout:'phone',fields:[],equipment:[],staff:roles.map(([id,role,name,face])=>({id,role,name:id==='manager'&&s.farmhandName&&s.farmhandName!=='Farmhand'?s.farmhandName:name,face,personality:'Practical'})),neighbours:{},sequence:0,backup:null};
  const p=s.phase;s.cropsOwned??=[];s.animalsOwned??=[];
- if(farm){const f=S.normalize(farm.setup||{});for(const t of f.tractorsOwned){const name=[t.brand,t.model||t.size+' tractor'].join(' ');if(!p.equipment.some(x=>x.name===name&&x.type==='Tractor'))p.equipment.push({id:'equipment-'+(++p.sequence),type:'Tractor',name,hp:0,size:t.size});}
+ if(farm){const f=S.normalize(farm.setup||{});for(const t of f.tractorsOwned){const name=t.model?.toLowerCase().startsWith(t.brand.toLowerCase())?t.model:[t.brand,t.model||t.size+' tractor'].join(' ');if(!p.equipment.some(x=>x.name===name&&x.type==='Tractor'))p.equipment.push({id:'equipment-'+(++p.sequence),type:'Tractor',name,brand:t.brand,model:t.model,hp:0,size:t.size});}
  for(const type of f.machineryOwned){const name=f.machineryModels[type]||type;if(!p.equipment.some(x=>x.name===name&&x.type===type))p.equipment.push({id:'equipment-'+(++p.sequence),type,name,hp:0});}
  }
  for(const n of s.neighbours||[])if(!p.neighbours['farm:'+key(n.name)])p.neighbours['farm:'+key(n.name)]={owner:'',manager:n.farmer||n.name,hand:'',personality:'Practical',face:'🧑🏼‍🌾',silo:false,sell:true,trailer:false,capacity:20000,contractor:false,machinery:[]};
- for(const t of s.threads||[]){if(t.kind==='shared'&&['reply','negotiated-story'].includes(t.stage)&&!t.event?.neighbour&&t.event&&!t.event.compulsory){t.event.compulsory=true;t.event.role=t.sourceEventId?.startsWith('book-01')?'arable':'general';t.event.costs=t.event.cost?[t.event.cost]:[];registerIncident(s,t);}}
+ for(const t of s.threads||[]){if(t.kind==='shared'&&['reply','negotiated-story'].includes(t.stage)&&!t.event?.neighbour&&t.event&&!t.event.compulsory&&!t.event.expanded){t.event.compulsory=true;t.event.role=t.sourceEventId?.startsWith('book-01')?'arable':'general';t.event.costs=t.event.cost?[t.event.cost]:[];registerIncident(s,t);}}
  return s;
 }
 const profile=(s,n)=>init(s).phase.neighbours['farm:'+key(n.name)];
@@ -25,9 +25,9 @@ const active=t=>['due','waiting','borrowed','started'].includes(t.status);
 function locked(s,id){return s.tasks.some(t=>t.equipmentId===id&&active(t));}
 function ownEdit(s,kind,v){
  init(s);const p=s.phase;
- if(kind==='equipment'){const type=clean(v.type),name=clean(v.name),hp=Number(v.hp)||0;if(!known(types,type)||!name||hp<0||hp>5000)return false;
+ if(kind==='equipment'){const type=clean(v.type),brand=clean(v.brand),size=clean(v.size),model=clean(v.name),name=brand&&type==='Tractor'&&!model.toLowerCase().startsWith(brand.toLowerCase())?brand+' '+(model||size.toLowerCase()+' tractor'):model,hp=Number(v.hp)||0;if(!known(types,type)||!name||hp<0||hp>5000)return false;
  let old=p.equipment.find(x=>x.id===v.id);if(old&&locked(s,old.id))return false;
- if(old)Object.assign(old,{type,name,hp});else p.equipment.push({id:'equipment-'+(++p.sequence),type,name,hp});return true;}
+ const values={type,name,hp,...(type==='Tractor'?{brand,model,size}: {})};if(old)Object.assign(old,values);else p.equipment.push({id:'equipment-'+(++p.sequence),...values});return true;}
  if(kind==='field'){const number=clean(v.number,30),size=Number(v.size),crop=clean(v.crop);if(!number||!Number.isFinite(size)||size<=0||!known(['',...S.cropNames],crop)||p.fields.some(x=>x.number===number&&x.id!==v.id))return false;
  let old=p.fields.find(x=>x.id===v.id);if(old)Object.assign(old,{number,size,crop});else p.fields.push({id:'field-'+(++p.sequence),number,size,crop});s.cropsOwned=[...new Set([...s.cropsOwned.filter(c=>!v.previousCrop||c!==v.previousCrop),...p.fields.map(x=>x.crop).filter(Boolean)])];return true;}
  if(kind==='livestock'){s.animalsOwned=S.animalNames.filter(x=>v.animals?.includes(x));return true;}
@@ -94,7 +94,7 @@ function advanceTasks(s,rng=Math.random){for(const t of s.tasks){if((!t.phaseKin
  else{t.status='missed';E.relationship(s,t.farm,-1);if(th)E.message(s,th,'neighbour','Sorry, I’ve made other arrangements now.');}
  }}
 function payHire(s,id,due){const t=s.tasks.find(x=>x.id===id),c=t?.hireCharges?.find(c=>c.month===due);if(!c||c.paid)return false;c.paid=true;return true;}
-function restart(s,month,year){init(s);const backup=copy(s);delete backup.phase.backup;const next=E.create({name:s.farmName,setup:{neighbours:s.neighbours,cropsOwned:s.cropsOwned,animalsOwned:s.animalsOwned}},month,year,{playerName:s.playerName,farmhandName:s.farmhandName,skipGenerate:true});next.phase=copy(s.phase);next.phase.backup=backup;E.generate(next,true);return next;}
+function restart(s,month,year){init(s);const backup=copy(s);delete backup.phase.backup;const next=E.create({name:s.farmName,setup:{neighbours:s.neighbours,cropsOwned:s.cropsOwned,animalsOwned:s.animalsOwned}},month,year,{playerName:s.playerName,farmhandName:s.farmhandName,skipGenerate:true});next.phase=copy(s.phase);next.phase.backup=backup;if(s.delivery)next.delivery={...copy(s.delivery),playing:false,queue:[],nextAt:null};E.generate(next,true);return next;}
 function restore(s){return s.phase?.backup?copy(s.phase.backup):null;}
 function untilNextMonth(state){
  const {day=1,daysPerMonth=1}=state.calendar??{};
@@ -127,7 +127,7 @@ function durationFor(e,state,randomFrom){
 }
 
 const oldPool=R.pool,oldInstantiate=R.instantiate;
-const mechanicalIds=['book-02-047','book-02-049','book-02-050','book-02-051','book-02-052','book-02-055','book-02-056'];
+const mechanicalIds=['book-02-047','book-02-049','book-02-050','book-02-051','book-02-052','book-02-055','book-02-056','book-02-048','book-02-053','book-02-054','book-02-057','book-02-058','book-02-059','book-02-060','book-02-065','book-02-066','book-02-067','book-02-068','book-02-069','book-02-070'];
 function equipmentFor(s,e,pick){const p=init(s).phase,tractor=!e.requiresMachinery,all=p.equipment.filter(x=>x.type===(tractor?'Tractor':e.requiresMachinery));if(!all.length)return null;
  let eligible=all;const selector=e.template.match(/your (largest|smallest|oldest|newest) tractor/i)?.[1]?.toLowerCase();
  if(selector==='largest'||selector==='smallest'){const rank=x=>x.hp||({Small:100,Medium:200,Large:350}[x.size]||0);if(all.some(x=>!rank(x)))return null;const size=selector==='largest'?Math.max(...all.map(rank)):Math.min(...all.map(rank));eligible=all.filter(x=>rank(x)===size);}
@@ -138,7 +138,7 @@ R.pool=function(s){init(s);const defs=Object.values(window.FSG_EVENT_CATEGORIES|
  const original=oldPool(s).filter(e=>e.c!==6||(!e.neighbourProduce&&S.suitableNeighbours(e,s).some(n=>profile(s,n).sell)));
  return [...original,...defs.filter(e=>!recent(e)&&(!e.seasonMonths||e.seasonMonths.includes(s.calendar.month))&&(mechanicalIds.includes(e.id)&&equipmentFor(s,e,a=>a[0])||e.id==='book-03-073'&&e.animals.some(a=>s.animalsOwned.includes(a))))];};
 R.instantiate=function(e,s,pick){init(s);let event;
- if(e.c===2){const machine=equipmentFor(s,e,pick);if(!machine)return null;const duration=durationFor(e,s,pick),action=e.template.split('\n\nACTION REQUIRED: ')[1].replace('{duration}',duration?.label||'');const costs=[...new Set([...action.matchAll(/£([\d,]+)/g)].map(m=>Number(m[1].replace(/,/g,''))))];event={sourceEventId:e.id,topic:e.t,opening:e.template.split('\n\n')[0]+' ('+machine.name+').',action,bonus:0,equipmentId:machine.id,equipmentName:machine.name,costs,restriction:!!duration,duration:duration?.label||'',role:'machinery'};}
+ if(e.c===2){const machine=equipmentFor(s,e,pick);if(!machine)return null;const duration=durationFor(e,s,pick),action=e.template.split('\n\nACTION REQUIRED: ')[1].replace('{duration}',duration?.label||'');const costs=[...new Set([...action.matchAll(/£([\d,]+)/g)].map(m=>Number(m[1].replace(/,/g,''))))];event={sourceEventId:e.id,topic:e.t,opening:e.template.split('\n\n')[0]+' ('+machine.name+').',action,bonus:0,equipmentId:machine.id,equipmentName:machine.name,costs,restriction:!!duration||/unavailable until|remainder of the day/i.test(action),duration:duration?.label||'',role:'machinery'};}
  else if(e.c===3){const amount=pick(e.amounts),animal=pick(e.animals.filter(a=>s.animalsOwned.includes(a)));event={sourceEventId:e.id,topic:e.t,opening:e.story+' ('+animal+').',action:e.template.replace('{amount}',amount.toLocaleString('en-GB')),cost:amount,bonus:0,role:'livestock'};}
  else {event=oldInstantiate(e,s,pick);if(!event)return null;event.role=e.c===1?'arable':'general';
  if(e.c===6){const candidates=S.suitableNeighbours(e,s).filter(n=>profile(s,n).sell);if(!candidates.length)return null;event=oldInstantiate(e,s,a=>a[0]?.deliveryPoint?pick(candidates):pick(a));if(!event)return null;}

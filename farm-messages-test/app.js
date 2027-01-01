@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const $=id=>document.getElementById(id), E=window.FSGMessages,A=window.FSGSupplyAgreements,P=window.FSGMessagesPhase,C=window.FSGConversations;
+  const $=id=>document.getElementById(id), E=window.FSGMessages,A=window.FSGSupplyAgreements,P=window.FSGMessagesPhase,C=window.FSGConversations,X=window.FSGMessageExperience;
   const status=m=>$('status').textContent=m;
   const table='fsg_messages_test';
   const client=window.supabase?.createClient('https://cuioopkcmhvkwwheeikv.supabase.co','sb_publishable_d4l29QfLiltyRpNbC-CQRg_vtq0ZM6q',{auth:{storageKey:'fsg-messages-test-auth'}});
@@ -29,9 +29,9 @@
   }
   async function setupScreen(){
     $('game').hidden=true;$('setup').hidden=false;$('cancel-reset').hidden=!state;
-    $('farm-picker').replaceChildren(new Option('Sample neighbours',''));
-    try{const {data,error}=await client.from('fsg_saved_farms').select('id,name').order('name');if(error)throw error;for(const f of data)$('farm-picker').add(new Option(f.name,f.id));if(data.length)$('farm-picker').value=data[0].id;}
-    catch{status('Farm list unavailable. You can still use sample neighbours.');}
+    $('farm-picker').replaceChildren(new Option('Create a new farm',''));
+    try{const {data,error}=await client.from('fsg_saved_farms').select('id,name').order('name');if(error)throw error;for(const f of data)$('farm-picker').add(new Option(f.name,f.id));}
+    catch{status('Farm list unavailable. You can still create a new farm.');}
   }
   $('login-form').onsubmit=async e=>{e.preventDefault();if(busy)return;if(!client){status('Sign-in could not load. Refresh and try again.');return;}lock(true);try{const {error}=await client.auth.signInWithPassword({email:e.target.email.value.trim(),password:e.target.password.value});if(error)throw Error('Sign-in failed. Use your My Farm credentials.');e.target.reset();await openAccount();}catch(error){status(error.message);}finally{lock(false);}};
   $('signout').onclick=async()=>{if(busy)return;await client.auth.signOut({scope:'local'});location.reload();};
@@ -44,17 +44,16 @@
     let farm=null;lock(true);
     try{if(id){const {data,error}=await client.from('fsg_saved_farms').select('name,setup').eq('id',id).maybeSingle();if(error||!data)throw Error('Could not copy that farm.');farm=data;}}
     catch(error){status(error.message);lock(false);return;}lock(false);
-    openId=null;section='inbox';archived=false;await save(()=>E.create(farm,month,year,{playerName:$('player-name').value,farmhandName:$('farmhand-name').value}));
+    openId=null;section='inbox';archived=false;await save(()=>E.create(farm,month,year,{playerName:$('player-name').value,farmhandName:$('farmhand-name').value,newFarm:!id,farmName:$('new-farm-name').value.trim().slice(0,60)}));
   };
-  $('settings').onclick=async()=>{if(busy)return;$('name-settings').hidden=false;$('edit-player').value=state.playerName||'';$('edit-farmhand').value=state.farmhandName||'';$('refresh-farm').replaceChildren(new Option('Keep current settings',''));try{const {data,error}=await client.from('fsg_saved_farms').select('id,name').order('name');if(error)throw error;for(const f of data)$('refresh-farm').add(new Option(f.name,f.id));}catch{status('Saved farm list unavailable. You can still change names.');}};
+  $('settings').onclick=async()=>{if(busy)return;$('name-settings').hidden=false;$('edit-player').value=state.playerName||'';$('edit-farmhand').value=state.farmhandName||'';$('delivery-mode').value=X.prefs(state).mode;$('delivery-frequency').value=X.prefs(state).frequency;$('refresh-farm').replaceChildren(new Option('Keep current settings',''));try{const {data,error}=await client.from('fsg_saved_farms').select('id,name').order('name');if(error)throw error;for(const f of data)$('refresh-farm').add(new Option(f.name,f.id));}catch{status('Saved farm list unavailable. You can still change names.');}};
   $('cancel-settings').onclick=()=>{$('name-settings').hidden=true;};
-  $('settings-form').onsubmit=async e=>{e.preventDefault();if(busy)return;let farm=null;const id=$('refresh-farm').value;lock(true);try{if(id){const {data,error}=await client.from('fsg_saved_farms').select('name,setup').eq('id',id).maybeSingle();if(error||!data)throw Error('Could not copy farm settings.');farm=data;}}catch(error){status(error.message);lock(false);return;}lock(false);await save(s=>E.configure(s,{playerName:$('edit-player').value,farmhandName:$('edit-farmhand').value},farm));$('name-settings').hidden=true;};
+  $('settings-form').onsubmit=async e=>{e.preventDefault();if(busy)return;let farm=null;const id=$('refresh-farm').value;lock(true);try{if(id){const {data,error}=await client.from('fsg_saved_farms').select('name,setup').eq('id',id).maybeSingle();if(error||!data)throw Error('Could not copy farm settings.');farm=data;}}catch(error){status(error.message);lock(false);return;}lock(false);await save(s=>X.settings(E.configure(s,{playerName:$('edit-player').value,farmhandName:$('edit-farmhand').value},farm),$('delivery-mode').value,$('delivery-frequency').value,false));$('name-settings').hidden=true;};
   $('cancel-reset').onclick=()=>render();
   $('restart').onclick=()=>setupScreen();
   if(P){
     $('show-records').onclick=()=>{section='records';openId=null;render();};
-    $('choose-phone').onclick=()=>save(s=>{s.phase.layout='phone';return s;});
-    $('choose-office').onclick=()=>save(s=>{s.phase.layout='office';return s;});
+    $('play-delivery').onclick=()=>save(s=>{const p=X.prefs(s);return X.settings(s,p.mode,p.frequency,!p.playing);});
     $('restore-backup').onclick=()=>{if(confirm('Restore the previous private game?'))save(s=>P.restore(s));};
   }
   $('advance').onclick=()=>{if(!state||busy)return;if(confirm('Advance one in-game month? Unfinished deliveries for this month will be marked missed.')){section='inbox';openId=null;archived=false;save(s=>C.advance(s));}};
@@ -67,7 +66,7 @@
   const labelMonth=m=>months[m%12]+' · Year '+(Math.floor(m/12)+1);
   function render(){
     if(!state||!row)return;
-    if(P){C.init(state);$('game').className=state.phase.layout==='office'?'office':'';$('choose-phone').setAttribute('aria-pressed',String(state.phase.layout!=='office'));$('choose-office').setAttribute('aria-pressed',String(state.phase.layout==='office'));$('records').hidden=section!=='records';if(section!=='records')$('record-editor').hidden=true;$('restore-backup').hidden=!state.phase.backup;window.FSGPhaseUI.render(state,save,t=>{if(t?.id){openId=t.id;section='inbox';archived=false;}});}
+    if(P){C.init(state);state.phase.layout='phone';$('game').className='';const p=X.prefs(state);$('delivery-tools').hidden=p.mode!=='random';$('play-delivery').textContent=p.playing?'Pause messages':'Start receiving messages';$('delivery-status').textContent=p.playing?' · '+p.queue.length+' waiting this month':' · Paused';$('records').hidden=section!=='records';if(section!=='records')$('record-editor').hidden=true;$('restore-backup').hidden=!state.phase.backup;window.FSGPhaseUI.render(state,save,t=>{if(t?.id){openId=t.id;section='inbox';archived=false;}});}
     $('setup').hidden=true;$('game').hidden=false;$('farm-name').textContent=state.farmName;$('calendar').textContent=E.date(state);
     $('show-inbox').setAttribute('aria-pressed',String(section==='inbox'));
     $('inbox').hidden=section!=='inbox';$('conversation').hidden=section!=='inbox'||!openId;
@@ -78,7 +77,7 @@
     for(const t of sorted){
       const b=button('',()=>{openId=t.id;if(t.unread)save(s=>{s.threads.find(x=>x.id===t.id).unread=false;return s;});else render();});
       b.className='thread'+(t.unread?' unread':'');const avatar=node('span',P?P.contact(state,t).face||initials(t):initials(t),'avatar'),details=node('span','');
-      details.append(node('strong',E.nameOf(state,t)+' · '+t.name),...(P&&state.phase.layout==='office'?[node('b',t.topic,'mail-subject')]:[]),node('small',E.displayText(state,t.messages.at(-1).text)));const meta=node('span','','thread-meta');meta.append(node('small',months[t.messages.at(-1).month%12].slice(0,3)),node('span',t.unread?'●':C.actions(state,t).length?'Reply':'','thread-indicator'));b.append(avatar,details,meta);$('threads').append(b);
+      details.append(node('strong',E.nameOf(state,t)+' · '+t.name),node('small',E.displayText(state,t.messages.at(-1).text)));const meta=node('span','','thread-meta');meta.append(node('small',months[t.messages.at(-1).month%12].slice(0,3)),node('span',t.unread?'●':C.actions(state,t).length?'Reply':'','thread-indicator'));b.append(avatar,details,meta);$('threads').append(b);
     }
     const t=state.threads.find(t=>t.id===openId);
     if(t&&section==='inbox'){
@@ -96,5 +95,6 @@
     }
 
   }
+  if(typeof setInterval==='function')setInterval(()=>{if(!state||busy||!user)return;const p=X.prefs(state);if(p.mode==='random'&&p.playing&&p.queue.length&&p.nextAt!==null&&Date.now()>=p.nextAt)save(s=>X.tick(s)?s:null);},15000);
   if(client)openAccount();else status('Sign-in unavailable. Check your connection and reload.');
 })();
