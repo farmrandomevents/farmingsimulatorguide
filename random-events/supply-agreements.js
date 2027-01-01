@@ -44,13 +44,16 @@ window.FSGSupplyAgreements = (() => {
     const options=candidates(state,setup);
     if(!options.length)return null;
     if(options[0].existing)return options[0].existing;
-    const candidatesList=options;
+    const preferred=state.eventWeights?options.filter(x=>x.spec.key!==b.lastOfferKey&&((x.n?.name||'a neighbouring farm')!==b.lastOfferFarm)):[];
+    const differentGoods=state.eventWeights?options.filter(x=>x.spec.key!==b.lastOfferKey):[];
+    const candidatesList=preferred.length?preferred:differentGoods.length?differentGoods:options;
     const {spec,n}=candidatesList[Math.min(candidatesList.length-1,Math.floor(random()*candidatesList.length))];
     const months=3+Math.min(3,Math.floor(random()*4));
     const scale=[1,1.5,2][Math.min(2,Math.floor(random()*3))];
     const amount=Math.round(spec.amount*scale), bonus=Math.round(spec.baseBonus*scale/50)*50;
     const quantity=amount.toLocaleString('en-GB')+' '+spec.unit;
     b.lastOfferMonth=now;
+    b.lastOfferKey=spec.key;b.lastOfferFarm=n?.name||'a neighbouring farm';
     b.offer={...spec,quantity,bonus,completion:bonus*2,id:'supply-'+now,month:now,months,farm:n?.name||'a neighbouring farm',farmer:n?.farmer||'',point:n?.deliveryPoint||'a suitable local selling point',location:n?.location||'',picture:n?.picture||'',type:n?.type||'',specialisms:n?.specialisms?[...n.specialisms]:undefined};
     return b.offer;
   }
