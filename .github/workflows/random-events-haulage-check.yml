@@ -23,4 +23,5 @@ jobs:
       - run: npm install --no-save --no-package-lock playwright
       - run: npx playwright install --with-deps chromium
       - run: node tests/random-events-haulage-browser.cjs
+      - run: node tests/random-events-contractor-browser.cjs
       - run: node tests/messages-mobile.cjs
