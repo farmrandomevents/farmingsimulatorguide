@@ -56,7 +56,7 @@ test('mobile-style UI handlers deny unauthorised accounts and allow private conv
  const client={auth:{getUser:async()=>({data:{user:signed?{id:'tester'}:null}}),signInWithPassword:async input=>{signed=true;denied=input.email==='deny@example.com';return{}},signOut:async()=>{signed=false;return{}}},
  from(table){let update,conditions={};const q={select(){return q},update(v){update=v;return q},eq(k,v){conditions[k]=v;return q},order(){return Promise.resolve({data:[{id:'test',name:'Testing'}]})},async maybeSingle(){if(table==='fsg_saved_farms')return{data:{name:'Testing',setup:{neighbours:[{name:'Oakridge Farm',farmer:'Arthur',type:'dairy',requires:['Hay'],deliveryPoint:'Hay barn'}]}}};if(denied)return{data:null};if(update){if(conditions.version!==db.version)return{data:null};db=round(update);}return{data:round(db)}}};return q;}};
  const w={supabase:{createClient:()=>client},matchMedia:()=>({matches:true})},context=vm.createContext({window:w,document,confirm:()=>true,Option:class extends Node{constructor(text,value){super('option',text);this.value=value;}},localStorage:{getItem:()=>null,setItem(){}},location:{reload(){}}});
- for(const f of ['random-events/farm-setup.js','random-events/supply-agreements.js','farm-messages-test/engine.js','farm-messages-test/app.js'])vm.runInContext(read(f),context);
+ for(const f of ['random-events/farm-setup.js','random-events/supply-agreements.js','farm-messages-test/shared-rules.js','farm-messages-test/engine.js','farm-messages-test/phase.js','farm-messages-test/conversations.js'])vm.runInContext(read(f),context);w.FSGPhaseUI={render(){}};vm.runInContext(read('farm-messages-test/app.js'),context);
  const event=email=>({preventDefault(){},target:{email:{value:email},password:{value:'mock'},reset(){}}});
  await $('login-form').onsubmit(event('deny@example.com'));assert.match($('status').textContent,/not been authorised/);assert.equal(db.state,null);
  await $('login-form').onsubmit(event('allow@example.com'));assert.equal($('setup').hidden,false);
@@ -64,8 +64,8 @@ test('mobile-style UI handlers deny unauthorised accounts and allow private conv
  $('threads').children[0].onclick();await new Promise(r=>setImmediate(r));
  find($('replies'),'Could you improve the bonus?').onclick();await new Promise(r=>setImmediate(r));
  find($('replies'),'Accept agreement').onclick();await new Promise(r=>setImmediate(r));assert.equal(db.state.supplyAgreements.records.length,1);
- $('show-progress').onclick();find($('agreements'),'Record delivery').onclick();await new Promise(r=>setImmediate(r));
- find($('agreements'),'Record bonus paid').onclick();await new Promise(r=>setImmediate(r));assert.equal(db.state.supplyAgreements.records[0].deliveries[0].paid,true);
+ const delivery=$('replies').children.find(n=>n.textContent.startsWith('I’ve delivered this month'));delivery.onclick();await new Promise(r=>setImmediate(r));
+ $('replies').children.find(n=>n.textContent.startsWith('I’ve received the')).onclick();await new Promise(r=>setImmediate(r));assert.equal(db.state.supplyAgreements.records[0].deliveries[0].paid,true);
  $('advance').onclick();await new Promise(r=>setImmediate(r));assert.equal(db.state.calendar.month,3);
 });
 

@@ -33,13 +33,14 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
  await page.getByRole('button',{name:'Could you improve the bonus?'}).click();await page.getByRole('button',{name:'Accept agreement'}).click();
  await page.locator('#chat').getByText('First delivery is due this month.',{exact:false}).waitFor();
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ assert.equal(await page.getByRole('button',{name:'In progress',exact:true}).count(),0);assert.equal(await page.getByRole('button',{name:'New message',exact:true}).count(),0);
+ await page.getByRole('button',{name:/I’ve delivered this month/}).click();await page.getByRole('button',{name:/I’ve received the.*bonus for/}).click();await page.locator('#chat').getByText(/I’ve received the.*bonus for/).waitFor();
  await page.getByRole('button',{name:'Archive',exact:true}).click();
  await page.getByRole('button',{name:'Archived',exact:true}).click();
  await page.getByRole('button',{name:/Arthur · Oakridge Farm/}).click();
  await page.getByRole('button',{name:'Unarchive',exact:true}).click();
  await page.getByRole('button',{name:'Inbox',exact:true}).click();
- await page.getByRole('button',{name:'In progress',exact:true}).click();await page.getByRole('button',{name:'Record delivery',exact:true}).click();
- await page.getByRole('button',{name:'Record bonus paid',exact:true}).click();await page.getByText('Bonus recorded:',{exact:false}).waitFor();
+
  await page.getByRole('button',{name:'Advance month',exact:false}).click();await page.getByText('April · Year 1',{exact:true}).waitFor();
  await page.getByRole('button',{name:'Messages',exact:true}).click();
  await page.locator('#threads').getByText(/just a reminder/).waitFor();

@@ -7,7 +7,7 @@ const roles=[['manager','Farm manager','David Miller','🧑🏼‍🌾'],['machi
 const types=['Tractor',...S.machineryNames,'Cultivator','Plough','Roller','Slurry tanker','Telehandler','Grass trailer'];
 const bulk=['Wheat','Barley','Oats','Maize','Sorghum','Hay','Straw','Silage','Grass','Manure','Slurry','TMR','Pig feed','Seed','Fertiliser','Lime'];
 const portraits=['🧑🏼‍🌾','👨🏻‍🔧','👨🏼‍🌾','👩🏻‍🌾','🧑🏽‍🌾','👩🏼‍🌾','👨🏾‍🌾','👨🏻‍🌾'];
-const personalities=['Practical','Friendly','Cautious','Straight-talking','Talkative'];
+const personalities=['Practical','Friendly','Cautious','Straight-talking','Talkative','Business-minded','Grumpy','Generous','Easy-going'];
 function init(s,farm){
  if(!s)return s;
  s.phase??={layout:'phone',fields:[],equipment:[],staff:roles.map(([id,role,name,face])=>({id,role,name:id==='manager'&&s.farmhandName&&s.farmhandName!=='Farmhand'?s.farmhandName:name,face,personality:'Practical'})),neighbours:{},sequence:0,backup:null};
@@ -69,9 +69,8 @@ function opportunity(s,n,kind,requested='',rng=Math.random){
  const event={phaseKind:kind,topic:{contract:'In-game contract',collection:'Spare supplies',swap:'Crop exchange',loan:'Equipment loan'}[kind],opening,action,bonus,steps,loan,neighbour:n,free:kind==='collection',freeSilo:kind==='collection'||kind==='swap'};
  return E.thread(s,n,event.topic,opening,'phase',{role:'manager',event,stage:'reply'});
 }
-function chooseOpportunity(s,rng=Math.random){const ns=s.neighbours.filter(n=>E.relationship(s,n.name)>=-2);if(!ns.length)return null;let options=[];for(const n of ns)for(const kind of ['contract','collection','swap','loan'])options.push([n,kind]);while(options.length){const j=Math.floor(rng()*options.length),[n,k]=options.splice(j,1)[0],t=opportunity(s,n,k,'',rng);if(t)return t;}return null;}
-function outgoing(s,name,kind,requested){const n=s.neighbours.find(n=>n.name===name);if(!n)return false;const t=opportunity(s,n,kind,requested);if(t){t.messages.unshift({from:'me',text:{contract:'Have you any contracting work?',collection:'Have you anything going spare?',swap:'Would you be interested in a crop exchange?',loan:'Could I borrow some machinery?'}[kind],month:E.abs(s)});return t;}
- const q=E.thread(s,n,'Enquiry','Nothing suitable just now. Try me another month.','record',{stage:'closed'});q.messages.unshift({from:'me',text:'Have you anything available?',month:E.abs(s)});return q;}
+function chooseOpportunity(s,rng=Math.random){const ns=s.neighbours.filter(n=>E.relationship(s,n.name)>=-2);if(!ns.length)return null;let options=[];for(const n of ns)for(const kind of ['contract','collection','swap','loan'])options.push([n,kind]);while(options.length){const weights=options.map(([n])=>Math.max(1,3+E.relationship(s,n.name)));let roll=rng()*weights.reduce((a,b)=>a+b,0),j=weights.findIndex(w=>(roll-=w)<0);if(j<0)j=weights.length-1;const [n,k]=options.splice(j,1)[0],t=opportunity(s,n,k,'',rng);if(t)return t;}return null;}
+function outgoing(){return false;} // Opportunities arrive from neighbours, never on demand.
 function phaseReply(s,t,i){const opts=options(s,t);if(!opts[i])return false;E.message(s,t,'me',opts[i]);if(i===1){t.stage='closed';t.archived=true;t.unread=false;E.message(s,t,'neighbour','No problem, thanks for letting me know.');t.archived=true;t.unread=false;return true;}
  const e=t.event;t.stage='closed';s.tasks.push({id:t.id,threadId:t.id,farm:t.name,point:t.point,month:E.abs(s),goods:e.action,bonus:e.bonus,paid:false,status:'due',phaseKind:e.phaseKind,loan:e.loan,steps:e.steps.map(label=>({label,done:false})),freeSilo:e.freeSilo});E.message(s,t,'neighbour','Thanks, let me know when you’ve sorted it.');return true;}
 function options(s,t){return t.stage==='reply'?['I can do that.','Not this time.']:[];}
