@@ -196,6 +196,27 @@
       }
       const reset=document.createElement('button');reset.type='button';reset.textContent='Restore combined defaults';reset.onclick=()=>{Object.assign(item,setup.neighbourDefaults(setup.neighbourSpecialisms(item)));syncChecks();};goodsDetails.append(reset);row.append(goodsDetails);
 
+      const facilities=document.createElement('details'),facilitySummary=document.createElement('summary'),facilityNote=document.createElement('p');
+      facilitySummary.textContent='Haulage facilities & machinery (optional)';
+      facilityNote.textContent='Tick only facilities actually set up on your map. A merchant depot can be a named neighbour with its own goods and facilities. Free dispatch stock is for transport jobs only, not personal use.';
+      facilities.append(facilitySummary,facilityNote);
+      for(const [key,title,options] of [
+        ['dispatch','Free contract-stock collection facilities',[['bulk','Bulk fill station'],['pallets','Pallet spawner'],['bales','Bale spawner']]],
+        ['receive','Compatible receiving facilities',[['bulk','Bulk unloading / selling point'],['pallets','Pallet unloading / selling point'],['bales','Bale unloading / selling point']]],
+        ['hire','Equipment available to hire',setup.machineryNames.map(name=>[name,name])]
+      ]){
+        const field=document.createElement('fieldset'),legend=document.createElement('legend'),grid=document.createElement('div');
+        legend.textContent=title;grid.className='neighbour-goods';
+        for(const [value,text] of options){
+          const label=document.createElement('label'),check=document.createElement('input');
+          check.type='checkbox';check.checked=(item.haulage?.[key]||[]).includes(value);
+          check.onchange=()=>{const current=item.haulage||{dispatch:[],receive:[],hire:[]};item.haulage={...current,[key]:check.checked?[...new Set([...(current[key]||[]),value])]:(current[key]||[]).filter(x=>x!==value)};};
+          label.append(check,document.createTextNode(text));grid.append(label);
+        }
+        field.append(legend,grid);facilities.append(field);
+      }
+      row.append(facilities);
+
       const actions=document.createElement('div');actions.className='neighbour-editor-actions';
       const save=document.createElement('button'),cancel=document.createElement('button'),message=document.createElement('p');
       save.type=cancel.type='button';save.textContent='Save neighbour';cancel.textContent='Cancel';message.setAttribute('role','status');

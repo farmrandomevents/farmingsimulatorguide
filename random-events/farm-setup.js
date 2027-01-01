@@ -194,6 +194,13 @@ window.FSGFarmSetup = (() => {
         produce:Array.isArray(item.produce)?choices(item.produce,neighbourGoods):d.produce,
         requires:Array.isArray(item.requires)?choices(item.requires,neighbourGoods):d.requires,
         picture:neighbourPictureKey(item)};
+      // Opt-in facilities are separate from the existing produce/needs lists.
+      // Old saves gain no assumed facilities and remain eligible for legacy jobs.
+      if(item.haulage && typeof item.haulage==='object')n.haulage={
+        dispatch:choices(item.haulage.dispatch,['bulk','pallets','bales']),
+        receive:choices(item.haulage.receive,['bulk','pallets','bales']),
+        hire:choices(item.haulage.hire,machineryNames)
+      };
       for(const key of ['desktopPhoto','mobilePhoto'])if(validNeighbourPhoto(item[key])&&photoTotal+item[key].length<=maxNeighbourPhotos){n[key]=item[key];photoTotal+=item[key].length;}
       return [n];
     }).slice(0,50);
