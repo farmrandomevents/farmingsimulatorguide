@@ -5,3 +5,26 @@
 @media(max-width:620px){main{padding:10px}.layout:has(#conversation:not([hidden])){grid-template-columns:minmax(0,1fr)}.layout:has(#conversation:not([hidden])) #inbox{display:none}#conversation{border:0;min-height:0}.tabs button{flex:1 1 auto;font-size:.85rem;padding:.55rem .35rem}.tabs #restart{margin-left:0;font-size:.77rem}.bubble{max-width:92%}header{padding:12px}.month-bar button{font-size:.85rem}#chat{max-height:49vh;padding:15px 10px}.thread{padding:12px 11px}.conversation-head{gap:5px}.sender-details{gap:7px}}
 #name-settings{padding:15px;background:#fff;border:1px solid var(--line);border-radius:12px;margin:10px 0}.tabs{flex-wrap:wrap}.task input{margin-top:8px}.task small{display:block;color:var(--muted)}
 .view-tools{display:flex;gap:5px;flex-wrap:wrap;margin:10px 0}.view-tools button{font-size:.83rem;background:white;color:var(--green)}.view-tools button[aria-pressed=true]{background:var(--green);color:white}#record-editor,#records{padding:12px;background:white;border:1px solid var(--line);border-radius:12px;margin:10px 0}.record-card{border-bottom:1px solid var(--line);padding:12px 0}.record-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.record-row span{flex:1;min-width:120px;overflow-wrap:anywhere}.record-row button,.record-card>button{font-size:.8rem;margin:3px}.choice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px}.choice-grid label{display:flex;align-items:center;gap:5px;margin:0;font-size:.85rem}.choice-grid input,input[type=checkbox]{width:20px;min-height:24px;flex-shrink:0}#record-editor form{max-width:700px}#record-editor label{overflow-wrap:anywhere}.office .thread{grid-template-columns:36px minmax(0,1fr) 42px}.office .avatar{width:32px;height:32px}.office #chat{background:#fff}.office .bubble{max-width:100%;border:1px solid var(--line);border-radius:5px;box-shadow:none}.office .bubble.me{background:#eef4ef;align-self:stretch}.office .bubble.neighbour{align-self:stretch}.mail-subject{display:block;font-size:.9rem;margin-top:4px}.office .conversation-head{background:#f4f6f3}.office .thread strong{font-weight:500}
+
+/* The retained November demo uses compact contact rows, green chat headers and full conversation bubbles. */
+#game:not(.office) .layout{border-radius:12px;min-height:460px}
+#game:not(.office) .inbox-head{background:#174536;color:white;padding:12px 15px}
+#game:not(.office) .conversation-head{background:#174536;color:#fff;border:0}
+#game:not(.office) .conversation-head small{color:#dbe9df}
+#game:not(.office) .conversation-head button{color:white}
+#game:not(.office) .conversation-head #archive-thread{border-color:#a4b7ac}
+#contact-search{margin-top:10px;min-height:39px;font-size:.9rem}
+#game:not(.office) .thread{min-height:72px;padding:12px 14px}
+#game:not(.office) #chat{background:#e5e9df;min-height:280px;max-height:58vh}
+.bubble{white-space:pre-wrap}
+#game:not(.office) #replies{padding:8px 12px;background:#f5f7f1}
+#replies button{font-weight:600;min-height:42px}
+@media(max-width:620px){
+ #game:not(.office):has(#conversation:not([hidden]))>.tabs,
+ #game:not(.office):has(#conversation:not([hidden]))>.notice,
+ #game:not(.office):has(#conversation:not([hidden]))>.view-tools,
+ #game:not(.office):has(#conversation:not([hidden]))>.month-bar{display:none}
+ #game:not(.office):has(#conversation:not([hidden])) .layout{min-height:calc(100dvh - 116px)}
+ #game:not(.office) #chat{max-height:64vh}
+ #game:not(.office) .conversation-head{position:sticky;top:0;z-index:1}
+}

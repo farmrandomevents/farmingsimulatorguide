@@ -21,7 +21,7 @@ window.FSGMessages = (() => {
       replies:[["I might take a load.","Perfect. Take a load whenever you've got time this month."],["I've no room for it.","No problem. I'll manage."]]},
     {id:'grain',need:'Wheat',topic:'Feed grain',start:"I'm short of feed wheat. Could you bring 5,000 litres over this month? I can offer £750 extra for the run.",
       replies:[["Yes, I can do that.","Lovely, thanks. I'll look out for you.",{goods:'5,000 litres of wheat',bonus:750}],["Prices don't suit me.","Understood. The market's been all over the place."]]},
-    {id:'yield',season:[6,7,8,9,10],topic:'Harvest catch-up',start:"Still a fair bit to cut here. Had a decent yield on the first field, though. How's your season going?",
+    {id:'yield',season:[6,7,8,9,10],topic:'Harvest catch-up',start:"Still a fair bit to cut here. Had a decent yield on the first field, though. Reckon I might finish before you this year! How's your season going?",
       replies:[["Not bad, keeping busy.","Glad to hear it. Let's catch up once things quieten down."],["It's been a difficult one.","Here's hoping the rest of harvest goes better."]]},
     {id:'show',season:[3,4,5,6,7,8],topic:'Village show',start:"The village show committee's looking for a tractor and trailer for a display. Would you be up for joining in?",
       replies:[["Count me in.","Brilliant. Bring a tractor and empty trailer if you can. See you there!",{goods:'Take a tractor and trailer to the showground and return them',bonus:0}],["I'll have to miss it.","No worries. See you another time."]]},
