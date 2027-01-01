@@ -9,7 +9,7 @@ test('private crop calendar and eligibility derive exactly from public generator
  assert.ok(read('farm-messages-test/shared-rules.js').includes(source));
 });
 test('shared disease and soil rules use configured crops, existing width and plough requirement, never field numbers',()=>{
- const s=E.create(farm,2,1,{playerName:'Mark',farmhandName:'David'});
+ const s=E.create(farm,2,1,{playerName:'Mark',farmhandName:'David',skipGenerate:true});
  assert.ok(R.pool(s).some(e=>e.id==='book-01-031'));
  const disease=R.instantiate(get('book-01-031'),s,pick);
  assert.match(disease.action,/Cultivate a 2-metre-wide strip along one headland of your smallest growing wheat field/);
@@ -19,20 +19,20 @@ test('shared disease and soil rules use configured crops, existing width and plo
  delete s.cropsOwned;assert.doesNotThrow(()=>R.pool(s));
 });
 test('shared opportunities reuse quantities, named destinations and actual original reward',()=>{
- const s=E.create(farm,2),offer=R.instantiate(get('book-06-192'),s,pick);
+ const s=E.create(farm,2,1,{skipGenerate:true}),offer=R.instantiate(get('book-06-192'),s,pick);
  assert.match(offer.action,/four hay bales.*Oakridge.*Hay barn.*£200/);assert.equal(offer.bonus,200);
  assert.equal(R.pool(s).some(e=>e.id==='book-06-193'),false);
  const free=R.instantiate(get('neighbour-2026-slurry'),s,pick);assert.match(free.action,/10,000 litres of free slurry.*Hay barn/);assert.ok(free.free);
 });
 function add(s,id){const e=R.instantiate(get(id),s,pick),t={id:'test-'+id,kind:'shared',stage:'reply',sourceEventId:id,event:e,name:e.neighbour?.name||'Your farm',farmer:e.neighbour?.farmer||'Farmhand',point:e.neighbour?.deliveryPoint||'Your farm',messages:[{from:'neighbour',text:e.opening,month:E.abs(s)}]};s.threads.push(t);return t;}
 test('dismissal closes and archives without obligations; accepted headland work persists and payment records remain',()=>{
- let s=E.create(farm,2),st=s.threads[0];E.reply(s,st.id,0);const a=A.book(s).records[0];A.deliver(s,a.id,E.abs(s));A.recordPayment(s,a.id,E.abs(s));
+ let s=E.create(farm,2,1,{rng:()=>0}),st=s.threads[0];E.reply(s,st.id,0);const a=A.book(s).records[0];A.deliver(s,a.id,E.abs(s));A.recordPayment(s,a.id,E.abs(s));
  let t=add(s,'book-01-031');assert.ok(E.reply(s,t.id,1));assert.ok(t.archived);assert.equal(E.options(s,t).length,0);assert.equal(s.tasks.length,0);
  t=add(s,'book-01-038');assert.ok(E.reply(s,t.id,0));s=round(s);E.advance(s);assert.equal(s.tasks[0].status,'due');assert.ok(E.completeTask(s,t.id));assert.equal(E.completeTask(s,t.id),false);assert.ok(A.book(s).records[0].deliveries[0].paid);
  E.configure(s,{playerName:'Mark',farmhandName:'David'},farm);assert.equal(E.nameOf(s,t),'David');assert.doesNotMatch(E.displayText(s,'Morning boss.'),/boss/i);assert.equal(s.tasks.length,1);
 });
 test('neighbour reliability survives reload, actual free cost recorded once, follow-up arrives next month',()=>{
- let s=E.create(farm,2),t=add(s,'neighbour-2026-slurry');assert.ok(E.reply(s,t.id,0));assert.ok(E.completeTask(s,t.id));assert.equal(E.relationship(s,'Oakridge'),1);assert.ok(E.reimburse(s,t.id,125));assert.equal(E.reimburse(s,t.id,125),false);s=round(s);E.advance(s);assert.equal(s.tasks[0].reimbursed,125);assert.ok(s.threads.find(x=>x.id===t.id).messages.some(m=>m.text.includes('Thanks again')));
+ let s=E.create(farm,2,1,{skipGenerate:true}),t=add(s,'neighbour-2026-slurry');assert.ok(E.reply(s,t.id,0));assert.ok(E.completeTask(s,t.id));assert.equal(E.relationship(s,'Oakridge'),1);assert.ok(E.reimburse(s,t.id,125));assert.equal(E.reimburse(s,t.id,125),false);s=round(s);E.advance(s);assert.equal(s.tasks[0].reimbursed,125);assert.ok(s.threads.find(x=>x.id===t.id).messages.some(m=>m.text.includes('Thanks again')));
 });
 test('persistent shared event generation uses correct farmhand and farm name with no invented crops',()=>{
  let s=E.create(farm,0,1,{playerName:'Mark',farmhandName:'David'});let count=0;
