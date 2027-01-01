@@ -297,6 +297,7 @@ window.FSGFarmSetup = (() => {
     return event;
   }
 
+  const contractServices=[['haulage','Agricultural haulage'],['cultivation','Cultivating and ploughing'],['planting','Drilling and planting'],['crop-care','Fertilising and spraying'],['harvesting','Harvesting'],['grass','Mowing and baling'],['livestock','Livestock transport (map/mod dependent)']];
   function normalize(source) {
     const machineryOwned = choices(source?.machineryOwned, machineryNames);
     const machineryModels = Object.fromEntries(machineryOwned.flatMap(name => {
@@ -305,6 +306,8 @@ window.FSGFarmSetup = (() => {
       return model ? [[name, model]] : [];
     }));
     return {
+      contractWorkMode: ['mixed','contractor'].includes(source?.contractWorkMode)?source.contractWorkMode:'farm',
+      contractServices: Array.isArray(source?.contractServices)?choices(source.contractServices,contractServices.map(([key])=>key)):contractServices.map(([key])=>key),
       neighbourMode: source?.neighbourMode === 'realistic' ? 'realistic' : 'casual',
       neighbours: normalizeNeighbours(source?.neighbours),
       customEvents: normalizeCustomEvents(source?.customEvents),
@@ -394,6 +397,6 @@ window.FSGFarmSetup = (() => {
 
   const load = () => normalize(read(key) ?? read(legacyKey));
   const save = setup => localStorage.setItem(key, JSON.stringify(normalize(setup)));
-  return { maxNeighbours, canAddNeighbour, nextNeighbourPicture, neighbourProfiles, availableNeighbourProfiles, nextNeighbourProfile, newNeighbourProfile, neighbourSnapshot, neighbourTypes, neighbourGoods, neighbourDefaults, neighbourSpecialisms, neighbourTypeLabel, updateNeighbourSpecialisms, neighbourPictures, neighbourPicture, validNeighbourPhoto, maxNeighbourPhoto, maxNeighbourPhotos, conciseNeighbourText, conciseEventText, normalizeNeighbours, suitableNeighbours, neighbourEventEligible, neighbourEventVariant, months, frequencies, readPlaySettings, updatePlaySettings, restartProgress, restoreProgress, eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
+  return { contractServices, maxNeighbours, canAddNeighbour, nextNeighbourPicture, neighbourProfiles, availableNeighbourProfiles, nextNeighbourProfile, newNeighbourProfile, neighbourSnapshot, neighbourTypes, neighbourGoods, neighbourDefaults, neighbourSpecialisms, neighbourTypeLabel, updateNeighbourSpecialisms, neighbourPictures, neighbourPicture, validNeighbourPhoto, maxNeighbourPhoto, maxNeighbourPhotos, conciseNeighbourText, conciseEventText, normalizeNeighbours, suitableNeighbours, neighbourEventEligible, neighbourEventVariant, months, frequencies, readPlaySettings, updatePlaySettings, restartProgress, restoreProgress, eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
 })();
 
