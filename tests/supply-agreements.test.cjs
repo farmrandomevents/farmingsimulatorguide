@@ -48,7 +48,7 @@ test('neighbour purchases use actual facility price and free supplies reimburse 
 });
 test('full game loads module and new category data with cache, handbook explains gameplay and both versions',()=>{
  const html=read('random-events/index.html'),worker=read('random-events/service-worker.js'),gen=read('random-events/generator.js'),manual=read('farm-events-handbook.html');
- assert.doesNotMatch(html,/id="supplyAgreements"/);assert.match(html,/id="bannerDecline"/);assert.match(html,/supply-agreements\.js\?v=5/);assert.match(worker,/supply-agreements\.js\?v=5/);assert.match(gen,/FSGSupplyAgreements\.renderProgress\(state/);assert.match(gen,/chosen.push\(\{id:FSGSupplyAgreements.eventId,c:6\}\)/);
+ assert.doesNotMatch(html,/id="supplyAgreements"/);assert.match(html,/id="bannerDecline"/);assert.match(html,/supply-agreements\.js\?v=6/);assert.match(worker,/supply-agreements\.js\?v=6/);assert.match(gen,/FSGSupplyAgreements\.renderProgress\(state/);assert.match(gen,/pool.push\(\{id:FSGSupplyAgreements.eventId,c:6\}\)/);
  assert.match(manual,/Farming Simulator 22 or 25/);assert.match(manual,/actual discounted price/);assert.match(manual,/completion bonus/);
  assert.match(gen,/const \{customEvents, eventPool, neighbours, neighbourMode, contractWorkMode, contractServices, \.\.\.progress\}=state/);
 });
@@ -92,7 +92,7 @@ test('finished unpaid bonuses stay visible in progress until settled and retain 
 });
 test('normal generator selects the agreement in a photographic event batch, not a required action',()=>{
  const s=make({active:[],periodEvents:[],monthSeen:{},monthGenerated:{},frequency:'manual',minEvents:1,maxEvents:1,used:[]});
- const gen=read('random-events/generator.js'),scope=vm.createContext({state:s,FSGSupplyAgreements:A,FSGFarmSetup:S,Math:Object.assign(Object.create(Math),{random:()=>.999}),$:()=>({}),eligible:()=>[],markSeen:e=>{s.monthSeen['0-10']=[e.id]},recordWeatherIncident(){},instantiate:e=>A.eventCard(A.offer(s,S,()=>0),s.calendar),showEvent:v=>{s.current=v},persist(){},renderTracker(){},renderSchedule(){},syncCleanLayout(){},monthKey:()=> '0-10',ongoingOpen:false,calendarPromptType:null});
+ const gen=read('random-events/generator.js'),scope=vm.createContext({state:s,FSGSupplyAgreements:A,FSGFarmSetup:S,Math:Object.assign(Object.create(Math),{random:()=>.999}),$:()=>({}),eligible:()=>[],compatibleWithBatch:()=>true,markSeen:e=>{s.monthSeen['0-10']=[e.id]},recordWeatherIncident(){},instantiate:e=>A.eventCard(A.offer(s,S,()=>0),s.calendar),showEvent:v=>{s.current=v},persist(){},renderTracker(){},renderSchedule(){},syncCleanLayout(){},monthKey:()=> '0-10',ongoingOpen:false,calendarPromptType:null});
  vm.runInContext(gen.slice(gen.indexOf('function autoTrack(v){'),gen.indexOf('// Weather compatibility:')),scope);
  vm.runInContext(gen.slice(gen.indexOf('function generate(){'),gen.indexOf("$('generate').onclick")),scope);
  assert.equal(scope.generate(),true);assert.equal(s.periodEvents.length,1);assert.equal(s.current.supplyOfferId,'supply-10');assert.equal(s.current.title,'Regular Supply Agreement – Hay');assert.equal(s.supplyAgreements.introPresented,true);assert.ok(s.current.supplyArtwork);assert.equal(s.active.length,0);
@@ -129,4 +129,11 @@ test('a multi-specialism neighbour matches a regular supply request and retains 
  assert.equal(S.neighbourTypeLabel(A.eventCard(a,s.calendar).neighbour),'Dairy / cattle + Sheep');
  assert.ok(A.accept(s,a.id));s.neighbours[0].specialisms=['arable'];
  assert.deepEqual(round(s.supplyAgreements.records[0].specialisms),['dairy','sheep']);
+});
+
+test('public agreement slider off and four-month cooldown preserve payment records and offers',()=>{
+ const s=make({eventWeights:{agreement:15},selected:[6]});assert.equal(S.agreementEligible(s,A),true);
+ const a=offer(s);assert.ok(A.accept(s,a.id));assert.ok(A.deliver(s,a.id,10));assert.ok(A.recordPayment(s,a.id,10));
+ for(const [year,month] of [[0,11],[1,0],[1,1]]){tick(s,year,month);assert.equal(S.agreementEligible(s,A),false);}
+ tick(s,1,2);assert.equal(S.agreementEligible(s,A),true);s.eventWeights.agreement=0;assert.equal(S.agreementEligible(s,A),false);assert.equal(s.supplyAgreements.records[0].deliveries[0].paid,true);
 });
