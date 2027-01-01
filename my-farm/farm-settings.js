@@ -267,28 +267,15 @@
     settingsFields.maxEvents.add(new Option(count, count));
   }
   const categoryPanel = element('farm-event-categories');
-  const allCategories = checkbox('Select all / deselect all');
-  categoryPanel.append(allCategories.label);
-  const categoryOptions = document.createElement('div');
-  categoryOptions.className = 'farm-options';
-  categoryPanel.append(categoryOptions);
-  const categoryInputs = setup.eventCategories.map(([name], index) => {
-    const {label, input} = checkbox(name);
-    input.value = index;
-    input.name = 'eventCategory';
-    categoryOptions.append(label);
-    return input;
+  const guidance=document.createElement('p');guidance.textContent='Set relative event frequency. 0 = off; higher values make a category more likely. Contracts appear among normal events. For haulage-only play, turn other categories off.';categoryPanel.append(guidance);
+  const frequencyInputs=setup.eventFrequencyGroups.map(([key,title,defaultValue])=>{
+    const label=document.createElement('label'),caption=document.createElement('span'),input=document.createElement('input'),value=document.createElement('output');
+    caption.textContent=title;input.type='range';input.min='0';input.max='100';input.step='5';input.name='eventWeight-'+key;input.value=defaultValue;
+    const sync=()=>{const n=Number(input.value);value.textContent=n===0?'Off':n<=20?'Rare':n<=40?'Occasional':n<=60?'Normal':n<=80?'Frequent':'Very frequent';};
+    input.setAttribute('aria-label',title);input.oninput=sync;input.onchange=()=>{sync();markDirty();};sync();label.append(caption,value,input);label.style.display='grid';label.style.gridTemplateColumns='1fr auto';label.style.gap='4px 12px';input.style.gridColumn='1 / -1';input.style.width='100%';categoryPanel.append(label);return {key,input,sync,defaultValue};
   });
-  function syncCategorySelection() {
-    const checked = categoryInputs.filter(input => input.checked).length;
-    allCategories.input.checked = checked === categoryInputs.length;
-    allCategories.input.indeterminate = checked > 0 && checked < categoryInputs.length;
-  }
-  allCategories.input.onchange = () => {
-    for (const input of categoryInputs) input.checked = allCategories.input.checked;
-    syncCategorySelection();
-  };
-  categoryOptions.addEventListener('change', syncCategorySelection);
+  const weightsFromInputs=()=>Object.fromEntries(frequencyInputs.map(({key,input})=>[key,Number(input.value)]));
+  const resetWeights=document.createElement('button');resetWeights.type='button';resetWeights.textContent='Restore default frequencies';resetWeights.onclick=()=>{for(const row of frequencyInputs){row.input.value=row.defaultValue;row.sync();}markDirty();};categoryPanel.append(resetWeights);
   function syncDay() {
     const max = Number(settingsFields.daysPerMonth.value) || 1;
     settingsFields.calendarDay.max = max;
@@ -311,8 +298,7 @@
     settingsFields.daysPerMonth.value = prefs.calendar.daysPerMonth;
     syncDay();
     for (const field of ['frequency','minEvents','maxEvents','areaUnit','currency']) settingsFields[field].value = prefs[field];
-    for (const input of categoryInputs) input.checked = prefs.selected.includes(Number(input.value));
-    syncCategorySelection();
+    const weights=setup.eventWeights(progress,setup.normalize(activeFarm?.setup));for(const row of frequencyInputs){row.input.value=weights[row.key];row.sync();}
   }
   const mixEvents = element('mix-custom-events');
   const customOnly = element('only-custom-events');
@@ -341,7 +327,6 @@
     eventSettings: '../random-events/images/weather/heavy-rain.webp',
     customEvents: '../random-events/images/community/farm-open-day.webp',
     neighbours: '../random-events/images/contracts-neighbours/neighbour-bales.webp',
-    contractWork: '../random-events/images/contracts-neighbours/crop-delivery.webp'
   };
   const pictures = [
     ['home', 'Home Farm', '../assets/contact-farmyard.webp'],
@@ -659,29 +644,14 @@
       choices.append(fieldset);
       addSetupTab(key, key === 'dealershipPacks' ? 'Farm Profile & DLC' : key === 'machineryOwned' ? 'Other Machinery' : title, fieldset);
     }
-    const workPanel=document.createElement('fieldset'),workLegend=document.createElement('legend'),modeLabel=document.createElement('label'),modeSelect=document.createElement('select');
-    workPanel.className='farm-choices';workLegend.textContent='Contract Work';modeSelect.name='contractWorkMode';
-    for(const [value,title] of [['farm','Farm only — existing random events'],['mixed','Farm and contracting'],['contractor','Full-time contractor — no crops or livestock required']])modeSelect.add(new Option(title,value));
-    modeSelect.value=savedSetup.contractWorkMode;modeLabel.append('Career type ',modeSelect);
-    const note=document.createElement('p'),workOptions=document.createElement('div');
-    note.textContent='Choose the delivery work you offer. In a full-time contractor career, only selected delivery work and enabled custom contracts are drawn; existing farming settings are preserved but not required. In a mixed career, you can also look for contract work at any time.';
-    workOptions.className='farm-options';
-    for(const [key,title] of setup.contractServices){
-      const {label,input}=checkbox(title);input.name='contractServices';input.value=key;input.checked=savedSetup.contractServices.includes(key);workOptions.append(label);
-    }
-    const updateWork=()=>{workOptions.hidden=modeSelect.value==='farm';for(const button of tabs.children)if(['cropsOwned','animalsOwned'].includes(button.dataset.section))button.hidden=modeSelect.value==='contractor';};
-    modeSelect.onchange=()=>{updateWork();markDirty();};
-    workOptions.onchange=markDirty;
-    workPanel.append(workLegend,modeLabel,note,workOptions);choices.append(workPanel);addSetupTab('contractWork','Contract Work',workPanel);
     addSetupTab('tractors', 'Tractors', tractorOptions);
     addSetupTab('calendar', 'Calendar', calendarPanel);
     addSetupTab('eventSettings', 'Event Settings', eventPanel);
     addSetupTab('customEvents', 'Custom Events', customPanel);
     addSetupTab('neighbours', 'My Neighbours', neighbourPanel);
-    for (const key of ['contractWork','cropsOwned','animalsOwned','tractors','machineryOwned','calendar','eventSettings','neighbours','customEvents','dealershipPacks']) {
+    for (const key of ['cropsOwned','animalsOwned','tractors','machineryOwned','calendar','eventSettings','neighbours','customEvents','dealershipPacks']) {
       tabs.append(tabs.querySelector('[data-section="' + key + '"]'));
     }
-    updateWork();
     showSetupSection(params.get('section') === 'custom-events' ? 'customEvents' : params.get('section') === 'neighbours' ? 'neighbours' : null);
   }
 
@@ -846,7 +816,7 @@
       status.textContent = 'Add at least one neighbouring farm, or choose Casual mode.';
       return;
     }
-    const updated = { ...(activeFarm?.setup ?? {}), contractWorkMode:data.get('contractWorkMode'), contractServices:data.getAll('contractServices'), neighbourMode: neighbourMode.value, neighbours, farmPicture: pictureFor(data.get('farmPicture'), name)[0], customEvents, eventPool: customOnly.checked ? 'custom' : mixEvents.checked ? 'mixed' : 'built-in', tractorsOwned: tractors, filterMachinery: data.get('machineryFilter') === 'owned' };
+    const updated = { ...(activeFarm?.setup ?? {}), neighbourMode: neighbourMode.value, neighbours, farmPicture: pictureFor(data.get('farmPicture'), name)[0], customEvents, eventPool: customOnly.checked ? 'custom' : mixEvents.checked ? 'mixed' : 'built-in', tractorsOwned: tractors, filterMachinery: data.get('machineryFilter') === 'owned' };
     for (const [key] of groups) updated[key] = data.getAll(key);
     updated.machineryModels = Object.fromEntries(updated.machineryOwned.map(name => [
       name, data.get('machineryModel-' + name)
@@ -869,7 +839,8 @@
           frequency: data.get('frequency'),
           minEvents: data.get('minEvents'),
           maxEvents: data.get('maxEvents'),
-          selected: data.getAll('eventCategory').map(Number),
+          eventWeights: weightsFromInputs(),
+          selected: setup.selectedFromWeights(weightsFromInputs()),
           areaUnit: data.get('areaUnit'),
           currency: data.get('currency')
         });

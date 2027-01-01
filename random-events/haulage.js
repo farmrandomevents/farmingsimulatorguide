@@ -22,13 +22,13 @@ window.FSGHaulage = (() => {
     const neighbours=FSGFarmSetup.normalizeNeighbours(state.neighbours);
     if(e.haulageKind==='hire')return neighbours.flatMap(n=>(n.haulage?.hire||[]).map(equipment=>({n,equipment})));
     if(e.haulageKind==='swap')return neighbours.flatMap(n=>{
-      return grain.filter(g=>n.produce.includes(g)).flatMap(goods=>grain.filter(need=>need!==goods&&n.requires.includes(need)&&(state.cropsOwned||[]).includes(need)).map(need=>({n,goods,need})));
+      return grain.filter(g=>n.produce.includes(g)).flatMap(goods=>grain.filter(need=>need!==goods&&FSGFarmSetup.neighbourCanReceive(n,need)&&(state.cropsOwned||[]).includes(need)).map(need=>({n,goods,need})));
     });
     const kind=kinds.find(k=>k.key===e.haulageKind);
     if(!kind)return [];
-    if(e.supplyDelivery)return neighbours.flatMap(d=>kind.goods.filter(goods=>d.requires.includes(goods)).map(goods=>({d,n:d,goods,kind})));
+    if(e.supplyDelivery)return neighbours.flatMap(d=>kind.goods.filter(goods=>FSGFarmSetup.neighbourCanReceive(d,goods)).map(goods=>({d,n:d,goods,kind})));
     return neighbours.flatMap(n=>neighbours.filter(d=>d.name!==n.name).flatMap(d=>
-      kind.goods.filter(goods=>n.produce.includes(goods)&&d.requires.includes(goods)).map(goods=>({n,d,goods,kind}))));
+      kind.goods.filter(goods=>n.produce.includes(goods)&&FSGFarmSetup.neighbourCanReceive(d,goods)).map(goods=>({n,d,goods,kind}))));
   }
   const harvestWindows={'neighbour-2026-surplus-straw':[5,6,7,8,9],'neighbour-2026-hay-surplus':[4,5,6,7,8,9]};
   function eligible(e,state){
