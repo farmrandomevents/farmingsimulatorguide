@@ -139,9 +139,9 @@ window.FSGFarmSetup = (() => {
     arable:[['Wheat','Barley','Oats','Maize','Sorghum','Straw'],['Seed','Fertiliser','Liquid fertiliser','Lime','Herbicide']],
     dairy:[['Milk','Slurry','Manure','Hay','Silage'],['Hay','Silage','Straw','Grass','TMR','Maize','Fertiliser','Liquid fertiliser','Lime']],
     sheep:[['Wool','Sheep','Hay','Grass'],['Hay','Grass','Fertiliser','Liquid fertiliser','Lime']],
-    pigs:[['Pigs','Manure','Slurry'],['Pig feed','Straw','Maize','Wheat','Barley']],
+    pigs:[['Pigs','Manure','Slurry'],['Pig feed','Straw','Maize','Sorghum','Wheat','Barley','Soybeans','Canola','Sunflowers','Potatoes','Sugar Beet']],
     chickens:[['Eggs'],['Wheat','Barley','Sorghum']],
-    horses:[[],['Oats','Hay','Straw']],
+    horses:[[],['Oats','Sorghum','Hay','Straw']],
     goats:[['Milk','Hay','Grass'],['Hay','Grass']],
     mixed:[['Wheat','Barley','Oats','Maize','Straw','Hay','Silage','Slurry','Manure'],['Hay','Silage','Straw','Grass','Pig feed','TMR','Wheat','Barley','Maize','Seed','Fertiliser','Liquid fertiliser','Lime','Herbicide']],
     other:[[],[]]
@@ -265,19 +265,37 @@ window.FSGFarmSetup = (() => {
     if(event?.id==='book-04-098')return {any:true};
     return null;
   }
-  // Keep editable goods as entered; suppress incompatible feed/bedding only at job generation.
-  function neighbourCanReceive(n,g){
+  // Keep the editable lists intact. Public job generation applies the
+  // livestock's actual base-game feed/bedding compatibility independently.
+  const feedByType={
+    dairy:['Hay','Grass','Silage','TMR','Straw'],
+    sheep:['Hay','Grass'],goats:['Hay','Grass'],
+    pigs:['Maize','Sorghum','Wheat','Barley','Soybeans','Canola','Sunflowers','Potatoes','Sugar Beet','Pig feed','Straw'],
+    chickens:['Wheat','Barley','Sorghum'],horses:['Oats','Sorghum','Hay','Straw'],
+    arable:[]
+  };
+  const feeds=[...new Set(Object.values(feedByType).flat())];
+  function neighbourCanReceive(n,g,strict=true){
     if(!n.requires.includes(g))return false;
     const types=neighbourSpecialisms(n);
-    const feed=['Hay','Grass','Straw','Silage','TMR','Pig feed','Wheat','Barley','Oats','Maize','Sorghum','Canola','Sunflowers','Potatoes','Sugar Beet','Soybeans'];
-    if(!feed.includes(g)||!types.length||!types.every(t=>['sheep','goats','chickens','dairy','pigs','horses'].includes(t)))return true;
-    return types.some(t=>['sheep','goats','chickens'].includes(t)?(defaults[t][1]||[]).includes(g):true);
+    if(!feeds.includes(g)||!types.length||types.some(t=>t==='mixed'||t==='other'))return true;
+    // Legacy shared callers (private Messages) retain their earlier matching.
+    if(!strict){
+      if(!types.every(t=>['sheep','goats','chickens','dairy','pigs','horses'].includes(t)))return true;
+      return types.some(t=>['sheep','goats','chickens'].includes(t)?(defaults[t][1]||[]).includes(g):true);
+    }
+    return types.some(t=>(feedByType[t]||[]).includes(g));
+  }
+  function neighbourGoodsWeight(n,g){
+    if(!n||!neighbourSpecialisms(n).includes('pigs'))return 1;
+    return g==='Maize'||g==='Sorghum'?4:1;
   }
   function suitableNeighbours(event, source) {
     const rule=neighbourRule(event);
     if(!rule)return [];
+    const strict=!!source?.eventWeights;
     return normalizeNeighbours(source?.neighbours).filter(n=>rule.any||
-      (rule.need?[rule.need].flat().some(g=>neighbourCanReceive(n,g)):[rule.produce].flat().some(g=>n.produce.includes(g))));
+      (rule.need?[rule.need].flat().some(g=>neighbourCanReceive(n,g,strict)):[rule.produce].flat().some(g=>n.produce.includes(g))));
   }
   function neighbourEventEligible(event, source) {
     return source?.neighbourMode !== 'realistic' || !neighbourRule(event) || suitableNeighbours(event, source).length > 0 || (event?.c===9||event?.id==='book-04-098');
@@ -329,7 +347,7 @@ window.FSGFarmSetup = (() => {
         const stories={192:subject+' has run short of hay after a delivery fell through.',193:subject+' needs fresh bedding before the next muck-out.',194:subject+' is running low on silage and needs a few bales to tide the herd over.',196:subject+' is short of bales and only needs a small top-up.',203:subject+' has room for an extra load of maize.'};
         story=stories[id]||story;
         action=action.replace(/^Sell /,'Deliver ').replace(/ at a sell point that accepts them/,'').replace(/ and record a £\{amount\} delivery bonus\.$/,()=>' to '+dest+' and receive a £{amount} delivery bonus.');
-        if([195,196,197].includes(id)){const goods=pick(['Hay','Straw','Silage','Grass'].filter(g=>neighbourCanReceive(n,g)));action=action.replace('bales of your choice',goods.toLowerCase()+' bales');}
+        if([195,196,197].includes(id)){const goods=pick(['Hay','Straw','Silage','Grass'].filter(g=>neighbourCanReceive(n,g,!!source?.eventWeights)));action=action.replace('bales of your choice',goods.toLowerCase()+' bales');}
       }
       if(!n&&id<208&&!/sell(?:ing)? point/i.test(action))action=action.replace(' and record a',' at a compatible selling point and record a');
       return {...event,template:story+'\n\nOPPORTUNITY: '+conciseNeighbourText(action),neighbour:neighbourSnapshot(n)};
@@ -446,6 +464,6 @@ window.FSGFarmSetup = (() => {
 
   const load = () => normalize(read(key) ?? read(legacyKey));
   const save = setup => localStorage.setItem(key, JSON.stringify(normalize(setup)));
-  return { neighbourCanReceive,eventFrequencyGroups,eventGroup,groupCategory,eventWeights,selectedFromWeights,weightedEvent,recentEventPool,agreementEligible,contractServices, maxNeighbours, canAddNeighbour, nextNeighbourPicture, neighbourProfiles, availableNeighbourProfiles, nextNeighbourProfile, newNeighbourProfile, neighbourSnapshot, neighbourTypes, neighbourGoods, neighbourDefaults, neighbourSpecialisms, neighbourTypeLabel, updateNeighbourSpecialisms, neighbourPictures, neighbourPicture, validNeighbourPhoto, maxNeighbourPhoto, maxNeighbourPhotos, conciseNeighbourText, conciseEventText, normalizeNeighbours, suitableNeighbours, neighbourEventEligible, neighbourEventVariant, months, frequencies, readPlaySettings, updatePlaySettings, restartProgress, restoreProgress, eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
+  return { neighbourCanReceive,neighbourGoodsWeight,eventFrequencyGroups,eventGroup,groupCategory,eventWeights,selectedFromWeights,weightedEvent,recentEventPool,agreementEligible,contractServices, maxNeighbours, canAddNeighbour, nextNeighbourPicture, neighbourProfiles, availableNeighbourProfiles, nextNeighbourProfile, newNeighbourProfile, neighbourSnapshot, neighbourTypes, neighbourGoods, neighbourDefaults, neighbourSpecialisms, neighbourTypeLabel, updateNeighbourSpecialisms, neighbourPictures, neighbourPicture, validNeighbourPhoto, maxNeighbourPhoto, maxNeighbourPhotos, conciseNeighbourText, conciseEventText, normalizeNeighbours, suitableNeighbours, neighbourEventEligible, neighbourEventVariant, months, frequencies, readPlaySettings, updatePlaySettings, restartProgress, restoreProgress, eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
 })();
 

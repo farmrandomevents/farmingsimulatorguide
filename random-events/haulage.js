@@ -39,7 +39,9 @@ window.FSGHaulage = (() => {
   function prepare(e,state,pick=pickDefault){
     if(e.haulageKind){
       const choices=routes(e,state);if(!choices.length)return null;
-      const {n,d,goods,kind,need,equipment}=pick(choices);
+      // Bias the selection, not the route list, so a route is still unique.
+      const weighted=choices.flatMap(r=>Array.from({length:FSGFarmSetup.neighbourGoodsWeight(r.d,r.goods)},()=>r));
+      const {n,d,goods,kind,need,equipment}=pick(weighted);
       const snapshot=FSGFarmSetup.neighbourSnapshot(n);
       if(e.haulageKind==='hire'){
         const fee=hire[equipment];

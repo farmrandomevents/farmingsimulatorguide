@@ -11,7 +11,8 @@ window.FSGSupplyAgreements = (() => {
     {key:'barley',title:'Regular Barley Supply',need:'Barley',amount:5000,unit:'litres of barley',baseBonus:750,art:'supplies-storage/grain-silo.webp'},
     {key:'pig-feed',title:'Regular Pig Feed Supply',need:'Pig feed',amount:4,unit:'pig feed pallets',baseBonus:1000,art:'animals/pigs.webp'},
     {key:'oats',title:'Regular Oats Supply',need:'Oats',amount:2000,unit:'litres of oats',baseBonus:500,art:'animals/horses.webp'},
-    {key:'tmr',title:'Regular Dairy Ration Supply',need:'TMR',amount:5000,unit:'litres of total mixed ration (TMR)',baseBonus:1000,art:'animals/cattle.webp'}
+    {key:'tmr',title:'Regular Dairy Ration Supply',need:'TMR',amount:5000,unit:'litres of total mixed ration (TMR)',baseBonus:1000,art:'animals/cattle.webp'},
+    ...[['maize','Maize'],['sorghum','Sorghum'],['soybeans','Soybeans'],['canola','Canola'],['sunflowers','Sunflowers'],['potatoes','Potatoes'],['sugar-beet','Sugar Beet']].map(([key,need])=>({key,title:'Regular '+need+' Supply',need,amount:5000,unit:'litres of '+need.toLowerCase(),baseBonus:750,art:'contracts-neighbours/crop-delivery.webp',publicOnly:true}))
   ];
   const month=c=>c&&Number.isInteger(c.month)&&c.month>=0&&c.month<=11&&Number.isInteger(c.year??0)&&(c.year??0)>=0?(c.year??0)*12+c.month:null;
   const book=state=>state.supplyAgreements??={records:[],offer:null,lastOfferMonth:null,highWater:null};
@@ -31,6 +32,7 @@ window.FSGSupplyAgreements = (() => {
     if(b.lastOfferMonth!==null&&b.lastOfferMonth>=now)return [];
     const result=[];
     for(const spec of catalogue){
+      if(spec.publicOnly&&(!state.eventWeights||state.neighbourMode!=='realistic'))continue;
       const options=state.neighbourMode==='realistic'?setup.suitableNeighbours({c:6,neighbourNeed:spec.need},state):[null];
       for(const n of options){
         if(active(b).some(a=>a.key===spec.key&&a.farm===(n?.name||'a neighbouring farm')))continue;
@@ -47,7 +49,8 @@ window.FSGSupplyAgreements = (() => {
     const preferred=state.eventWeights?options.filter(x=>x.spec.key!==b.lastOfferKey&&((x.n?.name||'a neighbouring farm')!==b.lastOfferFarm)):[];
     const differentGoods=state.eventWeights?options.filter(x=>x.spec.key!==b.lastOfferKey):[];
     const candidatesList=preferred.length?preferred:differentGoods.length?differentGoods:options;
-    const {spec,n}=candidatesList[Math.min(candidatesList.length-1,Math.floor(random()*candidatesList.length))];
+    const weighted=state.eventWeights?candidatesList.flatMap(x=>Array.from({length:setup.neighbourGoodsWeight?.(x.n,x.spec.need)||1},()=>x)):candidatesList;
+    const {spec,n}=weighted[Math.min(weighted.length-1,Math.floor(random()*weighted.length))];
     const months=3+Math.min(3,Math.floor(random()*4));
     const scale=[1,1.5,2][Math.min(2,Math.floor(random()*3))];
     const amount=Math.round(spec.amount*scale), bonus=Math.round(spec.baseBonus*scale/50)*50;
@@ -88,7 +91,7 @@ window.FSGSupplyAgreements = (() => {
   function introductionHint(state,setup){
     if(state.supplyAgreements?.introPresented||!state.selected?.includes(6)||state.eventPool==='custom')return '';
     if(!state.tracking||month(state.calendar)===null)return 'Enable calendar tracking for regular supply agreements.';
-    if(state.neighbourMode==='realistic'&&!catalogue.some(spec=>setup.suitableNeighbours({c:6,neighbourNeed:spec.need},state).length))
+    if(state.neighbourMode==='realistic'&&!catalogue.some(spec=>(!spec.publicOnly||state.eventWeights)&&setup.suitableNeighbours({c:6,neighbourNeed:spec.need},state).length))
       return 'No named neighbour needs goods covered by a regular supply agreement. Check My Neighbours.';
     return '';
   }

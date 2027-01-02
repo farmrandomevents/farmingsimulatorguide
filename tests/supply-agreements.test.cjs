@@ -48,7 +48,7 @@ test('neighbour purchases use actual facility price and free supplies reimburse 
 });
 test('full game loads module and new category data with cache, handbook explains gameplay and both versions',()=>{
  const html=read('random-events/index.html'),worker=read('random-events/service-worker.js'),gen=read('random-events/generator.js'),manual=read('farm-events-handbook.html');
- assert.doesNotMatch(html,/id="supplyAgreements"/);assert.match(html,/id="bannerDecline"/);assert.match(html,/supply-agreements\.js\?v=6/);assert.match(worker,/supply-agreements\.js\?v=6/);assert.match(gen,/FSGSupplyAgreements\.renderProgress\(state/);assert.match(gen,/pool.push\(\{id:FSGSupplyAgreements.eventId,c:6\}\)/);
+ assert.doesNotMatch(html,/id="supplyAgreements"/);assert.match(html,/id="bannerDecline"/);assert.match(html,/supply-agreements\.js\?v=7/);assert.match(worker,/supply-agreements\.js\?v=7/);assert.match(gen,/FSGSupplyAgreements\.renderProgress\(state/);assert.match(gen,/pool.push\(\{id:FSGSupplyAgreements.eventId,c:6\}\)/);
  assert.match(manual,/Farming Simulator 22 or 25/);assert.match(manual,/actual discounted price/);assert.match(manual,/completion bonus/);
  assert.match(gen,/const \{customEvents, eventPool, neighbours, neighbourMode, contractWorkMode, contractServices, \.\.\.progress\}=state/);
 });

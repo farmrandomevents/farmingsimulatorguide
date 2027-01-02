@@ -8,7 +8,7 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
  for(const mobile of [false,true]){
  const page=await browser.newPage({viewport:{width:mobile?360:1100,height:800},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
- const setup={cropsOwned:[],animalsOwned:[],neighbourMode:'realistic',neighbours:[{name:'Oakridge Farm',type:'arable',produce:['Wheat'],requires:[]},{name:'Willow Brook Farm',type:'dairy',produce:[],requires:['Wheat']}]};
+ const setup={cropsOwned:[],animalsOwned:[],neighbourMode:'realistic',neighbours:[{name:'Oakridge Farm',type:'arable',produce:['Wheat'],requires:[]},{name:'Willow Brook Farm',type:'chickens',produce:[],requires:['Wheat']}]};
  const keys=['0','1','2','3','4','5','6','7','8','9','supply','haulage','agreement'];
  const weights=Object.fromEntries(keys.map(k=>[k,k==='haulage'?65:0]));
  await page.addInitScript(({setup,weights})=>{if(!localStorage.getItem('fsg-random-events-farm-setup-v1'))localStorage.setItem('fsg-random-events-farm-setup-v1',JSON.stringify(setup));if(!localStorage.getItem('fsg-first-events-test-v1'))localStorage.setItem('fsg-first-events-test-v1',JSON.stringify({tracking:true,calendar:{month:6,year:0,day:1,daysPerMonth:1},selected:[6],eventWeights:weights,minEvents:1,maxEvents:1,sequence:2}));}, {setup,weights});
