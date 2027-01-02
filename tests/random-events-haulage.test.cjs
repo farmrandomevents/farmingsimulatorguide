@@ -36,9 +36,9 @@ test('swap must match own crop and another crop, equipment hire must be declared
 test('all existing category-6 events remain individually usable with exact quantity and rewards, no free valuable crops',()=>{
  assert.equal(cats[6].length,36);
  for(const e of cats[6]){
-  const v=H.prepare(S.neighbourEventVariant(e,{neighbourMode:'casual'},first),s,first);
-  assert.equal(v.id,e.id);assert.equal(v.p,e.p);assert.equal(v.eventType,e.eventType);
-  assert.deepEqual(j(v.amounts??null),j(e.amounts??null));
+  const v=H.prepare(S.neighbourEventVariant(e,{neighbourMode:'casual'},first),{...s,neighbourMode:'casual'},first);
+  assert.equal(v.id,e.id);assert.equal(v.p,e.id==='neighbour-2026-harvest-help'?'crop-delivery':e.p);assert.equal(v.eventType,e.eventType);
+  assert.deepEqual(j(v.amounts??null),e.id==='neighbour-2026-harvest-help'?[550]:j(e.amounts??null));
   assert.match(v.template,/OPPORTUNITY:/);assert.doesNotMatch(v.template,/weekend|this week|\{(?:destination|farmer)\}/);assert.equal(v.tradeOffer,true);
   if(/free (?:load|slurry|manure)/i.test(v.template))assert.match(e.id,/slurry|manure/);
   if(/surplus-straw|hay-surplus|grain-surplus/.test(e.id))assert.match(v.template,/pay the purchase price once/i);
@@ -113,4 +113,20 @@ test('regular public agreements use compatible goods, weight base crops, preserv
  const t=j(st),a=A.offer(t,S,()=>0);assert.ok(A.accept(t,a.id));assert.ok(A.deliver(t,a.id,a.month));assert.ok(A.recordPayment(t,a.id,a.month));const record=j(t.supplyAgreements.records);
  t.neighbours[0].requires=[];assert.equal(A.offer(t,S,()=>0),null);assert.deepEqual(j(t.supplyAgreements.records),record);
  const legacy={...s,neighbours:[{...pig,requires:['Sorghum']}]};assert.equal(A.offer(legacy,S,()=>0),null);
+});
+
+
+test('harvest help is a specific optional fee-only grain job; slurry wording is concise and no job requires the game contract board',()=>{
+ const harvest=cats[6].find(e=>e.id==='neighbour-2026-harvest-help');
+ const named={...s,neighbours:[{name:'Oakridge',farmer:'Arthur Giles',type:'arable',produce:['Wheat'],requires:[]}]};
+ const v=H.prepare(S.neighbourEventVariant(harvest,named,first),named,first);
+ assert.equal(v.t,'Harvest Help');assert.equal(v.neighbour.name,'Oakridge');assert.match(v.template,/10,000 litres of wheat.*Oakridge.*grain merchant/s);assert.deepEqual(j(v.amounts),[550]);assert.equal(v.tradeOffer,true);assert.doesNotMatch(v.template,/contract/i);
+ assert.equal(H.eligible(harvest,{...named,neighbours:[{...named.neighbours[0],produce:['Grass']}]}),false);
+ const slurry=cats[6].find(e=>e.id==='neighbour-2026-slurry'),dairy={...named,neighbours:[{name:'Meadow View Farm',farmer:'George Smith',type:'dairy',produce:['Slurry'],requires:[]}]};
+ const sl=H.prepare(S.neighbourEventVariant(slurry,dairy,first),dairy,first);
+ assert.equal(sl.t,'Surplus Slurry');assert.match(sl.template,/own fields.*10,000 litres of slurry from Meadow View Farm.*free of charge/s);
+ assert.doesNotMatch(sl.template,/reimburse|Payment Farm/);assert.equal(sl.tradeOffer,true);
+ for(const e of cats[6]){const casual={...s,neighbourMode:'casual'};const v=H.prepare(S.neighbourEventVariant(e,casual,first),casual,first);assert.doesNotMatch(v.template,/available contract|game contract|nearby transport contract|contract income/i);}
+ const weather=cats[0].find(e=>e.id==='weather-2026-25');assert.equal(H.prepare(weather,s).tradeOffer,true);
+ const gen=read('random-events/generator.js');assert.match(gen,/Deliver two hay bales to a suitable livestock farm/);assert.doesNotMatch(gen,/Complete the available contract/);
 });

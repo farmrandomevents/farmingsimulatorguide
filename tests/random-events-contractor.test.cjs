@@ -38,3 +38,16 @@ test('slider UI replaces contractor finder, settlement text and saved setup pres
  assert.match(js,/Restore default frequencies/);assert.match(js,/eventWeights: weightsFromInputs/);assert.doesNotMatch(js,/addSetupTab\('contractWork'/);assert.doesNotMatch(html,/id="contractWorkBoard"/);
  const s=deliveryState({contractServices:['bulk']});assert.match(h.prepare(cultivation,s,x=>x[0]).template,/Payment: £\{amount\}/);assert.doesNotMatch(h.prepare(cultivation,s,x=>x[0]).template,/keep only|Payment Farm|facility/);
 });
+
+
+test('event switches retain previous frequency, migrate zero settings, restart and restore safely',()=>{
+ const initial={eventWeights:{...weights('haulage'),'haulage':85},selected:[6],active:[{id:'old'}]};
+ const off=setup.updatePlaySettings(initial,{eventWeights:weights(),eventFrequencyLevels:{haulage:85},selected:[]});
+ assert.equal(off.eventWeights.haulage,0);assert.equal(off.eventFrequencyLevels.haulage,85);
+ assert.equal(setup.eventFrequencyLevels(JSON.parse(JSON.stringify(off))).haulage,85);
+ assert.equal(setup.weightedEvent([cultivation],off),null);assert.equal(off.active[0].id,'old');
+ const restarted=setup.restartProgress(off,0,2);assert.equal(restarted.eventFrequencyLevels.haulage,85);assert.equal(restarted.eventWeights.haulage,0);
+ const restored=setup.restoreProgress(restarted);assert.equal(restored.eventFrequencyLevels.haulage,85);
+ const on=setup.updatePlaySettings(restored,{eventWeights:{...weights(),'haulage':85},selected:[6]});assert.equal(on.eventWeights.haulage,85);
+ assert.equal(setup.eventFrequencyLevels({eventWeights:weights()}).haulage,65);
+});
