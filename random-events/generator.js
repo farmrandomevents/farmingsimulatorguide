@@ -419,7 +419,7 @@ function weatherVariant(e){
   v.title=product[0].toUpperCase()+product.slice(1)+' Supply Disruption';v.restrictedProducts=[product];
  }
  if(id==='weather-2026-25'){
-  v.description=seasonalWeatherCause(month)+' A neighbouring farmer is offering an additional £350 for help with urgent fieldwork.\n\nOPPORTUNITY: Complete the available contract nearest your farm and receive an additional £350.';
+  v.description=seasonalWeatherCause(month)+' A neighbouring livestock farmer needs a couple of hay bales after their delivery fell through.\n\nOPPORTUNITY: Deliver two hay bales to a suitable livestock farm or a selling point that represents it. Use your own bales or buy them from the merchant.\nReward: Normal sale price plus £350.';
  }
  if(id==='weather-2026-26'&&animals.length){
   const animal=weatherPick(animals),food=weatherPick(feedChoices[animal]);

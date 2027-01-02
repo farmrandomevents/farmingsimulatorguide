@@ -30,13 +30,30 @@ window.FSGHaulage = (() => {
     return neighbours.flatMap(n=>neighbours.filter(d=>d.name!==n.name).flatMap(d=>
       kind.goods.filter(goods=>n.produce.includes(goods)&&FSGFarmSetup.neighbourCanReceive(d,goods)).map(goods=>({n,d,goods,kind}))));
   }
+  const harvestHelp='neighbour-2026-harvest-help';
+  function harvestSources(state){
+    return FSGFarmSetup.normalizeNeighbours(state.neighbours).filter(n=>FSGFarmSetup.neighbourSpecialisms(n).some(t=>['arable','mixed','other'].includes(t))).flatMap(n=>grain.filter(g=>n.produce.includes(g)).map(goods=>({n,goods})));
+  }
   const harvestWindows={'neighbour-2026-surplus-straw':[5,6,7,8,9],'neighbour-2026-hay-surplus':[4,5,6,7,8,9]};
   function eligible(e,state){
     if(e.haulageKind)return routes(e,state).length>0;
+    if(e.id===harvestHelp&&state.neighbourMode==='realistic')return harvestSources(state).length>0;
     const m=state.calendar?.month;
     return m==null||!harvestWindows[e.id]||harvestWindows[e.id].includes(m);
   }
   function prepare(e,state,pick=pickDefault){
+    if(e.id===harvestHelp){
+      const choices=state.neighbourMode==='realistic'?harvestSources(state):[{n:null,goods:'Wheat'}];
+      if(!choices.length)return null;
+      const {n,goods}=pick(choices),crop=goods.toLowerCase();
+      const who=n?farmer(n):'A neighbouring arable farmer',source=n?label(n):'a suitable local collection point';
+      return {...e,t:'Harvest Help',p:'crop-delivery',neighbourArtwork:'contracts-neighbours/crop-delivery.webp',tradeOffer:true,neighbour:FSGFarmSetup.neighbourSnapshot(n),amounts:[550],template:who+' has a tractor in the workshop and needs a hand shifting some '+crop+' from the grain store.\n\nOPPORTUNITY: Collect 10,000 litres of '+crop+' from '+source+' and deliver to a local grain merchant.\nPayment: £{amount}.'};
+    }
+    if(e.id==='neighbour-2026-slurry'){
+      const n=e.neighbour,who=n?farmer(n):'A neighbouring farmer',source=n?label(n):'a suitable local collection point';
+      return {...e,t:'Surplus Slurry',tradeOffer:true,template:who+' is running short of space in the slurry store and has offered you some for your own fields.\n\nOPPORTUNITY: Collect 10,000 litres of slurry from '+source+', free of charge.'};
+    }
+    if(e.id==='weather-2026-25')return {...e,tradeOffer:true};
     if(e.haulageKind){
       const choices=routes(e,state);if(!choices.length)return null;
       // Bias the selection, not the route list, so a route is still unique.
@@ -61,8 +78,6 @@ window.FSGHaulage = (() => {
     // catalogue, old generated cards and private Messages remain untouched.
     if(e.c===6){
       template=template.replace(/before the weekend/g,'before the feed runs out').replace(/this week’s/g,'the next').replace(/this week/g,'this month')
-        .replace(/Keep the game contract income/g,'Keep the usual contract payment')
-        .replace(/Take a tractor and trailer to (.*?) and complete a suitable nearby transport contract\./,'Complete a suitable available transport contract near $1.')
         .replace(/at the discounted rate/g,'at the facility’s actual discounted price');
       if(/neighbour-2026-(?:surplus-straw|hay-surplus|grain-surplus)$/.test(e.id))template+=' Pay the purchase price once; if the facility has no discount, decide whether the normal price is worthwhile.';
       if(/neighbour-2026-(?:slurry|manure)$/.test(e.id))template+=' If the facility charges, recover that actual cost once; nothing is owed if collection is free.';
