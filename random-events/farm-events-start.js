@@ -24,7 +24,7 @@
   };
   window.addEventListener('appinstalled', () => { install.hidden = true; });
   const generator = document.createElement('script');
-  generator.src = 'generator.js?v=event-switch-1';
+  generator.src = 'generator.js?v=gameplay-extras-1';
   const panel = document.createElement('p');
   panel.className = 'event-save-status';
   panel.setAttribute('role', 'status');
@@ -102,15 +102,15 @@
       accessMessage.hidden = true;
       let lastFarm;
       try { lastFarm = localStorage.getItem(lastFarmKey); } catch {}
+      const localPlay = playButton('Play on this device');
+      buttons.append(localPlay);
       if (lastFarm) {
-        buttons.append(launchLink('Resume last farm', '?farm=' + encodeURIComponent(lastFarm) + '&resume=1', true));
+        buttons.append(launchLink('Resume last farm', '?farm=' + encodeURIComponent(lastFarm) + '&resume=1'));
       } else {
-        buttons.append(launchLink('Open My Farm', '../my-farm/?activity=farm-events', true));
+        buttons.append(launchLink('Open My Farm', '../my-farm/?activity=farm-events'));
       }
       if (lastFarm) buttons.append(launchLink('Open My Farm', '../my-farm/?activity=farm-events'));
-      const localPlay = playButton('Play on this device');
-      localPlay.className = 'mobile-secondary';
-      buttons.append(localPlay);
+
       buttons.hidden = false;
       return;
     }
@@ -198,7 +198,7 @@
     back.textContent = phone ? 'Open My Farm' : 'Sign in or unlock in My Farm';
     const demo = document.createElement('a');
     demo.href = 'demo.html';
-    demo.textContent = 'Try the free demo';
+    demo.textContent = 'Play free demo';
     demo.style.color = '#f5d48c';
     panel.append(' · ', demo);
   }

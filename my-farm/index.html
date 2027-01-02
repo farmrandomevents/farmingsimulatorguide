@@ -11,9 +11,9 @@
   <link rel="stylesheet" href="pilot.css?v=4">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
   <script src="../random-events/events/dealership.js?v=machinery-models" defer></script>
-  <script src="../random-events/farm-setup.js?v=event-switch-1" defer></script>
+  <script src="../random-events/farm-setup.js?v=gameplay-extras-1" defer></script>
   <script src="../random-events/saved-farms.js?v=restore-farm-pictures-1" defer></script>
-  <script src="farm-settings.js?v=event-switch-1" defer></script>
+  <script src="farm-settings.js?v=gameplay-extras-1" defer></script>
   <script src="pilot.js?v=dashboard-4" defer></script>
   <link rel="stylesheet" href="farm-settings.css?v=7">
 
@@ -220,7 +220,7 @@ main p a[href]:visited {
         </div>
         <nav id="farm-settings-navigation" aria-label="Farm navigation">
           <button type="button" id="back-to-farms">Back to Your Farms</button>
-          <button type="button" id="game-options">Game Options</button>
+
         </nav>
         <details class="farm-picture-settings" id="farm-picture-settings" hidden><summary>Choose farm picture</summary>
           <fieldset class="farm-picture-picker" id="edit-farm-pictures"><legend>Farm picture</legend></fieldset>
@@ -234,6 +234,7 @@ main p a[href]:visited {
           <label>Month <select name="calendarMonth"></select></label>
           <label>Day <input type="number" name="calendarDay" min="1" max="28" required></label>
           <label>Days per month <input type="number" name="daysPerMonth" min="1" max="28" required></label>
+          <button type="button" id="game-options">Restart game / restore progress</button>
         </fieldset>
         <fieldset id="farm-event-settings" class="farm-choices" hidden>
           <legend>Event Settings</legend>
@@ -243,6 +244,12 @@ main p a[href]:visited {
           <fieldset id="farm-event-categories">
             <legend>Event categories</legend>
           </fieldset>
+        </fieldset>
+        <fieldset id="gameplay-extras" class="farm-choices" hidden>
+          <legend>Gameplay Extras</legend>
+          <label><input type="checkbox" id="characters-enabled"> Farm characters</label>
+          <div id="character-editor" hidden><p>Choose who works with you. Only relevant configured people appear on new events.</p><div id="character-list"></div><button type="button" id="add-character">Add person</button></div>
+          <h3>Merchant and dealership</h3><p>Optional named collection and delivery points. A dealership only dispatches goods.</p><div id="facility-editor"></div>
         </fieldset>
         <fieldset class="farm-choices" id="tractor-options" hidden>
           <legend>Tractors</legend>
@@ -305,7 +312,7 @@ main p a[href]:visited {
   </dialog>
   <dialog id="game-options-dialog" aria-labelledby="game-options-title">
     <form method="dialog" id="game-options-form">
-      <h2 id="game-options-title">Game Options</h2>
+      <h2 id="game-options-title">Restart game / restore progress</h2>
       <p>Restart Farm Events for this farm only. All farm settings and neighbours stay. Event history, agreements and recorded payments start afresh. This does not alter Farming Simulator itself.</p>
       <label>Starting month <select id="restart-month" required></select></label>
       <label>Starting year <input id="restart-year" type="number" min="1" max="9999" required></label>

@@ -95,7 +95,7 @@ test('real generator filters eligibility and instantiates variants before persis
 });
 test('settings tab and saved setup wiring present, service worker versions consistent',()=>{
  const src=get('my-farm/farm-settings.js'),html=get('my-farm/index.html'),worker=get('random-events/service-worker.js'),start=get('random-events/farm-events-start.js');
- assert.match(html,/id="my-neighbours"/);assert.match(src,/addSetupTab\('neighbours', 'My Neighbours', neighbourPanel\)/);assert.match(src,/loadNeighbours\(savedSetup\)/);assert.match(src,/neighbourMode: neighbourMode.value, neighbours/);assert.match(src,/farms.saveSettings\(window.FSGAccount, farm, updated, name, nextProgress\)/);assert.match(start,/generator.js\?v=event-switch-1/);assert.match(worker,/generator.js\?v=event-switch-1/);
+ assert.match(html,/id="my-neighbours"/);assert.match(src,/addSetupTab\('neighbours', 'My Neighbours', neighbourPanel\)/);assert.match(src,/loadNeighbours\(savedSetup\)/);assert.match(src,/neighbourMode: neighbourMode.value, neighbours/);assert.match(src,/farms.saveSettings\(window.FSGAccount, farm, updated, name, nextProgress\)/);assert.match(start,/generator.js\?v=gameplay-extras-1/);assert.match(worker,/generator.js\?v=gameplay-extras-1/);
 });
 test('editable goods defaults migrate old saves without overriding intentionally empty choices',()=>{
  const a=api.normalizeNeighbours([dairy,{...pigs,produce:[],requires:['Hay']}]);
@@ -183,9 +183,9 @@ test('farm tile editor uses one draft, validates before save, limits new tiles a
  assert.match(src,/if\(neighbourEdit\)\{showSetupSection\('neighbours'\)/);
  assert.doesNotMatch(src,/item.picture=item.type/);
 });
-test('event footer is a sibling of the existing image banner and does not change event art',()=>{
+test('event contact follows the title and does not change event art',()=>{
  const html=get('random-events/index.html'),src=get('random-events/generator.js');
- assert.match(html,/<\/section><\/section><details id="event-neighbour" hidden/);
+ assert.match(html,/<h2 id="title">Heavy Rain<\/h2><details id="event-neighbour" hidden/);
  assert.match(src,/renderEventNeighbour\(v,phone\)/);
  assert.match(src,/img.src=FSGFarmSetup.neighbourPicture\(live\|\|n,phone\)/);
  assert.match(src,/name.textContent=n.name/);
@@ -235,11 +235,11 @@ test('event footer renders the correct saved portrait and point, then clears on 
  context.renderEventNeighbour(event,true);assert.equal(footer.hidden,false);
  assert.match(footer.children[0].children[0].src,/mobile\/brick.webp$/);
  assert.equal(footer.children[0].children[1].children[0].textContent,dairy.name);
- assert.equal(footer.children[0].children[1].children[1].textContent,'Farm location: Field 10');
- assert.equal(footer.children[0].children[1].children[2].textContent,'Delivery point: '+dairy.deliveryPoint);
+ assert.equal(footer.children[1].children[0].textContent,'Farm location: Field 10');
+ assert.equal(footer.children[1].children[1].textContent,'Delivery point: '+dairy.deliveryPoint);
  const named=api.neighbourEventVariant(events.find(e=>e.id==='book-06-192'),{neighbourMode:'realistic',neighbours:[{...dairy,location:'19',farmer:'Arthur Giles'}]},a=>a[0]);
  context.renderEventNeighbour(named,false);assert.equal(footer.open,false);
- assert.deepEqual(footer.children[0].children[1].children.map(n=>n.textContent),['Oakridge Farm','Farmer: Arthur Giles','Farm location: 19','Delivery point: '+dairy.deliveryPoint]);
+ assert.deepEqual(footer.children[0].children[1].children.map(n=>n.textContent),['Oakridge Farm','Farmer: Arthur Giles']);
  assert.match(named.template,/farm location: 19/);
  context.renderEventNeighbour({},false);assert.equal(footer.hidden,true);assert.equal(footer.children.length,0);
 });

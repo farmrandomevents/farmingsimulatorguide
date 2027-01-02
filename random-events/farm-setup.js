@@ -371,6 +371,31 @@ window.FSGFarmSetup = (() => {
   const contractServices=[['bulk','Bulk crops and feed'],['pallets','Pallet deliveries'],['bales','Bale deliveries'],['liquids','Tanker deliveries'],['livestock','Livestock transport (map/mod dependent)'],['supply','Supply contracts — sale price plus bonus']];
   const deliveryServices=source=>{const keys=contractServices.map(([key])=>key);if(!Array.isArray(source))return keys;const valid=choices(source,keys);if(source.includes('haulage'))return [...new Set([...valid,...keys.filter(k=>k!=='livestock')])];if(!valid.length&&source.some(k=>['cultivation','planting','crop-care','harvesting','grass'].includes(k)))return keys;return valid;};
 
+  const characterRoles=['General farmwork','Crops & fields','Machinery','Mechanic','Accountant','Livestock',...animalNames.map(a=>'Livestock: '+a)];
+  const defaultCharacters=[{name:'Tom Wilson',portrait:1,roles:['General farmwork','Crops & fields','Livestock']},{name:'David Mitchell',portrait:2,roles:['Machinery','Mechanic']},{name:'Sarah Bennett',portrait:3,roles:['Accountant']}];
+  function normalizeCharacters(source){
+    return (Array.isArray(source)?source:defaultCharacters).flatMap(c=>{
+      const name=typeof c?.name==='string'?c.name.trim().slice(0,60):'';
+      const portrait=Number(c?.portrait),roles=choices(c?.roles,characterRoles);
+      return name&&roles.length&&Number.isInteger(portrait)&&portrait>=1&&portrait<=30?[{name,portrait,roles}]:[];
+    }).slice(0,30);
+  }
+  function characterFor(event,state,pick=items=>items[Math.floor(Math.random()*items.length)]){
+    if(!state.charactersEnabled||event.neighbour||event.category===6||event.category===7)return undefined;
+    const roles=event.category===5?['Accountant']:event.category===2?['Mechanic','Machinery']:event.category===3?['Livestock',...(event.animalSpecies?['Livestock: '+event.animalSpecies]:[])]:event.category===1?['Crops & fields','General farmwork']:['General farmwork'];
+    const eligible=normalizeCharacters(state.characters).filter(c=>c.roles.some(role=>roles.includes(role)));
+    return eligible.length?pick(eligible):undefined;
+  }
+  function normalizeFacilities(source){
+    const obj=source&&typeof source==='object'?source:{};
+    return Object.fromEntries(['merchant','dealership'].flatMap(kind=>{
+      const f=obj[kind];if(!f||typeof f!=='object')return [];
+      const clean=(v,d)=>typeof v==='string'&&v.trim()?v.trim().slice(0,80):d;
+      const allowed=neighbourGoods;
+      const defaults=kind==='merchant'?allowed:['Seed','Fertiliser','Liquid fertiliser','Herbicide','Lime','Pig feed'];
+      return [[kind,{enabled:f.enabled===true,name:clean(f.name,kind==='merchant'?'Local merchant':'Dealership'),deliveryPoint:clean(f.deliveryPoint,'Main yard'),produce:Array.isArray(f.produce)?choices(f.produce,allowed):defaults,requires:kind==='merchant'?(Array.isArray(f.requires)?choices(f.requires,allowed):allowed):[]}]];
+    }));
+  }
   function normalize(source) {
     const machineryOwned = choices(source?.machineryOwned, machineryNames);
     const machineryModels = Object.fromEntries(machineryOwned.flatMap(name => {
@@ -379,6 +404,7 @@ window.FSGFarmSetup = (() => {
       return model ? [[name, model]] : [];
     }));
     return {
+      charactersEnabled:source?.charactersEnabled===true, characters:normalizeCharacters(source?.characters), facilities:normalizeFacilities(source?.facilities),
       contractWorkMode: ['mixed','contractor'].includes(source?.contractWorkMode)?source.contractWorkMode:'farm',
       contractServices: deliveryServices(source?.contractServices),
       neighbourMode: source?.neighbourMode === 'realistic' ? 'realistic' : 'casual',
@@ -471,6 +497,6 @@ window.FSGFarmSetup = (() => {
 
   const load = () => normalize(read(key) ?? read(legacyKey));
   const save = setup => localStorage.setItem(key, JSON.stringify(normalize(setup)));
-  return { neighbourCanReceive,neighbourGoodsWeight,eventFrequencyGroups,eventGroup,groupCategory,eventWeights,eventFrequencyLevels,selectedFromWeights,weightedEvent,recentEventPool,agreementEligible,contractServices, maxNeighbours, canAddNeighbour, nextNeighbourPicture, neighbourProfiles, availableNeighbourProfiles, nextNeighbourProfile, newNeighbourProfile, neighbourSnapshot, neighbourTypes, neighbourGoods, neighbourDefaults, neighbourSpecialisms, neighbourTypeLabel, updateNeighbourSpecialisms, neighbourPictures, neighbourPicture, validNeighbourPhoto, maxNeighbourPhoto, maxNeighbourPhotos, conciseNeighbourText, conciseEventText, normalizeNeighbours, suitableNeighbours, neighbourEventEligible, neighbourEventVariant, months, frequencies, readPlaySettings, updatePlaySettings, restartProgress, restoreProgress, eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
+  return { characterRoles,defaultCharacters,normalizeCharacters,characterFor,normalizeFacilities,neighbourCanReceive,neighbourGoodsWeight,eventFrequencyGroups,eventGroup,groupCategory,eventWeights,eventFrequencyLevels,selectedFromWeights,weightedEvent,recentEventPool,agreementEligible,contractServices, maxNeighbours, canAddNeighbour, nextNeighbourPicture, neighbourProfiles, availableNeighbourProfiles, nextNeighbourProfile, newNeighbourProfile, neighbourSnapshot, neighbourTypes, neighbourGoods, neighbourDefaults, neighbourSpecialisms, neighbourTypeLabel, updateNeighbourSpecialisms, neighbourPictures, neighbourPicture, validNeighbourPhoto, maxNeighbourPhoto, maxNeighbourPhotos, conciseNeighbourText, conciseEventText, normalizeNeighbours, suitableNeighbours, neighbourEventEligible, neighbourEventVariant, months, frequencies, readPlaySettings, updatePlaySettings, restartProgress, restoreProgress, eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
 })();
 

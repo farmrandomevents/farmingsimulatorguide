@@ -46,12 +46,12 @@ test('generator renders named community organiser without a misleading delivery 
   assert.deepEqual(labels(),['Oakridge Farm','Organiser: Arthur Giles']);assert.equal(footer.hidden,false);
   assert.match(footer.children[0].children[0].src,mobile?/mobile\//:/desktop\//);
  }
- s.renderEventNeighbour({...e,category:6},false);assert.deepEqual(labels(),['Oakridge Farm','Farmer: Arthur Giles','Farm location: 19','Delivery point: North yard']);
+ s.renderEventNeighbour({...e,category:6},false);assert.deepEqual(labels(),['Oakridge Farm','Farmer: Arthur Giles']);
  s.renderEventNeighbour({category:9},false);assert.equal(footer.hidden,true);assert.equal(footer.children.length,0);
 });
 test('release cache loads revised event data and generator in full app and demo',()=>{
  const full=get('random-events/index.html'),demo=get('random-events/demo.html'),sw=get('random-events/service-worker.js'),startup=get('random-events/farm-events-start.js');
  for(const p of [full,demo,sw])assert.ok(p.includes('community.js?v=community-rewrite-2'));
- for(const p of [full,sw])assert.ok(p.includes('farm-setup.js?v=event-switch-1')&&p.includes('farm-events-start.js?v=event-switch-1'));
- for(const p of [startup,sw])assert.ok(p.includes('generator.js?v=event-switch-1'));
+ for(const p of [full,sw])assert.ok(p.includes('farm-setup.js?v=gameplay-extras-1')&&p.includes('farm-events-start.js?v=gameplay-extras-1'));
+ for(const p of [startup,sw])assert.ok(p.includes('generator.js?v=gameplay-extras-1'));
 });
