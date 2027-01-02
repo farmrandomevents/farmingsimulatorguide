@@ -880,9 +880,6 @@
     showPlaySettings(farm?.progress ?? {});
     renderTractors();
     form.hidden = !farm;
-    const allActivities = element('back-to-activities');
-    if (farm) element('farm-settings-navigation').append(allActivities);
-    else savedFarmsSection.prepend(allActivities);
     element('your-farms-heading').hidden = !!farm;
     existing.hidden = !!farm || creating || !hasFarms;
     element('tractor-entry').open = false;
@@ -1120,12 +1117,6 @@
   element('back-to-farms').onclick = () => {
     if (leaveSetup()) openEvents();
   };
-  element('back-to-activities').onclick = () => {
-    if (!leaveSetup()) return;
-    savedFarmsSection.hidden = true;
-    activities.hidden = false;
-    element('activities-heading').focus();
-  };
 
   async function openEvents(requestedFarm, successMessage = '') {
     activities.hidden = true;
@@ -1141,7 +1132,7 @@
       else element('your-farms-heading').focus();
     } catch {
       if (account !== owner || savedFarmsSection.hidden) return;
-      farmStatus.textContent = 'Could not load your farms. Go back to All activities and try again.';
+      farmStatus.textContent = 'Could not load your farms. Reload My Farm and try again.';
     }
   }
 
