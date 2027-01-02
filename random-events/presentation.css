@@ -87,3 +87,9 @@ main.wrap #generate:hover { background: #254b37; }
 
 #event-neighbour summary span{gap:2px}
 #event-neighbour summary small{line-height:1.25}
+
+/* Compact optional contact sits beneath the title, not over the photograph itself. */
+#event-neighbour{max-width:28rem;margin:8px 0;background:#103c2be8}
+#event-neighbour summary{min-height:44px;padding:5px 8px;gap:8px}
+#event-neighbour summary img{width:44px;height:44px}
+#event-neighbour .event-neighbour-detail{padding:0 10px 8px 60px}

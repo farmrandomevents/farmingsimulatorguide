@@ -18,8 +18,7 @@ window.FSGHaulage = (() => {
   const grain=['Wheat','Barley','Oats','Maize','Sorghum'];
   const hire={Trailer:150,Mower:250,Baler:400,Seeder:350,Planter:350,Sprayer:300,Harvester:1000};
   function routes(e,state){
-    if(state.neighbourMode!=='realistic')return [];
-    const neighbours=FSGFarmSetup.normalizeNeighbours(state.neighbours);
+    const neighbours=state.neighbourMode==='realistic'?FSGFarmSetup.normalizeNeighbours(state.neighbours):[];
     if(e.haulageKind==='hire')return neighbours.flatMap(n=>(n.haulage?.hire||[]).map(equipment=>({n,equipment})));
     if(e.haulageKind==='swap')return neighbours.flatMap(n=>{
       return grain.filter(g=>n.produce.includes(g)).flatMap(goods=>grain.filter(need=>need!==goods&&FSGFarmSetup.neighbourCanReceive(n,need)&&(state.cropsOwned||[]).includes(need)).map(need=>({n,goods,need})));
@@ -27,8 +26,12 @@ window.FSGHaulage = (() => {
     const kind=kinds.find(k=>k.key===e.haulageKind);
     if(!kind)return [];
     if(e.supplyDelivery)return neighbours.flatMap(d=>kind.goods.filter(goods=>FSGFarmSetup.neighbourCanReceive(d,goods)).map(goods=>({d,n:d,goods,kind})));
-    return neighbours.flatMap(n=>neighbours.filter(d=>d.name!==n.name).flatMap(d=>
+    const facilities=FSGFarmSetup.normalizeFacilities(state.facilities);
+    const endpoints=Object.entries(facilities).filter(([,f])=>f.enabled).map(([facilityType,f])=>({...f,facilityType,type:'other',farmer:'',location:''}));
+    const all=[...neighbours,...endpoints];
+    return all.flatMap(n=>all.filter(d=>d.name!==n.name&&d.facilityType!=='dealership'&&!(n.facilityType&&n.facilityType===d.facilityType)).flatMap(d=>
       kind.goods.filter(goods=>n.produce.includes(goods)&&FSGFarmSetup.neighbourCanReceive(d,goods)).map(goods=>({n,d,goods,kind}))));
+
   }
   const harvestHelp='neighbour-2026-harvest-help';
   function harvestSources(state){
@@ -63,7 +66,15 @@ window.FSGHaulage = (() => {
     // Only a genuinely completed, non-declined delivery creates a returning customer.
     const returns=pool.filter(r=>history.some(x=>x.completed&&!x.declined&&x.deliveryRoute.customer===r.d?.name)&&!recent.some(x=>x.deliveryRoute.customer===r.d?.name));
     const returning=returns.length>0&&pick([false,false,false,false,false,false,false,true]);
-    const weighted=(returning?returns:pool).flatMap(r=>Array.from({length:FSGFarmSetup.neighbourGoodsWeight(r.d,r.goods)*seasonalWeight(r.goods,state.calendar?.month)},()=>r));
+    let candidates=returning?returns:pool;
+    if(candidates.some(r=>r.n?.facilityType||r.d?.facilityType)){
+      const group=r=>r.n?.facilityType==='dealership'?(r.d?.facilityType==='merchant'?'dealer-merchant':'dealer-farm'):r.n?.facilityType==='merchant'?'merchant-farm':r.d?.facilityType==='merchant'?'farm-merchant':'farm-farm';
+      const weights={'merchant-farm':30,'farm-merchant':25,'dealer-farm':20,'farm-farm':20,'dealer-merchant':5};
+      const keys=[...new Set(candidates.map(group))];
+      const selected=pick(keys.flatMap(k=>Array(weights[k]).fill(k)));
+      candidates=candidates.filter(r=>group(r)===selected);
+    }
+    const weighted=candidates.flatMap(r=>Array.from({length:FSGFarmSetup.neighbourGoodsWeight(r.d,r.goods)*seasonalWeight(r.goods,state.calendar?.month)},()=>r));
     return {route:pick(weighted),returning:Boolean(returning)};
   }
   const sizes={
@@ -110,14 +121,19 @@ window.FSGHaulage = (() => {
     }
     if(e.id==='neighbour-2026-slurry'){
       const n=e.neighbour,who=n?farmer(n):'A neighbouring farmer',source=n?label(n):'a suitable local collection point';
-      return {...e,t:'Surplus Slurry',tradeOffer:true,template:who+' is running short of space in the slurry store and has offered you some for your own fields.\n\nOPPORTUNITY: Collect 10,000 litres of slurry from '+source+', free of charge.'};
+      return {...e,t:'Surplus Slurry',tradeOffer:true,freeCollection:true,template:who+' is running short of space in the slurry store and has offered you some for your own fields.\n\nOPPORTUNITY: Collect 10,000 litres of slurry from '+source+', free of charge.'};
+    }
+    if(e.id==='neighbour-2026-manure'){
+      const n=e.neighbour,who=n?farmer(n):'A neighbouring farmer',source=n?label(n):'a suitable local collection point';
+      return {...e,tradeOffer:true,freeCollection:true,template:who+' has some manure going spare.\n\nOPPORTUNITY: Collect 8,000 litres of manure from '+source+', free of charge.'};
     }
     if(e.id==='weather-2026-25')return {...e,tradeOffer:true};
     if(e.haulageKind){
       const choices=routes(e,state);if(!choices.length)return null;
       const selection=e.haulageKind==='hire'||e.haulageKind==='swap'?{route:pick(choices),returning:false}:deliverySelection(choices,state,pick);
       const {n,d,goods,kind,need,equipment}=selection.route;
-      const snapshot=FSGFarmSetup.neighbourSnapshot(n);
+      const contact=n?.facilityType?d:n;
+      const snapshot=contact?.facilityType?undefined:FSGFarmSetup.neighbourSnapshot(contact);
       if(e.haulageKind==='hire'){
         const fee=hire[equipment];
         return {...e,tradeOffer:true,neighbour:snapshot,template:farmer(n)+' has a '+equipment.toLowerCase()+' standing idle and is willing to let it out for a short job.\n\nOPPORTUNITY: Agree £'+fee.toLocaleString('en-GB')+' until the end of this month. Collect the '+equipment.toLowerCase()+' from '+label(n)+', pay the hire once, and return it in good order before the month ends. Complete only after returning it. If unavailable, decline.'};
@@ -129,8 +145,10 @@ window.FSGHaulage = (() => {
       const story=deliveryStory(n,d,goods,e.supplyDelivery,state,selection.returning,urgent,pick);
       const premium=urgent?'£'+(fee+150).toLocaleString('en-GB')+' by the end of '+deadline+' (otherwise £{amount})':'£{amount}';
       const deliveryRoute=routeInfo(selection.route);
-      if(e.supplyDelivery)return {...e,tradeOffer:true,neighbour:snapshot,deliveryRoute,amounts:[fee],template:story+'\n\nOPPORTUNITY: Supply and deliver '+load+' to '+label(d)+'. Use your own stock or buy it from the merchant.\nReward: Normal sale price plus '+premium+' delivery bonus.'};
-      return {...e,tradeOffer:true,neighbour:snapshot,deliveryRoute,amounts:[fee],template:story+'\n\nOPPORTUNITY: Collect '+load+' from '+label(n)+'. Deliver to '+label(d)+'.\nPayment: '+premium+'.'+ (kind.key==='livestock'?' Use a suitable livestock trailer and only take the job if the map supports this transfer.':'')};
+      const merchant=FSGFarmSetup.normalizeFacilities(state.facilities).merchant;
+      const supplier=merchant?.enabled&&merchant.produce.includes(goods)?label({...merchant,location:''}):'the merchant';
+      if(e.supplyDelivery)return {...e,tradeOffer:true,neighbour:snapshot,deliveryRoute,amounts:[fee],template:story+'\n\nOPPORTUNITY: Supply and deliver '+load+' to '+label(d)+'. Use your own stock or buy it from '+supplier+'.\nReward: Normal sale price plus '+premium+' delivery bonus.'};
+      return {...e,tradeOffer:true,neighbour:snapshot,deliveryRoute,amounts:[fee],template:story+'\n\nOPPORTUNITY: Collect '+load+' from '+label(n)+'. Deliver to '+label(d)+'.\nPayment: '+premium+'.'+(n.facilityType==='dealership'?' Recover any actual collection cost once.':'')+ (kind.key==='livestock'?' Use a suitable livestock trailer and only take the job if the map supports this transfer.':'')};
 
     }
     let template=e.template;
@@ -141,7 +159,7 @@ window.FSGHaulage = (() => {
       template=template.replace(/before the weekend/g,'before the feed runs out').replace(/this week’s/g,'the next').replace(/this week/g,'this month')
         .replace(/at the discounted rate/g,'at the facility’s actual discounted price');
       if(/neighbour-2026-(?:surplus-straw|hay-surplus|grain-surplus)$/.test(e.id))template+=' Pay the purchase price once; if the facility has no discount, decide whether the normal price is worthwhile.';
-      if(/neighbour-2026-(?:slurry|manure)$/.test(e.id))template+=' If the facility charges, recover that actual cost once; nothing is owed if collection is free.';
+
       if(!/haulage bonus/.test(template))template=template.replace(/ and (?:receive|record) a £\{amount\} delivery bonus\./, '.\nReward: Normal sale price plus a £{amount} delivery bonus.').replace(/Delivery bonus £\{amount\}\./,'Reward: Normal sale price plus a £{amount} delivery bonus.');
       
       return {...e,template,tradeOffer:true};
