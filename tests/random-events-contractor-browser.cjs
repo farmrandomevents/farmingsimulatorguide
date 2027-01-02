@@ -51,6 +51,21 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
  await settings.reload();await settings.getByRole('button',{name:'Event Settings',exact:true}).click();
  assert.equal(await toggle.isChecked(),false);assert.equal(await slider.inputValue(),'85');await toggle.check();assert.equal(await slider.isDisabled(),false);assert.equal(await slider.inputValue(),'85');
  await settings.getByRole('button',{name:'Restore default frequencies'}).click();assert.equal(await slider.inputValue(),'65');assert.equal(await toggle.isChecked(),true);
+ // Optional extras must save on both phone and desktop and survive reload.
+ if(mobile)await settings.getByRole('button',{name:'Back to Farm Settings'}).click();
+ await settings.getByRole('button',{name:'Gameplay Extras',exact:true}).click();
+ await settings.getByLabel('Farm characters',{exact:true}).check();
+ await settings.getByRole('textbox',{name:'Person 1 name'}).fill('Jamie');
+ await settings.getByText('Change portrait',{exact:true}).first().click();
+ await settings.getByRole('button',{name:'Portrait 30',exact:true}).first().click();
+ await settings.getByLabel('Enable merchant depot',{exact:true}).check();
+ await settings.getByRole('button',{name:'Save Changes',exact:true}).click();await settings.getByText('Farm setup saved.',{exact:true}).waitFor();
+ const stored=await settings.evaluate(()=>JSON.parse(localStorage.getItem('mock-frequency-farm')).setup);
+ assert.equal(stored.charactersEnabled,true);assert.equal(stored.characters[0].name,'Jamie');assert.equal(stored.characters[0].portrait,30);assert.equal(stored.facilities.merchant.enabled,true);
+ await settings.reload();await settings.getByRole('button',{name:'Gameplay Extras',exact:true}).click();
+ assert.equal(await settings.getByRole('textbox',{name:'Person 1 name'}).inputValue(),'Jamie');
+ assert.equal(await settings.getByLabel('Farm characters',{exact:true}).isChecked(),true);
+ assert.ok(await settings.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
  assert.deepEqual(settingsErrors,[]);await settings.close();
  console.log('PASS '+(mobile?'360px contractor':'1100px mixed')+': weighted haulage draw, hidden finder, calendar unchanged, decline and reload');
  }
