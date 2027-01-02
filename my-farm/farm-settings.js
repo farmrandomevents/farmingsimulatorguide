@@ -51,6 +51,39 @@
 
   const customPanel = element('custom-events');
   const neighbourPanel = element('my-neighbours');
+  const extrasPanel=element('gameplay-extras'),charactersEnabled=element('characters-enabled');
+  let characterDraft=[],facilityDraft={};
+  function renderExtras(){
+    const editor=element('character-editor'),list=element('character-list');
+    editor.hidden=!charactersEnabled.checked;list.replaceChildren();
+    characterDraft.forEach((person,i)=>{
+      const box=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent=person.name||'New person';box.append(legend);
+      const name=document.createElement('input');name.value=person.name;name.maxLength=60;name.setAttribute('aria-label','Person '+(i+1)+' name');name.oninput=()=>{person.name=name.value;legend.textContent=name.value;markDirty()};
+      const picture=document.createElement('img');picture.src='../random-events/images/characters/person-'+person.portrait+'.webp';picture.alt='Selected portrait';picture.width=64;picture.height=64;picture.style.borderRadius='50%';
+      const gallery=document.createElement('details'),summary=document.createElement('summary');summary.textContent='Change portrait';gallery.append(summary);
+      const grid=document.createElement('div');grid.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(52px,1fr));gap:5px';
+      for(let number=1;number<=30;number++){const btn=document.createElement('button');btn.type='button';btn.setAttribute('aria-label','Portrait '+number);btn.setAttribute('aria-pressed',String(person.portrait===number));btn.style.padding='2px';const img=document.createElement('img');img.src='../random-events/images/characters/person-'+number+'.webp';img.alt='';img.loading='lazy';img.style.cssText='display:block;width:100%;aspect-ratio:1;object-fit:cover';btn.append(img);btn.onclick=()=>{person.portrait=number;picture.src=img.src;for(const [j,b] of [...grid.children].entries())b.setAttribute('aria-pressed',String(j+1===number));gallery.open=false;markDirty()};grid.append(btn);}
+      gallery.append(grid);box.append(picture,name,gallery);
+      const roleSet=document.createElement('details'),roleSummary=document.createElement('summary');roleSummary.textContent='Responsibilities';roleSet.append(roleSummary);
+      for(const role of setup.characterRoles){const {label,input}=checkbox(role);input.checked=person.roles.includes(role);input.onchange=()=>{person.roles=input.checked?[...person.roles,role]:person.roles.filter(r=>r!==role);markDirty()};roleSet.append(label)}
+      const remove=document.createElement('button');remove.type='button';remove.textContent='Remove person';remove.onclick=()=>{characterDraft.splice(i,1);markDirty();renderExtras()};box.append(roleSet,remove);list.append(box);
+    });
+    const add=element('add-character');add.disabled=characterDraft.length>=30;
+    const facilities=element('facility-editor');facilities.replaceChildren();
+    for(const kind of ['merchant','dealership']){
+      const current=facilityDraft[kind]||{enabled:false,name:kind==='merchant'?'Local merchant':'Dealership',deliveryPoint:'Main yard',produce:kind==='merchant'?[...setup.neighbourGoods]:['Seed','Fertiliser','Liquid fertiliser','Herbicide','Lime','Pig feed'],requires:kind==='merchant'?[...setup.neighbourGoods]:[]};
+      facilityDraft[kind]=current;
+      const group=document.createElement('fieldset'),legend=document.createElement('legend');legend.textContent=kind==='merchant'?'Merchant depot':'Dealership';group.append(legend);
+      const {label,input}=checkbox('Enable '+legend.textContent.toLowerCase());input.checked=current.enabled;group.append(label);
+      const fields=document.createElement('div');fields.hidden=!current.enabled;
+      input.onchange=()=>{current.enabled=input.checked;fields.hidden=!input.checked;markDirty()};
+      for(const [key,title] of [['name','Name'],['deliveryPoint','Collection / delivery point']]){const l=document.createElement('label'),field=document.createElement('input');l.textContent=title;field.value=current[key];field.maxLength=80;field.oninput=()=>{current[key]=field.value;markDirty()};l.append(field);fields.append(l)}
+      for(const [key,title] of [['produce','Goods available for collection'],...(kind==='merchant'?[['requires','Goods accepted']]:[])]){const details=document.createElement('details'),summary=document.createElement('summary');summary.textContent=title;details.append(summary);for(const good of setup.neighbourGoods){const {label,input}=checkbox(good);input.checked=current[key].includes(good);input.onchange=()=>{current[key]=input.checked?[...current[key],good]:current[key].filter(g=>g!==good);markDirty()};details.append(label)}fields.append(details)}
+      group.append(fields);facilities.append(group);
+    }
+  }
+  charactersEnabled.onchange=()=>{markDirty();renderExtras()};
+  element('add-character').onclick=()=>{characterDraft.push({name:'New farmhand',portrait:((characterDraft.length)%30)+1,roles:['General farmwork']});markDirty();renderExtras()};
   const neighbourMode = element('neighbour-mode');
   const neighbourList = element('neighbour-list');
   const addNeighbour = element('add-neighbour');
@@ -516,7 +549,7 @@
     for (const button of tabs.children) {
       button.setAttribute('aria-pressed', String(button.dataset.section === selected));
     }
-    for (const fieldset of [...choices.children, tractorOptions, calendarPanel, eventPanel, customPanel, neighbourPanel]) {
+    for (const fieldset of [...choices.children, tractorOptions, calendarPanel, eventPanel, customPanel, neighbourPanel, extrasPanel]) {
       fieldset.hidden = fieldset.dataset.section !== selected;
     }
   }
@@ -654,10 +687,11 @@
     addSetupTab('eventSettings', 'Event Settings', eventPanel);
     addSetupTab('customEvents', 'Custom Events', customPanel);
     addSetupTab('neighbours', 'My Neighbours', neighbourPanel);
-    for (const key of ['cropsOwned','animalsOwned','tractors','machineryOwned','calendar','eventSettings','neighbours','customEvents','dealershipPacks']) {
+    addSetupTab('extras','Gameplay Extras',extrasPanel);
+    for (const key of ['cropsOwned','animalsOwned','tractors','machineryOwned','calendar','eventSettings','neighbours','customEvents','dealershipPacks','extras']) {
       tabs.append(tabs.querySelector('[data-section="' + key + '"]'));
     }
-    showSetupSection(params.get('section') === 'custom-events' ? 'customEvents' : params.get('section') === 'neighbours' ? 'neighbours' : null);
+    showSetupSection(params.get('section') === 'custom-events' ? 'customEvents' : params.get('section') === 'neighbours' ? 'neighbours' : params.get('section') === 'calendar' ? 'calendar' : params.get('section') === 'extras' ? 'extras' : null);
   }
 
   for (const [select, placeholder, values] of [
@@ -821,7 +855,9 @@
       status.textContent = 'Add at least one neighbouring farm, or choose Casual mode.';
       return;
     }
-    const updated = { ...(activeFarm?.setup ?? {}), neighbourMode: neighbourMode.value, neighbours, farmPicture: pictureFor(data.get('farmPicture'), name)[0], customEvents, eventPool: customOnly.checked ? 'custom' : mixEvents.checked ? 'mixed' : 'built-in', tractorsOwned: tractors, filterMachinery: data.get('machineryFilter') === 'owned' };
+    const characters=setup.normalizeCharacters(characterDraft);
+    if(characters.length!==characterDraft.length){showSetupSection('extras');status.textContent='Each person needs a name and at least one responsibility.';return;}
+    const updated = { ...(activeFarm?.setup ?? {}), charactersEnabled:charactersEnabled.checked, characters, facilities:setup.normalizeFacilities(facilityDraft), neighbourMode: neighbourMode.value, neighbours, farmPicture: pictureFor(data.get('farmPicture'), name)[0], customEvents, eventPool: customOnly.checked ? 'custom' : mixEvents.checked ? 'mixed' : 'built-in', tractorsOwned: tractors, filterMachinery: data.get('machineryFilter') === 'owned' };
     for (const [key] of groups) updated[key] = data.getAll(key);
     updated.machineryModels = Object.fromEntries(updated.machineryOwned.map(name => [
       name, data.get('machineryModel-' + name)
@@ -877,6 +913,7 @@
     dirty = false;
     savedSetup = farm ? setup.normalize(farm.setup) : setup.load();
     loadNeighbours(savedSetup);
+    charactersEnabled.checked=savedSetup.charactersEnabled;characterDraft=JSON.parse(JSON.stringify(savedSetup.characters));facilityDraft=JSON.parse(JSON.stringify(savedSetup.facilities));renderExtras();
     mixEvents.checked = savedSetup.eventPool === 'mixed';
     customOnly.checked = savedSetup.eventPool === 'custom';
     customEvents = savedSetup.customEvents.map(event => ({...event}));
