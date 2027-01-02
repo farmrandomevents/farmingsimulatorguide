@@ -30,18 +30,93 @@ window.FSGHaulage = (() => {
     return neighbours.flatMap(n=>neighbours.filter(d=>d.name!==n.name).flatMap(d=>
       kind.goods.filter(goods=>n.produce.includes(goods)&&FSGFarmSetup.neighbourCanReceive(d,goods)).map(goods=>({n,d,goods,kind}))));
   }
+  const harvestHelp='neighbour-2026-harvest-help';
+  function harvestSources(state){
+    return FSGFarmSetup.normalizeNeighbours(state.neighbours).filter(n=>FSGFarmSetup.neighbourSpecialisms(n).some(t=>['arable','mixed','other'].includes(t))).flatMap(n=>grain.filter(g=>n.produce.includes(g)).map(goods=>({n,goods})));
+  }
   const harvestWindows={'neighbour-2026-surplus-straw':[5,6,7,8,9],'neighbour-2026-hay-surplus':[4,5,6,7,8,9]};
   function eligible(e,state){
     if(e.haulageKind)return routes(e,state).length>0;
+    if(e.id===harvestHelp&&state.neighbourMode==='realistic')return harvestSources(state).length>0;
     const m=state.calendar?.month;
     return m==null||!harvestWindows[e.id]||harvestWindows[e.id].includes(m);
   }
+  // A seasonal preference, never a ban on stored goods or off-season deliveries.
+  function seasonalWeight(goods,month){
+    const spring=[2,3,4],summer=[5,6,7],autumn=[8,9,10],winter=[11,0,1];
+    if(['Seed','Fertiliser','Lime','Slurry','Manure','Liquid fertiliser','Herbicide'].includes(goods)&&spring.includes(month))return 2;
+    if(['Hay','Grass','Silage'].includes(goods)&&summer.includes(month))return 2;
+    if(['Wheat','Barley','Oats','Maize','Sorghum','Canola','Sunflowers','Soybeans','Potatoes','Sugar Beet','Straw','Seed'].includes(goods)&&autumn.includes(month))return 2;
+    if(['Hay','Silage','Straw','TMR','Pig feed','Wheat','Barley','Oats','Maize','Sorghum','Soybeans','Canola','Sunflowers','Potatoes','Sugar Beet'].includes(goods)&&winter.includes(month))return 2;
+    return 1;
+  }
+  const routeInfo=r=>({source:r.n?.name||'',customer:r.d?.name||'',goods:r.goods||''});
+  const sameRoute=(a,b)=>a.source===b.source&&a.customer===b.customer&&a.goods===b.goods;
+  const monthIndex=c=>Number.isInteger(c?.month)?(Number(c.year)||0)*12+c.month:null;
+  function deliverySelection(choices,state,pick){
+    const history=[...(state.active||[]),...(state.contractWorkOffers||[])].filter(x=>x.deliveryRoute);
+    const now=state.tracking?monthIndex(state.calendar):null;
+    const recent=now===null?history.slice(-6):history.filter(x=>{const then=monthIndex(x.created);return then!==null&&now-then>=0&&now-then<=2;});
+    const fresh=choices.filter(r=>!recent.some(x=>sameRoute(x.deliveryRoute,routeInfo(r))));
+    const varied=fresh.filter(r=>!recent.some(x=>x.deliveryRoute.customer===r.d?.name||x.deliveryRoute.goods===r.goods));
+    const pool=varied.length?varied:fresh.length?fresh:choices;
+    // Only a genuinely completed, non-declined delivery creates a returning customer.
+    const returns=pool.filter(r=>history.some(x=>x.completed&&!x.declined&&x.deliveryRoute.customer===r.d?.name)&&!recent.some(x=>x.deliveryRoute.customer===r.d?.name));
+    const returning=returns.length>0&&pick([false,false,false,false,false,false,false,true]);
+    const weighted=(returning?returns:pool).flatMap(r=>Array.from({length:FSGFarmSetup.neighbourGoodsWeight(r.d,r.goods)*seasonalWeight(r.goods,state.calendar?.month)},()=>r));
+    return {route:pick(weighted),returning:Boolean(returning)};
+  }
+  const sizes={
+    bulk:[[10000,550],[5000,350],[15000,750]],
+    liquids:[[10000,550],[5000,350],[15000,750]],
+    pallets:[[4,450],[2,300],[6,600]],
+    bales:[[6,450],[3,300],[9,600]],
+    livestock:[[1,750]]
+  };
+  function deliveryTerms(kind,goods,state,pick){
+    const [qty,fee]=pick(sizes[kind.key]);
+    const crop=goods.toLowerCase();
+    const load=kind.key==='livestock'?({Cattle:'four cattle',Pigs:'six pigs',Sheep:'eight sheep'}[goods]):
+      kind.key==='bales'?qty+(goods==='Silage'?' wrapped silage bales':' '+crop+' bales'):
+      kind.key==='pallets'?qty+' pallets of '+crop:qty.toLocaleString('en-GB')+' litres of '+crop;
+    // The premium is optional, not a penalty or an automatic second payment.
+    const date=state.calendar;
+    const urgent=kind.key!=='livestock'&&state.tracking&&monthIndex(date)!==null&&pick([false,false,false,false,false,false,false,false,false,true]);
+    const deadline=urgent?FSGFarmSetup.months[date.month]+', Day '+(date.day||1)+', Year '+((date.year||0)+1):'';
+    return {load,fee,urgent,deadline};
+  }
+  function deliveryStory(n,d,goods,supply,state,returning,urgent,pick){
+    const crop=goods.toLowerCase(),month=state.calendar?.month;
+    if(urgent)return supply?farmer(d)+' needs '+crop+' sooner than expected and is offering extra for delivery today.':farmer(n)+' has '+crop+' ready for '+d.name+', who needs it today.';
+    if(returning)return supply?farmer(d)+' was pleased with your previous delivery and has asked if you can supply '+crop+'.':farmer(d)+' has been in touch again. '+farmer(n)+' has '+crop+' ready to go over to them.';
+    if(supply){
+      const reasons=['is looking for a delivery of '+crop+' this month.','has asked if you can source some '+crop+'.','could do with some extra '+crop+' in the store.','is planning ahead and needs '+crop+' delivered.'];
+      if(['Hay','Silage','TMR','Grass','Pig feed','Straw'].includes(goods)&&[11,0,1].includes(month))reasons.push('needs some '+crop+' to keep stocks topped up over winter.');
+      if(['Seed','Fertiliser','Lime'].includes(goods)&&[2,3,4].includes(month))reasons.push('is getting ready for spring fieldwork and needs '+crop+'.');
+      return farmer(d)+' '+pick(reasons);
+    }
+    const endings=['Their usual driver is tied up.','They could do with an extra trailer running.','They are busy with other farm jobs.','Their own transport is already booked.','They could use a hand getting it there.'];
+    if([6,7,8,9].includes(month)&&['Wheat','Barley','Oats','Straw'].includes(goods))endings.push('They need to make space during harvest.');
+    if([2,3,4].includes(month)&&['Seed','Fertiliser','Lime'].includes(goods))endings.push('They are flat out with spring fieldwork.');
+    return farmer(n)+' has '+crop+' ready for '+d.name+'. '+pick(endings);
+  }
   function prepare(e,state,pick=pickDefault){
+    if(e.id===harvestHelp){
+      const choices=state.neighbourMode==='realistic'?harvestSources(state):[{n:null,goods:'Wheat'}];
+      if(!choices.length)return null;
+      const {n,goods}=pick(choices),crop=goods.toLowerCase();
+      const who=n?farmer(n):'A neighbouring arable farmer',source=n?label(n):'a suitable local collection point';
+      return {...e,t:'Harvest Help',p:'crop-delivery',neighbourArtwork:'contracts-neighbours/crop-delivery.webp',tradeOffer:true,neighbour:FSGFarmSetup.neighbourSnapshot(n),amounts:[550],template:who+' has a tractor in the workshop and needs a hand shifting some '+crop+' from the grain store.\n\nOPPORTUNITY: Collect 10,000 litres of '+crop+' from '+source+' and deliver to a local grain merchant.\nPayment: £{amount}.'};
+    }
+    if(e.id==='neighbour-2026-slurry'){
+      const n=e.neighbour,who=n?farmer(n):'A neighbouring farmer',source=n?label(n):'a suitable local collection point';
+      return {...e,t:'Surplus Slurry',tradeOffer:true,template:who+' is running short of space in the slurry store and has offered you some for your own fields.\n\nOPPORTUNITY: Collect 10,000 litres of slurry from '+source+', free of charge.'};
+    }
+    if(e.id==='weather-2026-25')return {...e,tradeOffer:true};
     if(e.haulageKind){
       const choices=routes(e,state);if(!choices.length)return null;
-      // Bias the selection, not the route list, so a route is still unique.
-      const weighted=choices.flatMap(r=>Array.from({length:FSGFarmSetup.neighbourGoodsWeight(r.d,r.goods)},()=>r));
-      const {n,d,goods,kind,need,equipment}=pick(weighted);
+      const selection=e.haulageKind==='hire'||e.haulageKind==='swap'?{route:pick(choices),returning:false}:deliverySelection(choices,state,pick);
+      const {n,d,goods,kind,need,equipment}=selection.route;
       const snapshot=FSGFarmSetup.neighbourSnapshot(n);
       if(e.haulageKind==='hire'){
         const fee=hire[equipment];
@@ -50,10 +125,13 @@ window.FSGHaulage = (() => {
       if(e.haulageKind==='swap'){
         return {...e,tradeOffer:true,neighbour:snapshot,template:farmer(n)+' could use some '+need.toLowerCase()+' and has '+goods.toLowerCase()+' in the store.\n\nOPPORTUNITY: Agree a swap with '+label(n)+': offer up to 5,000 litres of '+need.toLowerCase()+' from your own stock, and collect an equal market value of '+goods.toLowerCase()+'. Use current prices per 1,000 litres to calculate the exchange. Return any sale proceeds from the delivered stock to the exchange account; no extra bonus or reimbursement. Decline if the exchange is not practical.'};
       }
-      const quantity=kind.amount+' '+(['bulk','liquids'].includes(kind.key)?'of ':'')+goods.toLowerCase();
-      const load=kind.key==='livestock'?({Cattle:'four cattle',Pigs:'six pigs',Sheep:'eight sheep'}[goods]):kind.key==='bales'&&goods==='Silage'?'six wrapped silage bales':quantity;
-      if(e.supplyDelivery)return {...e,tradeOffer:true,neighbour:snapshot,amounts:kind.fee,template:farmer(d)+' is looking for '+load+' this month.\n\nOPPORTUNITY: Supply and deliver '+load+' to '+label(d)+'. Use your own stock or buy it from the merchant.\nReward: Normal sale price plus a £{amount} delivery bonus.'};
-      return {...e,tradeOffer:true,neighbour:snapshot,amounts:kind.fee,template:farmer(n)+' has a load of '+goods.toLowerCase()+' ready for '+d.name+'. Their usual driver is tied up.\n\nOPPORTUNITY: Collect '+load+' from '+label(n)+'. Deliver to '+label(d)+'.\nPayment: £{amount}.'+ (kind.key==='livestock'?' Use a suitable livestock trailer and only take the job if the map supports this transfer.':'')};
+      const terms=deliveryTerms(kind,goods,state,pick),{load,fee,urgent,deadline}=terms;
+      const story=deliveryStory(n,d,goods,e.supplyDelivery,state,selection.returning,urgent,pick);
+      const premium=urgent?'£'+(fee+150).toLocaleString('en-GB')+' by the end of '+deadline+' (otherwise £{amount})':'£{amount}';
+      const deliveryRoute=routeInfo(selection.route);
+      if(e.supplyDelivery)return {...e,tradeOffer:true,neighbour:snapshot,deliveryRoute,amounts:[fee],template:story+'\n\nOPPORTUNITY: Supply and deliver '+load+' to '+label(d)+'. Use your own stock or buy it from the merchant.\nReward: Normal sale price plus '+premium+' delivery bonus.'};
+      return {...e,tradeOffer:true,neighbour:snapshot,deliveryRoute,amounts:[fee],template:story+'\n\nOPPORTUNITY: Collect '+load+' from '+label(n)+'. Deliver to '+label(d)+'.\nPayment: '+premium+'.'+ (kind.key==='livestock'?' Use a suitable livestock trailer and only take the job if the map supports this transfer.':'')};
+
     }
     let template=e.template;
     if(typeof template!=='string')return e;
@@ -61,8 +139,6 @@ window.FSGHaulage = (() => {
     // catalogue, old generated cards and private Messages remain untouched.
     if(e.c===6){
       template=template.replace(/before the weekend/g,'before the feed runs out').replace(/this week’s/g,'the next').replace(/this week/g,'this month')
-        .replace(/Keep the game contract income/g,'Keep the usual contract payment')
-        .replace(/Take a tractor and trailer to (.*?) and complete a suitable nearby transport contract\./,'Complete a suitable available transport contract near $1.')
         .replace(/at the discounted rate/g,'at the facility’s actual discounted price');
       if(/neighbour-2026-(?:surplus-straw|hay-surplus|grain-surplus)$/.test(e.id))template+=' Pay the purchase price once; if the facility has no discount, decide whether the normal price is worthwhile.';
       if(/neighbour-2026-(?:slurry|manure)$/.test(e.id))template+=' If the facility charges, recover that actual cost once; nothing is owed if collection is free.';
@@ -82,5 +158,5 @@ window.FSGHaulage = (() => {
     if(!event?.tradeOffer||event.completed)return false;
     event.declined=true;event.completed=true;event.actionRequired=false;event.finished=calendar?{...calendar}:null;return true;
   }
-  return {definitions,routes,eligible,prepare,decline};
+  return {definitions,routes,eligible,prepare,decline,seasonalWeight};
 })();

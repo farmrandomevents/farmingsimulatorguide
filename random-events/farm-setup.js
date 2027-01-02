@@ -56,6 +56,13 @@ window.FSGFarmSetup = (() => {
       return [key,selected.includes(groupCategory(key))?value:0];
     }));
   }
+  function eventFrequencyLevels(progress={},setup={}){
+    const effective=eventWeights(progress,setup);
+    return Object.fromEntries(eventFrequencyGroups.map(([key,,fallback])=>{
+      const old=Number(progress.eventFrequencyLevels?.[key]);
+      return [key,effective[key]>0?effective[key]:Number.isFinite(old)&&old>0?Math.max(5,Math.min(100,Math.round(old/5)*5)):fallback];
+    }));
+  }
   const selectedFromWeights=weights=>[...new Set(eventFrequencyGroups.filter(([key])=>weights[key]>0).map(([key])=>groupCategory(key)))];
   function weightedEvent(pool,state,chosen=[],random=Math.random){
     const weights=eventWeights(state,state),groups=new Map();
@@ -418,7 +425,7 @@ window.FSGFarmSetup = (() => {
       frequency: frequencies.some(([key]) => key === progress.frequency) ? progress.frequency : 'manual',
       minEvents,
       maxEvents: clamp(progress.maxEvents, minEvents, 10, progress.count === 'random' ? 10 : minEvents),
-      ...(progress.eventWeights?{eventWeights:eventWeights(progress)}:{}),
+      ...(progress.eventWeights?{eventWeights:eventWeights(progress),eventFrequencyLevels:eventFrequencyLevels(progress)}:{}),
       selected: Array.isArray(progress.selected)
         ? [...new Set(progress.selected.filter(value => Number.isInteger(value) && eventCategories[value]))]
         : eventCategories.map((_, index) => index),
@@ -464,6 +471,6 @@ window.FSGFarmSetup = (() => {
 
   const load = () => normalize(read(key) ?? read(legacyKey));
   const save = setup => localStorage.setItem(key, JSON.stringify(normalize(setup)));
-  return { neighbourCanReceive,neighbourGoodsWeight,eventFrequencyGroups,eventGroup,groupCategory,eventWeights,selectedFromWeights,weightedEvent,recentEventPool,agreementEligible,contractServices, maxNeighbours, canAddNeighbour, nextNeighbourPicture, neighbourProfiles, availableNeighbourProfiles, nextNeighbourProfile, newNeighbourProfile, neighbourSnapshot, neighbourTypes, neighbourGoods, neighbourDefaults, neighbourSpecialisms, neighbourTypeLabel, updateNeighbourSpecialisms, neighbourPictures, neighbourPicture, validNeighbourPhoto, maxNeighbourPhoto, maxNeighbourPhotos, conciseNeighbourText, conciseEventText, normalizeNeighbours, suitableNeighbours, neighbourEventEligible, neighbourEventVariant, months, frequencies, readPlaySettings, updatePlaySettings, restartProgress, restoreProgress, eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
+  return { neighbourCanReceive,neighbourGoodsWeight,eventFrequencyGroups,eventGroup,groupCategory,eventWeights,eventFrequencyLevels,selectedFromWeights,weightedEvent,recentEventPool,agreementEligible,contractServices, maxNeighbours, canAddNeighbour, nextNeighbourPicture, neighbourProfiles, availableNeighbourProfiles, nextNeighbourProfile, newNeighbourProfile, neighbourSnapshot, neighbourTypes, neighbourGoods, neighbourDefaults, neighbourSpecialisms, neighbourTypeLabel, updateNeighbourSpecialisms, neighbourPictures, neighbourPicture, validNeighbourPhoto, maxNeighbourPhoto, maxNeighbourPhotos, conciseNeighbourText, conciseEventText, normalizeNeighbours, suitableNeighbours, neighbourEventEligible, neighbourEventVariant, months, frequencies, readPlaySettings, updatePlaySettings, restartProgress, restoreProgress, eventCategories, eventArtwork, eventImage, eventPools, key, load, save, normalize, loadLocalProgress: () => read(legacyKey) ?? {}, cropNames, animalNames, dealershipPacks, tractorBrands, tractorSizes, machineryNames };
 })();
 

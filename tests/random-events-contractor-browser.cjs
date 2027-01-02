@@ -32,7 +32,27 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),http
  assert.equal(await page.evaluate(()=>state.eventWeights.agreement),0);
  assert.equal(await page.evaluate(()=>JSON.stringify(state.calendar)),before);
  assert.deepEqual(errors,[]);
- await page.close();console.log('PASS '+(mobile?'360px contractor':'1100px mixed')+': weighted haulage draw, hidden finder, calendar unchanged, decline and reload');
+ const newEvents=await page.evaluate(()=>['neighbour-2026-harvest-help','weather-2026-25'].map(id=>instantiate(events.find(e=>e.id===id))));
+ assert.match(newEvents[0].description,/grain merchant/);assert.match(newEvents[1].description,/two hay bales/);assert.ok(newEvents.every(x=>x.tradeOffer&&!/available contract|contract payment/.test(x.description)));
+ await page.close();
+ const settings=await browser.newPage({viewport:{width:mobile?360:1100,height:800},isMobile:mobile,hasTouch:mobile,serviceWorkers:'block'});
+ const settingsErrors=[];settings.on('pageerror',e=>settingsErrors.push(e.message));
+ await settings.route('https://cdn.jsdelivr.net/**',route=>route.fulfill({contentType:'application/javascript',body:`
+ const key='mock-frequency-farm';let row=JSON.parse(localStorage.getItem(key)||'null')||{id:'test',name:'Testing',setup:{neighbours:[],cropsOwned:[],animalsOwned:[]},progress:{eventWeights:{haulage:85},calendar:{month:6,year:0,day:1,daysPerMonth:1}},setup_version:1,progress_version:1};
+ window.supabase={createClient(){return {auth:{getSession:async()=>({data:{session:{user:{id:'tester',email:'test@example.com'}}}}),onAuthStateChange(){}},rpc:async()=>({data:true}),from(){let changes;const q={select(){return q},eq(){return q},order(){return Promise.resolve({data:[{id:row.id,name:row.name}]})},update(v){changes=v;return q},async maybeSingle(){if(changes){row={...row,...changes};localStorage.setItem(key,JSON.stringify(row));}return{data:JSON.parse(JSON.stringify(row))};}};return q;}}}};
+ `}));
+ await settings.goto('http://127.0.0.1:'+server.address().port+'/my-farm/?farm=test');
+ await settings.getByRole('button',{name:'Event Settings',exact:true}).click();
+ const toggle=settings.getByRole('switch',{name:'Farm-to-farm haulage enabled'}),slider=settings.getByRole('slider',{name:'Farm-to-farm haulage frequency'});
+ assert.equal(await slider.inputValue(),'85');assert.equal(await toggle.isChecked(),true);
+ await toggle.uncheck();assert.equal(await slider.isDisabled(),true);
+ await settings.getByRole('button',{name:'Save Changes',exact:true}).click();await settings.getByText('Farm setup saved.',{exact:true}).waitFor();
+ assert.equal(await settings.evaluate(()=>JSON.parse(localStorage.getItem('mock-frequency-farm')).progress.eventWeights.haulage),0);
+ await settings.reload();await settings.getByRole('button',{name:'Event Settings',exact:true}).click();
+ assert.equal(await toggle.isChecked(),false);assert.equal(await slider.inputValue(),'85');await toggle.check();assert.equal(await slider.isDisabled(),false);assert.equal(await slider.inputValue(),'85');
+ await settings.getByRole('button',{name:'Restore default frequencies'}).click();assert.equal(await slider.inputValue(),'65');assert.equal(await toggle.isChecked(),true);
+ assert.deepEqual(settingsErrors,[]);await settings.close();
+ console.log('PASS '+(mobile?'360px contractor':'1100px mixed')+': weighted haulage draw, hidden finder, calendar unchanged, decline and reload');
  }
  }finally{await browser.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
