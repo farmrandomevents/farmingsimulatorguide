@@ -65,3 +65,52 @@ test('supply agreements retain original quantities, bonus records and duration r
  const o=A.offer(farmState,S,()=>0);assert.ok(o);assert.ok(o.months>=3&&o.months<=6);assert.ok(A.accept(farmState,o.id));assert.ok(A.deliver(farmState,o.id,o.month));assert.ok(A.recordPayment(farmState,o.id,o.month));assert.equal(A.recordPayment(farmState,o.id,o.month),false);
  assert.equal(A.recordPayment(JSON.parse(JSON.stringify(farmState)),o.id,o.month),false);
 });
+
+test('public feed routes obey each specialism, even if all goods are selected; saved lists remain intact',()=>{
+ const goods=S.neighbourGoods;
+ const expected={dairy:['Hay','Grass','Silage','TMR','Straw'],sheep:['Hay','Grass'],goats:['Hay','Grass'],chickens:['Wheat','Barley','Sorghum'],horses:['Oats','Sorghum','Hay','Straw'],pigs:['Maize','Sorghum','Wheat','Barley','Soybeans','Canola','Sunflowers','Potatoes','Sugar Beet','Pig feed','Straw'],arable:[]};
+ const feed=[...new Set(Object.values(expected).flat())];
+ for(const [type,wanted] of Object.entries(expected)){
+   const n={name:type,type,requires:[...goods],produce:[]};
+   const state={...s,eventWeights:{haulage:65,supply:75},neighbours:[{name:'Source',type:'arable',produce:goods,requires:[]},n]};
+   const results=H.definitions.filter(e=>['bulk','bales','pallets'].includes(e.haulageKind)&&!e.supplyDelivery).flatMap(e=>H.routes(e,state)).map(r=>r.goods).filter(g=>feed.includes(g));
+   assert.deepEqual([...results].sort(),[...wanted].sort(),type);
+   for(const g of feed)assert.equal(S.suitableNeighbours({c:6,neighbourNeed:g},state).some(x=>x.name===type),wanted.includes(g),type+' '+g);
+   assert.deepEqual(j(S.normalizeNeighbours([n])[0].requires),j(goods));
+ }
+ const n={name:'Mixed',specialisms:['arable','sheep','pigs'],requires:goods};
+ for(const g of ['Hay','Grass','Maize','Sorghum','Straw'])assert.ok(S.neighbourCanReceive(n,g));
+ assert.equal(S.neighbourCanReceive(n,'Silage'),false);
+ assert.ok(S.neighbourCanReceive({...n,specialisms:['other']},'Silage'));
+ assert.equal(S.neighbourCanReceive({...n,requires:[]},'Hay'),false);
+});
+
+test('pig bulk collection and supply weight maize and sorghum four times each other available crop',()=>{
+ const g=['Maize','Sorghum','Wheat','Barley','Soybeans','Canola','Sunflowers','Potatoes','Sugar Beet'];
+ const pig={name:'Pig Farm',type:'pigs',produce:[],requires:g};
+ const st={...s,eventWeights:{haulage:65,supply:75},neighbours:[{name:'Source',type:'arable',produce:g,requires:[]},pig]};
+ for(const e of H.definitions.filter(x=>x.haulageKind==='bulk')){
+   const routes=H.routes(e,st);assert.equal(routes.length,g.length);
+   let captured;const card=H.prepare(e,st,a=>{captured=a;return a[0]});
+   for(const crop of g)assert.equal(captured.filter(r=>r.goods===crop).length,['Maize','Sorghum'].includes(crop)?4:1);
+   assert.match(card.template,/Pig Farm/);
+ }
+ assert.ok(S.neighbourDefaults('pigs').requires.includes('Sorghum'));
+});
+
+test('regular public agreements use compatible goods, weight base crops, preserve existing records and leave legacy catalogue alone',()=>{
+ const pig={name:'Pig Farm',type:'pigs',produce:[],requires:S.neighbourGoods};
+ const st={...s,eventWeights:{agreement:15},neighbours:[pig]};
+ const counts={};
+ for(let i=0;i<300;i++){
+   const t=j(st);let step=0;const a=A.offer(t,S,()=>step++===0?(i+.5)/300:0);
+   counts[a.need]=(counts[a.need]||0)+1;
+   assert.ok(S.neighbourCanReceive(pig,a.need));
+ }
+ for(const g of ['Maize','Sorghum'])assert.ok(counts[g]>=4*counts.Wheat-1);
+ for(const g of ['Soybeans','Canola','Sunflowers','Potatoes','Sugar Beet'])assert.ok(counts[g]>0);
+ assert.equal(counts.Hay,undefined);assert.equal(counts.TMR,undefined);
+ const t=j(st),a=A.offer(t,S,()=>0);assert.ok(A.accept(t,a.id));assert.ok(A.deliver(t,a.id,a.month));assert.ok(A.recordPayment(t,a.id,a.month));const record=j(t.supplyAgreements.records);
+ t.neighbours[0].requires=[];assert.equal(A.offer(t,S,()=>0),null);assert.deepEqual(j(t.supplyAgreements.records),record);
+ const legacy={...s,neighbours:[{...pig,requires:['Sorghum']}]};assert.equal(A.offer(legacy,S,()=>0),null);
+});

@@ -52,6 +52,6 @@ test('generator renders named community organiser without a misleading delivery 
 test('release cache loads revised event data and generator in full app and demo',()=>{
  const full=get('random-events/index.html'),demo=get('random-events/demo.html'),sw=get('random-events/service-worker.js'),startup=get('random-events/farm-events-start.js');
  for(const p of [full,demo,sw])assert.ok(p.includes('community.js?v=community-rewrite-2'));
- for(const p of [full,sw])assert.ok(p.includes('farm-setup.js?v=frequency-1')&&p.includes('farm-events-start.js?v=frequency-1'));
+ for(const p of [full,sw])assert.ok(p.includes('farm-setup.js?v=feed-match-1')&&p.includes('farm-events-start.js?v=frequency-1'));
  for(const p of [startup,sw])assert.ok(p.includes('generator.js?v=frequency-1'));
 });

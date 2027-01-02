@@ -6,7 +6,7 @@ vm.runInContext(read('random-events/haulage.js'),ctx);vm.runInContext(read('rand
 const setup=ctx.FSGFarmSetup,c=ctx.window.FSGContractor,h=ctx.window.FSGHaulage;
 const state=(opts={})=>({...setup.normalize({cropsOwned:[],animalsOwned:[],...opts}),active:[],calendar:{month:6,year:0},tracking:true,monthSeen:{}});
 const cultivation=h.definitions.find(e=>e.id==='local-haulage-bulk');
-const neighbours=[{name:'Oakridge',type:'arable',produce:['Wheat'],requires:[]},{name:'Willow Brook',type:'dairy',produce:[],requires:['Wheat']}];
+const neighbours=[{name:'Oakridge',type:'arable',produce:['Wheat'],requires:[]},{name:'Willow Brook',type:'chickens',produce:[],requires:['Wheat']}];
 const deliveryState=(options={})=>state({neighbourMode:'realistic',neighbours,...options});
 
 const weights=(...on)=>Object.fromEntries(setup.eventFrequencyGroups.map(([key,,value])=>[key,on.includes(key)?value:0]));
