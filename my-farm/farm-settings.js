@@ -267,15 +267,20 @@
     settingsFields.maxEvents.add(new Option(count, count));
   }
   const categoryPanel = element('farm-event-categories');
-  const guidance=document.createElement('p');guidance.textContent='Set relative event frequency. 0 = off; higher values make a category more likely. Contracts appear among normal events. For haulage-only play, turn other categories off.';categoryPanel.append(guidance);
+  const guidance=document.createElement('p');guidance.textContent='Switch a category off to pause it without losing its frequency. Higher frequencies make events more likely. Contracts appear among normal events.';categoryPanel.append(guidance);
   const frequencyInputs=setup.eventFrequencyGroups.map(([key,title,defaultValue])=>{
-    const label=document.createElement('label'),caption=document.createElement('span'),input=document.createElement('input'),value=document.createElement('output');
-    caption.textContent=title;input.type='range';input.min='0';input.max='100';input.step='5';input.name='eventWeight-'+key;input.value=defaultValue;
-    const sync=()=>{const n=Number(input.value);value.textContent=n===0?'Off':n<=20?'Rare':n<=40?'Occasional':n<=60?'Normal':n<=80?'Frequent':'Very frequent';};
-    input.setAttribute('aria-label',title);input.oninput=sync;input.onchange=()=>{sync();markDirty();};sync();label.append(caption,value,input);label.style.display='grid';label.style.gridTemplateColumns='1fr auto';label.style.gap='4px 12px';input.style.gridColumn='1 / -1';input.style.width='100%';categoryPanel.append(label);return {key,input,sync,defaultValue};
+    const row=document.createElement('div'),caption=document.createElement('span'),toggleLabel=document.createElement('label'),toggle=document.createElement('input'),toggleText=document.createElement('span'),input=document.createElement('input'),value=document.createElement('output');
+    caption.textContent=title;input.type='range';input.min='5';input.max='100';input.step='5';input.name='eventWeight-'+key;input.value=defaultValue;
+    toggle.type='checkbox';toggle.setAttribute('role','switch');toggle.setAttribute('aria-label',title+' enabled');toggle.checked=true;
+    input.setAttribute('aria-label',title+' frequency');
+    const sync=()=>{const n=Number(input.value);value.textContent=n<=20?'Rare':n<=40?'Occasional':n<=60?'Normal':n<=80?'Frequent':'Very frequent';toggleText.textContent=toggle.checked?'On':'Off';input.disabled=!toggle.checked;value.style.opacity=toggle.checked?'1':'.65';};
+    input.oninput=sync;input.onchange=()=>{sync();markDirty();};toggle.onchange=()=>{sync();markDirty();};sync();
+    toggleLabel.append(toggle,toggleText);toggleLabel.style.display='inline-flex';toggleLabel.style.alignItems='center';toggleLabel.style.gap='6px';toggleLabel.style.margin='0';
+    row.append(caption,toggleLabel,value,input);row.style.display='grid';row.style.gridTemplateColumns='minmax(0,1fr) auto';row.style.gap='4px 12px';row.style.padding='10px 0';value.style.gridColumn='1 / -1';input.style.gridColumn='1 / -1';input.style.width='100%';categoryPanel.append(row);return {key,input,toggle,sync,defaultValue};
   });
-  const weightsFromInputs=()=>Object.fromEntries(frequencyInputs.map(({key,input})=>[key,Number(input.value)]));
-  const resetWeights=document.createElement('button');resetWeights.type='button';resetWeights.textContent='Restore default frequencies';resetWeights.onclick=()=>{for(const row of frequencyInputs){row.input.value=row.defaultValue;row.sync();}markDirty();};categoryPanel.append(resetWeights);
+  const weightsFromInputs=()=>Object.fromEntries(frequencyInputs.map(({key,input,toggle})=>[key,toggle.checked?Number(input.value):0]));
+  const levelsFromInputs=()=>Object.fromEntries(frequencyInputs.map(({key,input})=>[key,Number(input.value)]));
+  const resetWeights=document.createElement('button');resetWeights.type='button';resetWeights.textContent='Restore default frequencies';resetWeights.onclick=()=>{for(const row of frequencyInputs){row.input.value=row.defaultValue;row.toggle.checked=true;row.sync();}markDirty();};categoryPanel.append(resetWeights);
   function syncDay() {
     const max = Number(settingsFields.daysPerMonth.value) || 1;
     settingsFields.calendarDay.max = max;
@@ -298,7 +303,7 @@
     settingsFields.daysPerMonth.value = prefs.calendar.daysPerMonth;
     syncDay();
     for (const field of ['frequency','minEvents','maxEvents','areaUnit','currency']) settingsFields[field].value = prefs[field];
-    const weights=setup.eventWeights(progress,setup.normalize(activeFarm?.setup));for(const row of frequencyInputs){row.input.value=weights[row.key];row.sync();}
+    const config=setup.normalize(activeFarm?.setup),weights=setup.eventWeights(progress,config),levels=setup.eventFrequencyLevels(progress,config);for(const row of frequencyInputs){row.input.value=levels[row.key];row.toggle.checked=weights[row.key]>0;row.sync();}
   }
   const mixEvents = element('mix-custom-events');
   const customOnly = element('only-custom-events');
@@ -840,6 +845,7 @@
           minEvents: data.get('minEvents'),
           maxEvents: data.get('maxEvents'),
           eventWeights: weightsFromInputs(),
+          eventFrequencyLevels: levelsFromInputs(),
           selected: setup.selectedFromWeights(weightsFromInputs()),
           areaUnit: data.get('areaUnit'),
           currency: data.get('currency')
